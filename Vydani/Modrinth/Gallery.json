@@ -1,0 +1,38 @@
+[
+  {
+    "file": "Galerie/01-fletchers-bench.png",
+    "title": "The fletcher’s workbench",
+    "description": "A blaze-shaft arrow and a leather quiver hang over the table. The lower row shows a standard flint head, a piercing iron head and a barbed diamond head.",
+    "featured": true
+  },
+  {
+    "file": "Galerie/02-six-arrows.png",
+    "title": "Six arrows from three ingredients",
+    "description": "Put flint on the left, a stick in the middle and a feather on the right. Taking the output crafts six ordinary arrows.",
+    "featured": false
+  },
+  {
+    "file": "Galerie/03-four-pockets.png",
+    "title": "Four pockets, four kinds of arrow",
+    "description": "This quiver holds ordinary, blaze, end and breeze arrows. The bright pocket feeds the next shot in Manual mode. Alt + scroll moves the selection.",
+    "featured": false
+  },
+  {
+    "file": "Galerie/04-blueprint-shelf.png",
+    "title": "The blueprint shelf",
+    "description": "Blueprints stay with the table. Store a scroll here and every player using this workstation can craft its head shape or apply its shaft upgrade.",
+    "featured": false
+  },
+  {
+    "file": "Galerie/05-crosswind.png",
+    "title": "Upgrading a batch with Crosswind",
+    "description": "Four breeze arrows, three lapis and two XP levels. The upgraded arrows push nearby mobs aside in flight and fall more slowly.",
+    "featured": false
+  },
+  {
+    "file": "Galerie/06-at-the-range.png",
+    "title": "A blaze arrow on the bowstring",
+    "description": "At full draw, the bow shows the orange blaze shaft of the selected arrow. The quiver is in the offhand slot beside the hotbar.",
+    "featured": false
+  }
+]

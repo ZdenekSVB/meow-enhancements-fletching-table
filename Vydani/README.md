@@ -4,6 +4,8 @@ Vydání 1.6.0 pro Minecraft 26.3 na Fabricu bylo 28. listopadu 2026 odesláno M
 
 Pro novou instanci importuj [balíček pro Modrinth App](meow-fletching-table-1.6.0+26.3.mrpack). Obsahuje Fabric API a Fletching Table 1.6.0. Jednotlivé JARy v tabulce patří do složky mods příslušné verze hry s Fabric API.
 
+Ke stránce [galerie na Modrinthu](https://modrinth.com/mod/meow-enhancements-fletching-table/gallery) jsou v archivu uložené také [herní snímky](Modrinth/Galerie/), jejich [anglické popisky](Modrinth/Gallery.json) a [popis modu](Modrinth/Description.md).
+
 | Verze / JAR | Minecraft | Změny |
 |---|---|---|
 | [1.0.0](meow-fletching-table-1.0.0+1.21.1.jar) | 1.21.1 | První střelecký stůl, čtyři součástky ze suroviny nebo šest kompletních šípů při přímé výrobě. |
