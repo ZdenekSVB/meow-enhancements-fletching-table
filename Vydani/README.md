@@ -1,0 +1,31 @@
+# Archiv Fletching Table
+
+Pro novou instanci importuj [balíček pro Modrinth App](meow-fletching-table-1.6.0+26.3.mrpack). Obsahuje Fabric API a Fletching Table 1.6.0. Jednotlivé JARy v tabulce patří do složky mods příslušné verze hry s Fabric API.
+
+| Verze / JAR | Minecraft | Změny |
+|---|---|---|
+| [1.0.0](meow-fletching-table-1.0.0+1.21.1.jar) | 1.21.1 | První střelecký stůl, čtyři součástky ze suroviny nebo šest kompletních šípů při přímé výrobě. |
+| [1.0.1](meow-fletching-table-1.0.1+1.21.1.jar) | 1.21.1 | Nové dříky a tři vzhledy. Vlastní šíp v napnutém luku, nabité kuši i za letu. |
+| [1.0.2](meow-fletching-table-1.0.2+1.21.1.jar) | 1.21.1 | Opravený směr opeření. |
+| [1.1.0](meow-fletching-table-1.1.0+26.3.jar) | 26.3 | Přechod na Minecraft 26.3, Fabric Loader 0.20.1 a Javu 25. |
+| [1.2.0](meow-fletching-table-1.2.0+26.3.jar) | 26.3 | Okamžitý náhled výroby, rozložení hrot–dřík–letka, společný vzhled obyčejných a nedokončených šípů. |
+| [1.3.0](meow-fletching-table-1.3.0+26.3.jar) | 26.3 | Kožený toulec, záložky stolu a výběr munice pro luk i kuši. |
+| [1.4.0](meow-fletching-table-1.4.0+26.3.jar) | 26.3 | Boční záložky, rozložení toulce a grafický náhled jeho obsahu. |
+| [1.5.0](meow-fletching-table-1.5.0+26.3.jar) | 26.3 | Přenosný toulec, 1×64 / 2×32 / 4×16, pořadí toulců a výběr přihrádky. |
+| [1.6.0-pre.1](meow-fletching-table-1.6.0-pre.1+26.3.jar) | 26.3 | Ozubené a průrazné hroty, kreativní záložka lučištnictví, kožené kapsy a volba přihrádky. |
+| [1.6.0-pre.2](meow-fletching-table-1.6.0-pre.2+26.3.jar) | 26.3 | Nákresy uložené ve stole, ohnivé a endové dříky, jejich vylepšení a vyvážení hrotů vůči zbroji. |
+| [1.6.0-pre.3](meow-fletching-table-1.6.0-pre.3+26.3.jar) | 26.3 | Větrné dříky, nákres Boční vítr a podmíněný slot na lapis. |
+| [1.6.0-pre.4](meow-fletching-table-1.6.0-pre.4+26.3.jar) | 26.3 | Měděné dříky, blesky podle počasí, redstonový impulz, boční vítr za letu a průraz štítu. |
+| [1.6.0](meow-fletching-table-1.6.0+26.3.jar) | 26.3 | Čtyři materiály hrotů, kostěné a bambusové dříky a užitkové předměty vystřelené z kuše. |
+
+## Návrat ke starší funkci
+
+Každý řádek má v místním Gitu značku se stejným číslem a předponou `v`. Například změny z doby přidání větrných dříků zobrazíš příkazem `git diff v1.6.0-pre.2 v1.6.0-pre.3 -- src gradle`. Zdroj jediné třídy vypíše `git show v1.6.0-pre.3:src/main/java/dev/meow/fletching/BreezeArrows.java`. Pro samostatnou kopii zdrojů použij `git worktree add --detach ../fletching-pre3 v1.6.0-pre.3`. Při přenášení funkce zkontroluj i registrace, recepty, mixiny a textury v daném rozdílu.
+
+Pro hraní založ kopii profilu a ponech v ní aktivní jediný JAR tohoto modu. Pro návrat ke starší verzi hry nebo modu použij kopii světa z doby dané verze.
+
+## Původ souborů
+
+Čtyři meziverze 1.6.0-pre.1 až pre.4 byly pojmenované zpětně podle dochovaných sestavení původně označených 1.5.0. Instalovatelná kopie každé meziverze mění pouze číslo verze ve fabric.mod.json. V [originaly](originaly/) je odpovídající nezměněný JAR s částí jeho původního SHA-256 v názvu. Původní vydání 1.5.0 je v tabulce zvlášť. Úplné [kontrolní součty](SHA256SUMS.txt) pokrývají všechny JARy a importní balíček.
+
+Historické značky obnovují kód podle tehdejších sestavení. Pro Minecraft 26.3 se všechny znovu přeložené herní třídy z historických značek shodovaly s uloženými sestaveními po bajtech. Ve třech vydáních pro 1.21.1 se při samostatném překladu lišily pouze názvy čtyř parametrů anonymního slotu v ladicích údajích. Původní distribuční JARy jsou zachované.

@@ -84,12 +84,13 @@ public final class MeowFletching implements ModInitializer {
         return Registry.register(BuiltInRegistries.ITEM, Identifier.fromNamespaceAndPath(ID, name), new ArrowItem(properties(name)));
     }
 
-    private static Item part(String name) {
+    static Item part(String name) {
         return Registry.register(BuiltInRegistries.ITEM, Identifier.fromNamespaceAndPath(ID, name), new Item(properties(name)));
     }
 
     @Override
     public void onInitialize() {
+        CrossbowPayload.register();
         BlueprintShelf.initialize();
         BlazeEmbers.initialize();
         RedstonePulse.initialize();
@@ -99,9 +100,8 @@ public final class MeowFletching implements ModInitializer {
             .icon(() -> new ItemStack(QUIVER))
             .displayItems((parameters, entries) -> {
                 entries.accept(Items.FLETCHING_TABLE);
-                entries.accept(FLINT_POINT);
-                entries.accept(PIERCING_POINT);
-                entries.accept(BARBED_POINT);
+                for (var material : HeadMaterial.values())
+                    for (var shape : HeadShape.values()) entries.accept(material.point(shape));
                 entries.accept(BARBED_PATTERN);
                 entries.accept(PIERCING_PATTERN);
                 entries.accept(EMBER_PATTERN);

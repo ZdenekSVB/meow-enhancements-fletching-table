@@ -1,0 +1,18 @@
+Návrh vyvážení hrotů
+
+Vybraná grafika (16 × 16 px)
+Průrazný šíp má hrot P5-B ve variantě A (rovný) s úzkým středem.
+Ikony průrazného šípu jsou v P5-B-varianty (hrot-P5-B-A.png a sip-P5-B-A.png).
+Ozubený šíp má dvojzubý hrot O5-A, krátkou variantu.
+Ikony ozubeného šípu jsou v Pate-kolo (hrot-O5-A.png a sip-O5-A.png).
+
+Ozubený hrot
+Poškození proti cíli bez zbroje je výchozí hodnota k doladění. Každý bod
+zbroje má zásah citelně zeslabit. Už jediný kus kožené zbroje tedy pomůže.
+
+Průrazný hrot
+Při stejném výstřelu má způsobit stejné nebo téměř stejné poškození cíli
+bez zbroje i cíli v plné zbroji. Počítá se také s průchodem skrz štít.
+
+K doladění zůstává základní poškození obou hrotů, pokles poškození ozubeného
+hrotu na bod zbroje a volba mezi nulovým a malým vlivem zbroje u průrazného.

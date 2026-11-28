@@ -73,7 +73,8 @@ public final class FletchingGameTest {
         var player = context.makeMockPlayer(GameType.SURVIVAL);
         var menu = new FletchingMenu(1, player.getInventory());
         menu.getSlot(TIP).set(new ItemStack(Items.FLINT));
-        context.assertFalse(menu.getSlot(TIP).mayPlace(new ItemStack(Items.IRON_INGOT)), "Iron no longer selects a shape");
+        context.assertTrue(menu.getSlot(TIP).mayPlace(new ItemStack(Items.IRON_INGOT)), "Iron is a head material");
+        context.assertFalse(menu.getSlot(TIP).mayPlace(new ItemStack(Items.GOLD_INGOT)), "Gold is not a head material");
         for (var shape : new HeadShape[]{HeadShape.PIERCING, HeadShape.BARBED}) {
             int id = FIRST_SHAPE + shape.ordinal();
             context.assertFalse(menu.clickMenuButton(player, id), "Unknown shape is locked on server");
@@ -515,8 +516,11 @@ public final class FletchingGameTest {
                 for (boolean crit : new boolean[]{false, true}) {
                     float baseline = vanilla.hit(world, speed, crit);
                     float damage = shot.hit(world, speed, crit);
-                    float expectedMultiplier = !parts.tipped ? 0.5f : parts.tip == MeowFletching.BARBED_POINT ? 2.0f
-                        : parts.tip == MeowFletching.PIERCING_POINT ? 0.55f : 1.0f;
+                    float expectedMultiplier = !parts.tipped ? 0.5f : parts.material.damage * switch (parts.shape) {
+                        case BASIC -> 1.0f;
+                        case BARBED -> 2.0f;
+                        case PIERCING -> 0.55f;
+                    };
                     context.assertTrue(Math.abs(damage - baseline * expectedMultiplier) < 0.0001f,
                         "Wrong damage for " + parts.item + " with " + weapon);
                 }

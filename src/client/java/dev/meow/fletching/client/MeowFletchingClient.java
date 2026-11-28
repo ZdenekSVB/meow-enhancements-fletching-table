@@ -38,6 +38,8 @@ public final class MeowFletchingClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(dev.meow.fletching.CrossbowPayload.TYPE,
+            net.minecraft.client.renderer.entity.ThrownItemRenderer::new);
         RangeSelectItemModelProperties.ID_MAPPER.put(
             Identifier.fromNamespaceAndPath(MeowFletching.ID, "quiver_arrow_count"), QuiverArrowCount.CODEC);
         QuiverSettings.initialize();

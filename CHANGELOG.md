@@ -1,0 +1,110 @@
+# Meow Enhancements – Fletching Table
+
+Nové číslo verze dostává větší herní změna nebo ucelená sada funkcí. Drobné úpravy textů a vzhledu sbíráme do příštího vydání.
+
+## Odložené nápady
+
+- Samostatné šipky do kuše. Vrátíme se k nim, až budou mít vlastní herní využití. Luk i kuše zatím sdílejí šípy.
+- Odlišná životnost dřevěných, kostěných a bambusových dříků.
+
+## 1.6.0 · Materiály šípů, nákresy a střelba předměty z kuše
+
+Minecraft Java 26.3 · Fabric · 28. 11. 2026
+
+- Střelecký stůl přijímá na hroty pazourek, železný ingot, diamant a netheritový ingot. Každý má tři tvary. Nákres průrazu nebo ozubení platí pro všechny čtyři materiály. Z jednoho kusu vyrobíš čtyři hroty, přímá výroba z celých surovin dá šest šípů. Pracovní bonus k poškození vůči pazourku je 15 % u železa, 30 % u diamantu a 50 % u netheritu.
+- Kost a bambus můžeš použít místo tyčky. Mají vlastní vzhled v inventáři, na luku i za letu a stejné letové vlastnosti jako dřevo.
+- Při nabíjení kuše podrž v opačné ruce nástroj, barvivo, zlatou pampelišku, zkušební klíč, pochodeň, redstonovou pochodeň, sazenici nebo osivo. Kuše nabije jeden předmět i s očarováním Multishot. Nástroj při dopadu použije svou obvyklou akci nebo vytěží vhodný blok. Zbylý předmět po dopadu sebereš ze země.
+
+- Když štítem vykryješ šíp s průrazným hrotem, má 50% šanci způsobit půl srdce poškození i přes zbroj. Zlatá absorpční srdce ho pohltí jako první. Po vykrytí můžeš hned zaútočit.
+
+- Kreativní záložka **Meow – Lučištnictví** (anglicky **Meow – Archery**) má ikonu toulce. Obsahuje střelecký stůl, součástky, jednotlivé druhy šípů a toulec.
+- Ve střeleckém stole vlož do levého slotu **1 pazourek** a zvol tvar pro **4 hroty**. Základní tvar znáš od začátku. Nákres ozubeného hrotu může nabídnout šípař na třetí úrovni za 12 smaragdů. Nákres průrazného hrotu má 35% šanci v truhle základny nájezdníků. Svitek vlož do boční záložky **Nákresy**. Výrobu tím zpřístupníš všem hráčům u tohoto stolu. Svitek lze přenést do jiného stolu. Rozbitý stůl uložené svitky vyhodí. Dříve naučené nákresy se při prvním otevření stolu vrátí hráči jako předměty.
+- Doprostřed můžeš vložit také **Blaze Rod** nebo **End Rod**. Jedna tyč vydá čtyři dříky. Z celé tyče, pazourku a pírka vyrobíš šest šípů zvoleného tvaru. Materiál dříku se projeví v inventáři, na luku a kuši i za letu.
+- Šíp s ohnivým dříkem zapálí zasaženého tvora i vhodné místo dopadu. S vylepšením **Žhavá stopa** má za každý blok letu 20% šanci uvolnit oharek. Ten může dopadnout až o čtyři bloky níž a podpálit trávník nebo hořlavý povrch. Endový dřík letí bez gravitace a zasáhne i Endermana. Vylepšení **Zásah trhlinou** okamžitě zasáhne zaměřený cíl do 32 bloků, pokud je nad cílem místo.
+- Ohnivý svitek má 30% šanci v truhle netherové pevnosti a endový stejnou šanci v truhle endového města. Do slotu nad šipkou ve stole s odpovídajícím nákresem vlož **3 lapisy**, doprostřed příslušnou tyč nebo až čtyři připravené dříky či šípy. Slot na lapis se objeví po vložení vhodné tyče, dříku nebo šípu, pokud je ve stole jeho nákres. Při vyjmutí materiálu či nákresu se zbylý lapis vrátí hráči. Odebrání výsledku stojí **2 úrovně XP**. Vylepšené dříky mají lesk a vlastnost zůstává i po dokončení a sebrání vystřeleného šípu.
+- Z tyče větrníka (**Breeze Rod**) vyrobíš čtyři větrné dříky. Při zásahu tvora nebo bloku šíp vyvolá poryv větrníkovy nálože. Nákres **Boční vítr** má 30% šanci ve vstupní truhle zkušební komory. Vylepšený šíp za letu každý tick odtlačuje tvory v dosahu dvou bloků, dokud jsou poblíž střely. Zanechává stopu větru a působí na něj poloviční gravitace.
+- Z hromosvodu vyrobíš **4 měděné dříky**, nebo s pazourkem a pírkem rovnou **6 šípů**. Pod otevřeným nebem může při zásahu moba nebo jiné entity udeřit blesk. Zásah bloku hod na blesk přeskočí. Šance podle místa zásahu je **5 % za jasna či v suchém biomu, 15 % při sněžení, 35 % při dešti a 50 % za bouřky se srážkami**.
+- Nákres **Redstonový impulz** vyrobíš na pracovním stole. Do horní řady dej papír mezi dvě redstonové pochodně, doprostřed hotový šíp mezi dva měděné ingoty a dolů tři redstonové bloky. Šíp musí mít dřík, hrot i opeření. Hodí se také spektrální šípy, šípy s lektvarem a vylepšené šípy. Hotový nákres ulož do střeleckého stolu a vlož hromosvod, měděný dřík nebo šíp. Do slotu nad šipkou patří **3 redstonové prášky**. Za **2 úrovně** vylepšíš až 4 kusy. Zásah bloku vytvoří na jednu sekundu signál síly 15 i pod střechou, bez ohledu na blesk.
+- Pro jeden hotový šíp vlož vybraný hrot vlevo a opeřený dřík doprostřed. Hrot můžeš nasadit také na holý dřík a opeření přidat později. Jeho vzhled se projeví i při napnutí luku, nabití kuše a za letu.
+- Ozubený hrot dává až dvojnásobné poškození proti nechráněnému cíli. Jeho bonus plynule slábne podle toho, kolik poškození pohltí zbroj. Průrazný hrot má 55 % základního poškození a zbroj na něj uplatní 35 % své běžné redukce. Při zásahu dřevěným šípem z dispenseru za 4 HP před zbrojí padne zombie bez výstroje po 6 základních, 3 ozubených nebo 10 průrazných zásazích. V plném neočarovaném netheritu potřebuje 26 základních, 32 ozubených nebo 13 průrazných zásahů.
+- Toulec s mosaznou přezkou ukazuje jednu letku od prvního šípu, dvě od 22 a tři od 43. Plnější toulec má šípy uložené rovnoběžně.
+- Přihrádky v náhledu, otevřeném toulci a střeleckém stole mají zapuštěné kožené kapsy se šitým lemem. Vybraná přihrádka s mosaznou přezkou má plný jas. Ostatní přihrádky i se šípy jsou zastíněné. Stejný výběr vidíš v otevřeném toulci, v náhledu ve stole a inventáři i nad hotbarem.
+- U toulce se dvěma nebo čtyřmi přihrádkami můžeš ve stole vybrat **Ručně**, **Postupně** nebo **Nejplnější** jedním kliknutím. Režim uložený ve vloženém toulci poznáš podle tmavě hnědého pozadí a světlého názvu. Každá volba má při najetí vlastní vysvětlení.
+- Základní pazourkový hrot používá vybraný tvar **P2**. Průrazný i ozubený hrot mají stejnou paletu pazourku a jako samostatná součástka větší ikonu. Na sestaveném šípu mají původní velikost.
+- Nákres **Průraz** nese znak rozštípnutého štítu. Nákres **Tržná rána** poznáš podle srdce se zářezem.
+- Samotný dřík i jeho opeřená varianta mají seříznutou špičku. Je vidět v inventáři, na zbrani i za letu u všech materiálů.
+- Jakmile endový šíp ve vzduchu zpomalí pod **0,20 bloku za tick**, spadne jako jeden předmět se stejným hrotem, opeřením i vlastním názvem. Projektily, které hra nedovoluje sebrat v survivalu, při zpomalení zaniknou.
+- Samotné kolečko při hraní přepíná rychlou lištu i s toulcem v ruce. **Alt + kolečko** vybírá přihrádku přednostního toulce v ručním režimu. V inventáři stejná zkratka ovládá toulec pod kurzorem. Klávesa **V** dál funguje u uloženého toulce.
+
+## 1.5.0 · Přenosný toulec a výběr munice
+
+Minecraft Java 26.3 · Fabric · Java 25
+
+### Toulec v ruce
+
+- Pravým kliknutím otevřeš toulec v hlavní i vedlejší ruce. Šípy vkládáš přímo do jeho přihrádek. Pravý klik na hromádku odebere polovinu a Shift‑klik přesune šípy mezi toulcem a inventářem. Přebývající šípy zůstanou na kurzoru nebo v inventáři.
+- Každé rozložení pojme **64 šípů**. Vyber si **1×64**, **2×32** nebo **4×16**. Do každé přihrádky můžeš dát jiný druh šípu, včetně spektrálních a šípů s účinkem.
+- Starý toulec **3×16** získá prázdnou čtvrtou přihrádku. U **4×8** vzroste kapacita každé přihrádky na 16. Šípy, jejich vlastní názvy a vybraná přihrádka se zachovají.
+- Při najetí na běžný toulec v inventáři vidíš jeho jméno, ikony šípů a počty. Zlatý rámeček označuje přihrádku pro další výstřel.
+
+### Jak přepínat šípy v ručním režimu
+
+| Kde je toulec | Ovládání |
+|---|---|
+| V hlavní nebo vedlejší ruce | Kolečko přepíná přihrádky oběma směry, i přes poslední zpět na první. |
+| V otevřeném toulci | Najeď na řadu přihrádek a otoč kolečkem. |
+| Pod kurzorem v inventáři | Kolečko mění výběr právě v tomto toulci. U uloženého toulce funguje také V. |
+| Uložený v inventáři při hraní | Klávesa **V** přepne přihrádku přednostního toulce. Kolečkem můžeš dál měnit předmět v rychlé liště. Klávesu si můžeš přenastavit v ovládání hry. |
+
+### Dvě různá nastavení výběru
+
+**Který toulec použít** nastavíš v **Nastavení → Toulce…**. Volba se ukládá do tvého herního profilu a platí pro luk i kuši. Toulec v ruce má při střelbě přednost, pokud z něj lze vzít šíp. Pro ostatní toulce máš tři možnosti.
+
+| Volba | Odkud se bere další šíp |
+|---|---|
+| Nejdřív rychlá lišta *(výchozí)* | Nejdřív z toulců na liště, potom z hlavního inventáře. |
+| Nejdřív hlavní inventář | Nejdřív ze tří řad batohu, potom z rychlé lišty. |
+| Toulec s nejvíce šípy | Rozhoduje součet šípů ve všech přihrádkách použitelného toulce. Při shodě vyhraje dřívější slot. |
+
+**Ze které přihrádky střílet** nastavíš na **střeleckém stole → Toulec**. Vlož konkrétní toulec, nastav dvě nebo čtyři přihrádky a tlačítkem pod rozložením vyber režim. Volbu si pamatuje předmět, takže každý toulec může fungovat jinak.
+
+| Režim | Chování |
+|---|---|
+| Šípy z vybrané přihrádky *(výchozí)* | Výběr určuješ kolečkem nebo klávesou V. Je-li vybraná přihrádka prázdná, hra při střelbě zkusí další použitelný toulec. |
+| Šípy postupně od první | Nejdřív vystřílí první neprázdnou přihrádku zleva a pak pokračuje doprava. |
+| Šípy z nejplnější přihrádky | Před každým výstřelem nebo nabitím kuše se znovu porovnají hromádky. Při shodě se bere z té víc vlevo. |
+
+Když žádný toulec nemůže dodat šíp, hra použije dostupnou volnou munici podle běžných pravidel Minecraftu. Již nabitá kuše si ponechá nabitý šíp.
+
+### Střelecký stůl
+
+- Hlavní panel zůstává uprostřed obrazovky při přepnutí záložky i po změně velikosti okna. **Munice** a **Toulec** jsou připojené zleva. V úzkém okně se zobrazí jako ikony s názvem při najetí.
+- Záložka **Toulec** ukazuje obsah a nastavuje rozložení i režim střelby. Samotné přesouvání šípů probíhá v přenosném toulci. Změna na menší počet přihrádek se povolí, když se obsah vejde bez smíchání různých šípů.
+
+### Co vyzkoušet po aktualizaci
+
+- [ ] Otevři uložený toulec ze staršího světa. Zkontroluj počty, vlastní názvy šípů a vybranou přihrádku, zvlášť u starého 3×16 nebo 4×8.
+- [ ] Na stole nastav 2×32. Venku otevři toulec pravým kliknutím, vlož dva druhy šípů a vyzkoušej kolečko při držení i V po uložení do inventáře.
+- [ ] Nastav odběr z nejplnější přihrádky. Dej vlevo **2 obyčejné šípy** a vpravo **3 spektrální**. První výstřel bude spektrální. Při shodě 2 a 2 bude druhý obyčejný. V režimu „postupně od první“ bys naopak začal oběma obyčejnými.
+- [ ] Dej jeden toulec do rychlé lišty a druhý s jinými šípy do batohu. Podrž luk a změň prioritu v nastavení. Potom ověř přednost toulce ve vedlejší ruce a přechod na další po vyprázdnění.
+- [ ] Nabij kuši, změň vybranou přihrádku a vystřel. Právě nabitý šíp se má změnit až při dalším nabití.
+- [ ] Otevři obě záložky stolu a změň velikost okna. Střed hlavního panelu má zůstat ve středu obrazovky.
+
+**Grafika k výběru.** Čtyři návrhy toulce (A–D) a čtyři návrhy hrotu (1–4) jsou zatím samostatné náhledy na mřížce 16×16. Verze 1.5.0 používá dosavadní ikony. [Srovnávací tabule](Navrhy-toulcu-a-hrotu/Vyber-toulcu-a-hrotu.png)
+
+## Předchozí vydání
+
+| Verze | Minecraft Java | Co přibylo a co stojí za vyzkoušení |
+|---|---|---|
+| **1.4.0** | 26.3 | Boční záložky **Munice** a **Toulec**. Stůl nabízel rozložení 1×64, 2×32, 3×16 a 4×8. V inventáři přibyl grafický náhled přihrádek s ikonami, počty a zvýrazněným výběrem. Po přepnutí klávesou V se výběr krátce ukázal i nad rychlou lištou. |
+| **1.3.0** | 26.3 | První kožený toulec. Vyráběl se na běžném pracovním stole ze čtyř kůží a jednoho vlákna. Na střeleckém stole vznikly záložky pro šípy a toulce. Toulec se tam plnil a přepínal mezi 1×64 a 3×16. Klávesou V se vybírala přihrádka pro luk i kuši. Prázdné vstupy pro výrobu šípů ukazovaly ztlumené ikony součástek. |
+| **1.2.0** | 26.3 | Výsledek výroby se začal zobrazovat hned po vložení surovin a výroba se dokončila jeho odebráním. Sloty dostaly pořadí **hrot vlevo, dřík uprostřed, opeření vpravo** a obrázkové nápovědy. Obyčejný šíp získal stejný výtvarný styl jako částečné šípy v inventáři, ve zbrani i za letu. Opeření bylo přejmenováno na **Zastřižená letka**. Balíček pro Modrinth přidal upravitelné **Meow – Živé textury** pro zkoušení změn po znovunačtení zdrojů. |
+| **1.1.0** | 26.3 | Převod modu z Minecraftu 1.21.1 na 26.3, Fabric Loader 0.20.1 a Javu 25. K dispozici byl také importní balíček pro Modrinth App. |
+| **1.0.2** | 1.21.1 | Opravený směr opeření na ikoně opeřeného dřevěného šípu ve všech třech výtvarných variantách. |
+| **1.0.1** | 1.21.1 | Přepracované pixelové dříky ve stylu vybrané varianty A. Přibyly volitelné vzhledy B (odkorněný) a C (s kůrou). Částečné šípy dostaly vlastní podobu za letu, v nataženém luku i v nabité kuši. Sloty stolu byly přehledněji označené. |
+| **1.0.0** | 1.21.1 | První funkční střelecký stůl na Fabricu. Vyráběl dříky, pazourkové hroty, opeření a nedokončené šípy. Suroviny šlo rozdělit na čtyři součástky a šípy postupně dokončovat. Přímá výroba z tyčky, pazourku a pírka dávala **6 obyčejných šípů**. |
+
+**Dva testy původní výroby a střelby**
+
+1. Na střeleckém stole zkus **1 tyčku + 1 pírko → 4 opeřené dřevěné šípy**. Přidáním **1 celého pazourku ke všem čtyřem** vzniknou 4 obyčejné šípy. Předem připravený hrot naopak stačí k dokončení jednoho kusu.
+2. Porovnej dřevěný šíp, opeřený dřevěný šíp a neopeřený pazourkový šíp. Bez hrotu je zásah za polovinu poškození. Bez opeření je počáteční rychlost 75 % a rozptyl dvojnásobný. Hrot a opeření tedy můžeš zkoušet nezávisle.

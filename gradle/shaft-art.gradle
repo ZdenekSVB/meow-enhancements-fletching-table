@@ -2,8 +2,10 @@ import java.awt.image.BufferedImage
 import javax.imageio.ImageIO
 import groovy.json.JsonOutput
 
-// Keep the approved silhouettes for every head and vane. Only the five shaft colours change.
+// Reuse the approved silhouettes for every material.
 def shafts = [
+    bone: ['685E47', '90836B', 'B9AA8B', 'DBCCAF', 'F3EAD3'],
+    bamboo: ['41411C', '5D6328', '888C36', 'B4AF56', 'D6CB78'],
     blaze: ['713114', '9F4012', 'D37319', 'F3AC33', 'FFE77A'],
     breeze: ['2F527F', '3E5E87', '576C9D', '7A82C4', 'BFAFC9'],
     copper: ['79422F', '9A5038', 'B26247', 'D67B5B', 'E3826C'],
@@ -62,6 +64,49 @@ def shaftArt = tasks.register('generateShaftArt') {
                 ['bow_0', 'bow_1', 'bow_2', 'crossbow'].each { pose ->
                     def model = "nocked/${name}_${pose}"
                     writeModel('item/' + model, model, pose == 'crossbow' ? 'crossbow' : 'bow')
+                }
+            }
+        }
+
+        def flint = ['0E0E0E','222020','2E2D2D','3D3C3C','565656','7F7F7F','A8A8A8']
+        def metals = [iron: ['454545','646161','787576','928E8E','B6B4B4','DAD8D8','FFFFFF'],
+                      diamond: ['103D42','11575B','14747A','219799','38BFBE','71E2D8','C4FFF2'],
+                      netherite: ['1B1015','2C1B22','3E252C','513039','683D46','87565D','A67577']]
+        def recolorHead = { File source, File dest, colors ->
+            def image = ImageIO.read(source)
+            for (int y = 0; y < image.height; y++)
+                for (int x = 0; x < image.width; x++) {
+                    int pixel = image.getRGB(x, y)
+                    if (colors.containsKey(pixel)) image.setRGB(x, y, colors[pixel])
+                }
+            dest.parentFile.mkdirs()
+            ImageIO.write(image, 'png', dest)
+        }
+        metals.each { metal, palette ->
+            def colors = [:]
+            flint.eachWithIndex { color, i -> colors[rgba(color)] = rgba(palette[i]) }
+            [point: 'flint_point', piercing_point: 'piercing_point', barbed_point: 'barbed_point'].each { part, original ->
+                def name = metal + '_' + part
+                recolorHead(file("src/main/resources/assets/meow_fletching/textures/item/${original}.png"),
+                    new File(assets, "textures/item/${name}.png"), colors)
+                writeModel(name, name, 'generated')
+            }
+            (['wood'] + shafts.keySet().toList()).each { body ->
+                parts.findAll { suffix, original -> suffix.endsWith('arrow') }.each { suffix, original ->
+                    String name = body + '_' + metal + '_' + suffix
+                    ['item', 'entity/projectiles'].each { kind ->
+                        File base
+                        if (body != 'wood') base = new File(assets, "textures/${kind}/${body}_${suffix}.png")
+                        else if (original == 'arrow') base = new File(assembled.get().asFile,
+                            "assets/${kind == 'item' ? 'minecraft' : 'meow_fletching'}/textures/${kind}/arrow.png")
+                        else base = file("src/${kind == 'item' ? 'main' : 'client'}/resources/assets/meow_fletching/textures/${kind}/${original}.png")
+                        recolorHead(base, new File(assets, "textures/${kind}/${name}.png"), colors)
+                    }
+                    writeModel(name, name, 'generated')
+                    ['bow_0','bow_1','bow_2','crossbow'].each { pose ->
+                        def model = "nocked/${name}_${pose}"
+                        writeModel('item/' + model, model, pose == 'crossbow' ? 'crossbow' : 'bow')
+                    }
                 }
             }
         }

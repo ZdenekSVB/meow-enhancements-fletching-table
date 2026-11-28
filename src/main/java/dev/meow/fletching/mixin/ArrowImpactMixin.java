@@ -103,7 +103,7 @@ abstract class ArrowImpactMixin {
         target = "Lnet/minecraft/world/entity/Entity;hurtOrSimulate(Lnet/minecraft/world/damagesource/DamageSource;F)Z"), index = 1)
     private float meow$tipDamage(float damage) {
         var arrow = (AbstractArrow) (Object) this;
-        ArrowParts parts = ArrowParts.incomplete(arrow.getPickupItemStackOrigin());
-        return parts != null && !parts.tipped ? damage * 0.5f : damage;
+        var parts = ArrowParts.appearance(arrow.getPickupItemStackOrigin().getItem());
+        return parts == null ? damage : damage * (parts.tipped ? parts.material.damage : 0.5f);
     }
 }

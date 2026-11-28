@@ -2,7 +2,7 @@ package dev.meow.fletching.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import dev.meow.fletching.ArrowAppearance;
-import dev.meow.fletching.MeowFletching;
+import dev.meow.fletching.HeadShape;
 import net.minecraft.world.damagesource.CombatRules;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
@@ -20,11 +20,11 @@ abstract class ArrowheadArmorMixin {
         if (parts == null) return afterArmor;
 
         float absorbed = incoming - afterArmor;
-        if (parts.tip == MeowFletching.PIERCING_POINT) {
+        if (parts.shape == HeadShape.PIERCING) {
             // A narrow point deals 55% damage and only feels 35% of vanilla's armor reduction.
             return 0.55f * (incoming - 0.35f * absorbed);
         }
-        if (parts.tip == MeowFletching.BARBED_POINT) {
+        if (parts.shape == HeadShape.BARBED) {
             // Twice normal damage on exposed targets, falling to 0.8x at vanilla's 80% armor cap.
             return afterArmor * (2.0f - 1.5f * (absorbed / incoming));
         }

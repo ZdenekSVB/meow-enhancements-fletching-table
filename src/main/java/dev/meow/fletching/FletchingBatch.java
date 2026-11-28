@@ -16,8 +16,7 @@ public record FletchingBatch(int bases, int tips, int feathers, ItemStack output
 
     public static boolean isTip(ItemStack stack) {
         Item item = stack.getItem();
-        return item == Items.FLINT || item == MeowFletching.FLINT_POINT
-            || item == MeowFletching.PIERCING_POINT || item == MeowFletching.BARBED_POINT;
+        return HeadMaterial.fromRaw(item) != null || HeadMaterial.isPoint(item);
     }
 
     public static boolean isFeather(ItemStack stack) {
@@ -27,8 +26,9 @@ public record FletchingBatch(int bases, int tips, int feathers, ItemStack output
     public static FletchingBatch match(ItemStack base, ItemStack tip, ItemStack feather, HeadShape shape) {
         if ((!tip.isEmpty() && !isTip(tip)) || (!feather.isEmpty() && !isFeather(feather))) return null;
 
-        boolean rawTip = tip.getItem() == Items.FLINT;
-        Item point = rawTip ? shape.point() : tip.getItem();
+        var head = HeadMaterial.fromRaw(tip.getItem());
+        boolean rawTip = head != null;
+        Item point = rawTip ? head.point(shape) : tip.getItem();
         boolean rawFeather = (feather.getItem() == Items.FEATHER);
         if (base.isEmpty()) {
             if (rawTip && feather.isEmpty()) return new FletchingBatch(0, 1, 0, point, PIECES);

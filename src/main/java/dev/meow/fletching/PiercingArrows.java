@@ -18,7 +18,7 @@ final class PiercingArrows {
         if (!blocked || remaining != 0 || !source.is(DamageTypes.ARROW)
             || !(source.getDirectEntity() instanceof AbstractArrow arrow)) return;
         var parts = ArrowParts.appearance(arrow.getPickupItemStackOrigin().getItem());
-        if (parts == null || parts.tip != MeowFletching.PIERCING_POINT || !arrow.getRandom().nextBoolean()) return;
+        if (parts == null || parts.shape != HeadShape.PIERCING || !arrow.getRandom().nextBoolean()) return;
 
         // The arrow still ricochets. Resolve the puncture separately so absorption and kill credit work normally.
         var puncture = target.damageSources().source(SHIELD_PUNCTURE, arrow, source.getEntity());

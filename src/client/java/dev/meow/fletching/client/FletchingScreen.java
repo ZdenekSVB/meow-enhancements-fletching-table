@@ -126,7 +126,8 @@ public final class FletchingScreen extends AbstractContainerScreen<FletchingMenu
                 g.fill(x, y, x + width, y + height, selected ? 0xFF704B2E : 0xFF9F9179);
                 g.fill(x + 1, y + 1, x + width - 1, y + height - (selected ? 3 : 1),
                     selected ? 0xFFF2D7A1 : isHoveredOrFocused() ? 0xFFE9DFC9 : 0xFFCDC3AD);
-                g.fakeItem(stack, x + 2, y + 1);
+                var material = menu.headMaterial();
+                g.fakeItem(material == null ? stack : new ItemStack(material.point(shape)), x + 2, y + 1);
                 if (!active) {
                     g.fill(x + 1, y + 1, x + width - 1, y + height - 1, 0x889B917E);
                     g.outline(x + 13, y + 9, 5, 6, 0xFF493628);
@@ -180,11 +181,14 @@ public final class FletchingScreen extends AbstractContainerScreen<FletchingMenu
         for (HeadShape shape : HeadShape.values()) {
             var button = heads[shape.ordinal()];
             boolean known = menu.supports(shape);
-            if (button.active != known) {
+            var material = menu.headMaterial();
+            var name = new ItemStack(material == null ? shape.point() : material.point(shape)).getHoverName();
+            if (button.active != known || !name.equals(button.getMessage())) {
+                button.setMessage(name);
                 button.active = known;
                 button.setTooltip(Tooltip.create(known ? button.getMessage() : label("pattern.hint." + shape.name().toLowerCase(java.util.Locale.ROOT))));
             }
-            button.visible = menu.shapingFlint();
+            button.visible = menu.shapingHead();
         }
         boolean visible = menu.quiversTab() && Quiver.isQuiver(menu.quiver());
         for (Button button : layouts) button.visible = visible;

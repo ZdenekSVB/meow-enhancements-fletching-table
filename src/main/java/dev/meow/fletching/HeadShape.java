@@ -5,6 +5,10 @@ import net.minecraft.world.item.Item;
 public enum HeadShape {
     BASIC, BARBED, PIERCING;
 
+    public String prefix() {
+        return this == BASIC ? "" : name().toLowerCase(java.util.Locale.ROOT) + "_";
+    }
+
     public Item point() {
         return switch (this) {
             case BASIC -> MeowFletching.FLINT_POINT;

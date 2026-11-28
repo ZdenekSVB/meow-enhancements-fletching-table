@@ -27,7 +27,9 @@ public final class ArrowheadBalanceTest {
         var player = test.makeMockPlayer(GameType.SURVIVAL);
         player.setPos(Vec3.atCenterOf(test.absolutePos(new BlockPos(1, 2, 1))));
         player.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.NETHERITE_CHESTPLATE));
-        player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.SHIELD));
+        var shield = new ItemStack(Items.SHIELD);
+        shield.set(net.minecraft.core.component.DataComponents.UNBREAKABLE, net.minecraft.util.Unit.INSTANCE);
+        player.setItemInHand(InteractionHand.OFF_HAND, shield);
         player.startUsingItem(InteractionHand.OFF_HAND);
         for (int tick = 0; tick < 6; tick++) player.tick();
         player.setYHeadRot(0);
@@ -36,7 +38,7 @@ public final class ArrowheadBalanceTest {
 
         // The first nextBoolean() succeeds with seed 0 and fails with seed 4096.
         for (var parts : ArrowParts.values()) {
-            if (parts.tip != MeowFletching.PIERCING_POINT) continue;
+            if (parts.shape != HeadShape.PIERCING) continue;
             test.assertValueEqual(hitPlayer(test, player, parts.item, 0, 1), 1f, parts + " punctures for half a heart");
             test.assertValueEqual(hitPlayer(test, player, parts.item, 4096, 1), 0f, parts + " can be fully blocked");
         }

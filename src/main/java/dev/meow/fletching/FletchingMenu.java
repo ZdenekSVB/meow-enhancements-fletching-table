@@ -119,7 +119,8 @@ public final class FletchingMenu extends AbstractContainerMenu {
 
     public boolean quiversTab() { return tab.get() == QUIVERS_TAB; }
     public ItemStack quiver() { return holder.getItem(0); }
-    public boolean shapingFlint() { return activeTab() == ARROWS_TAB && inputs.getItem(TIP).is(Items.FLINT); }
+    public HeadMaterial headMaterial() { return HeadMaterial.fromRaw(inputs.getItem(TIP).getItem()); }
+    public boolean shapingHead() { return activeTab() == ARROWS_TAB && headMaterial() != null; }
     public HeadShape selectedShape() { return HeadShape.values()[shape.get()]; }
 
     @Override
@@ -130,7 +131,7 @@ public final class FletchingMenu extends AbstractContainerMenu {
         }
         if (id >= FIRST_SHAPE && id < FIRST_SHAPE + HeadShape.values().length) {
             var next = HeadShape.values()[id - FIRST_SHAPE];
-            if (!shapingFlint() || !supports(next)) return false;
+            if (!shapingHead() || !supports(next)) return false;
             shape.set(next.ordinal());
             inputs.setChanged();
             return true;

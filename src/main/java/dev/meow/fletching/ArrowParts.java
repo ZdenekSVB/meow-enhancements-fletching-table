@@ -6,53 +6,66 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
-public enum ArrowParts {
-    // The ordinal + 1 is the projectile's synced visual ID. Append new variants.
-    WOOD(Items.AIR, false, MeowFletching.WOODEN),
-    FEATHER(Items.AIR, true, MeowFletching.FEATHERED),
-    FLINT(MeowFletching.FLINT_POINT, false, MeowFletching.FLINT),
-    COMPLETE(MeowFletching.FLINT_POINT, true, Items.ARROW),
-    UNFLETCHED_PIERCING(MeowFletching.PIERCING_POINT, false, MeowFletching.UNFLETCHED_PIERCING),
-    PIERCING(MeowFletching.PIERCING_POINT, true, MeowFletching.PIERCING),
-    UNFLETCHED_BARBED(MeowFletching.BARBED_POINT, false, MeowFletching.UNFLETCHED_BARBED),
-    BARBED(MeowFletching.BARBED_POINT, true, MeowFletching.BARBED),
-    BLAZE_WOOD(Body.BLAZE, WOOD, "blaze_shaft"),
-    BLAZE_FEATHER(Body.BLAZE, FEATHER, "blaze_fletched_shaft"),
-    BLAZE_FLINT(Body.BLAZE, FLINT, "blaze_unfletched_arrow"),
-    BLAZE_COMPLETE(Body.BLAZE, COMPLETE, "blaze_arrow"),
-    BLAZE_UNFLETCHED_PIERCING(Body.BLAZE, UNFLETCHED_PIERCING, "blaze_unfletched_piercing_arrow"),
-    BLAZE_PIERCING(Body.BLAZE, PIERCING, "blaze_piercing_arrow"),
-    BLAZE_UNFLETCHED_BARBED(Body.BLAZE, UNFLETCHED_BARBED, "blaze_unfletched_barbed_arrow"),
-    BLAZE_BARBED(Body.BLAZE, BARBED, "blaze_barbed_arrow"),
-    END_WOOD(Body.END, WOOD, "end_shaft"),
-    END_FEATHER(Body.END, FEATHER, "end_fletched_shaft"),
-    END_FLINT(Body.END, FLINT, "end_unfletched_arrow"),
-    END_COMPLETE(Body.END, COMPLETE, "end_arrow"),
-    END_UNFLETCHED_PIERCING(Body.END, UNFLETCHED_PIERCING, "end_unfletched_piercing_arrow"),
-    END_PIERCING(Body.END, PIERCING, "end_piercing_arrow"),
-    END_UNFLETCHED_BARBED(Body.END, UNFLETCHED_BARBED, "end_unfletched_barbed_arrow"),
-    END_BARBED(Body.END, BARBED, "end_barbed_arrow"),
-    BREEZE_WOOD(Body.BREEZE, WOOD, "breeze_shaft"),
-    BREEZE_FEATHER(Body.BREEZE, FEATHER, "breeze_fletched_shaft"),
-    BREEZE_FLINT(Body.BREEZE, FLINT, "breeze_unfletched_arrow"),
-    BREEZE_COMPLETE(Body.BREEZE, COMPLETE, "breeze_arrow"),
-    BREEZE_UNFLETCHED_PIERCING(Body.BREEZE, UNFLETCHED_PIERCING, "breeze_unfletched_piercing_arrow"),
-    BREEZE_PIERCING(Body.BREEZE, PIERCING, "breeze_piercing_arrow"),
-    BREEZE_UNFLETCHED_BARBED(Body.BREEZE, UNFLETCHED_BARBED, "breeze_unfletched_barbed_arrow"),
-    BREEZE_BARBED(Body.BREEZE, BARBED, "breeze_barbed_arrow"),
-    COPPER_WOOD(Body.COPPER, WOOD, "copper_shaft"),
-    COPPER_FEATHER(Body.COPPER, FEATHER, "copper_fletched_shaft"),
-    COPPER_FLINT(Body.COPPER, FLINT, "copper_unfletched_arrow"),
-    COPPER_COMPLETE(Body.COPPER, COMPLETE, "copper_arrow"),
-    COPPER_UNFLETCHED_PIERCING(Body.COPPER, UNFLETCHED_PIERCING, "copper_unfletched_piercing_arrow"),
-    COPPER_PIERCING(Body.COPPER, PIERCING, "copper_piercing_arrow"),
-    COPPER_UNFLETCHED_BARBED(Body.COPPER, UNFLETCHED_BARBED, "copper_unfletched_barbed_arrow"),
-    COPPER_BARBED(Body.COPPER, BARBED, "copper_barbed_arrow");
+public final class ArrowParts {
+    private static final java.util.List<ArrowParts> VARIANTS = new java.util.ArrayList<>();
+    private static final java.util.Map<Item, ArrowParts> ITEMS = new java.util.IdentityHashMap<>();
+    // Register the original combinations in their published order to preserve their visual IDs.
+    static {
+        for (var body : Body.values()) {
+            registerPair(body, null, null);
+            registerPair(body, HeadMaterial.FLINT, HeadShape.BASIC);
+            registerPair(body, HeadMaterial.FLINT, HeadShape.PIERCING);
+            registerPair(body, HeadMaterial.FLINT, HeadShape.BARBED);
+        }
+        for (var material : HeadMaterial.values()) {
+            if (material == HeadMaterial.FLINT) continue;
+            for (var body : Body.values())
+                for (var shape : HeadShape.values()) registerPair(body, material, shape);
+        }
+    }
+
+    private static void registerPair(Body body, HeadMaterial material, HeadShape shape) {
+        for (boolean feathered : new boolean[]{false, true}) {
+            Item item;
+            if (body == Body.WOOD && (material == null || material == HeadMaterial.FLINT)) {
+                if (shape == null) item = feathered ? MeowFletching.FEATHERED : MeowFletching.WOODEN;
+                else item = switch (shape) {
+                    case BASIC -> feathered ? Items.ARROW : MeowFletching.FLINT;
+                    case BARBED -> feathered ? MeowFletching.BARBED : MeowFletching.UNFLETCHED_BARBED;
+                    case PIERCING -> feathered ? MeowFletching.PIERCING : MeowFletching.UNFLETCHED_PIERCING;
+                };
+            } else {
+                String prefix = body.name().toLowerCase(java.util.Locale.ROOT) + "_";
+                if (material != null && material != HeadMaterial.FLINT)
+                    prefix += material.name().toLowerCase(java.util.Locale.ROOT) + "_";
+                String suffix = shape == null ? (feathered ? "fletched_shaft" : "shaft")
+                    : (feathered ? "" : "unfletched_") + shape.prefix() + "arrow";
+                item = MeowFletching.arrow(prefix + suffix);
+            }
+            var parts = new ArrowParts(body, material, shape, feathered, item);
+            VARIANTS.add(parts);
+            ITEMS.put(item, parts);
+        }
+    }
+
+    public static final ArrowParts PIERCING = of(Body.WOOD, MeowFletching.PIERCING_POINT, true);
+    public static final ArrowParts BARBED = of(Body.WOOD, MeowFletching.BARBED_POINT, true);
+    public static final ArrowParts BLAZE_COMPLETE = of(Body.BLAZE, MeowFletching.FLINT_POINT, true);
+    public static final ArrowParts BLAZE_BARBED = of(Body.BLAZE, MeowFletching.BARBED_POINT, true);
+    public static final ArrowParts END_COMPLETE = of(Body.END, MeowFletching.FLINT_POINT, true);
+    public static final ArrowParts END_PIERCING = of(Body.END, MeowFletching.PIERCING_POINT, true);
+    public static final ArrowParts BREEZE_WOOD = of(Body.BREEZE, Items.AIR, false);
+    public static final ArrowParts BREEZE_COMPLETE = of(Body.BREEZE, MeowFletching.FLINT_POINT, true);
+    public static final ArrowParts BREEZE_PIERCING = of(Body.BREEZE, MeowFletching.PIERCING_POINT, true);
+    public static final ArrowParts COPPER_COMPLETE = of(Body.COPPER, MeowFletching.FLINT_POINT, true);
+    public static final ArrowParts COPPER_BARBED = of(Body.COPPER, MeowFletching.BARBED_POINT, true);
 
     public enum Body {
-        WOOD, BLAZE, END, BREEZE, COPPER;
+        WOOD, BLAZE, END, BREEZE, COPPER, BONE, BAMBOO;
 
         public static Body fromRaw(Item item) {
+            if (item == Items.BONE) return BONE;
+            if (item == Items.BAMBOO) return BAMBOO;
             if (item == Items.STICK) return WOOD;
             if (item == Items.BLAZE_ROD) return BLAZE;
             if (item == Items.END_ROD) return END;
@@ -64,29 +77,30 @@ public enum ArrowParts {
 
     public static final float UNFLETCHED_SPEED = 0.75f;
     public static final double END_DROP_SPEED = 0.20;
-    private static final ArrowParts[] VARIANTS = values();
-
+    private final byte visualId;
     public final Item tip;
     public final boolean tipped;
     public final boolean feathered;
     public final Item item;
     public final Body body;
+    public final HeadMaterial material;
+    public final HeadShape shape;
 
-    ArrowParts(Item tip, boolean feathered, Item item) {
-        this(Body.WOOD, tip, feathered, item);
-    }
-
-    ArrowParts(Body body, ArrowParts template, String name) {
-        this(body, template.tip, template.feathered, MeowFletching.arrow(name));
-    }
-
-    ArrowParts(Body body, Item tip, boolean feathered, Item item) {
+    private ArrowParts(Body body, HeadMaterial material, HeadShape shape, boolean feathered, Item item) {
         this.body = body;
-        this.tip = tip;
-        this.tipped = tip != Items.AIR;
+        this.material = material;
+        this.shape = shape;
+        this.tip = shape == null ? Items.AIR : material.point(shape);
+        this.tipped = shape != null;
         this.feathered = feathered;
         this.item = item;
+        if (VARIANTS.size() >= 255) throw new IllegalStateException("Arrow visual ID exceeds one byte");
+        this.visualId = (byte) (VARIANTS.size() + 1);
     }
+
+    @Override public String toString() { return item.toString(); }
+
+    public static ArrowParts[] values() { return VARIANTS.toArray(ArrowParts[]::new); }
 
     public static ArrowParts incomplete(ItemStack stack) {
         ArrowParts parts = appearance(stack.getItem());
@@ -104,16 +118,16 @@ public enum ArrowParts {
     }
 
     public static ArrowParts appearance(Item item) {
-        for (ArrowParts parts : VARIANTS) if (parts.item == item) return parts;
-        return null;
+        return ITEMS.get(item);
     }
 
     public static byte visualId(ItemStack stack) {
         ArrowParts parts = appearance(stack.getItem());
-        return parts == null ? 0 : (byte) (parts.ordinal() + 1);
+        return parts == null ? 0 : parts.visualId;
     }
 
     public static ArrowParts fromVisualId(byte id) {
-        return id > 0 && id <= VARIANTS.length ? VARIANTS[id - 1] : null;
+        int index = Byte.toUnsignedInt(id) - 1;
+        return index >= 0 && index < VARIANTS.size() ? VARIANTS.get(index) : null;
     }
 }

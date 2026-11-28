@@ -1,0 +1,148 @@
+package dev.meow.fletching;
+
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.animal.cow.Cow;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.CrossbowItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.AbstractBedBlock;
+import net.minecraft.world.level.block.VaultBlock;
+import net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity;
+import net.minecraft.world.level.block.entity.vault.VaultState;
+import net.minecraft.world.level.block.state.properties.BedPart;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.Vec3;
+
+public final class PayloadTest {
+    @GameTest
+    public void materialAssembly(GameTestHelper test) {
+        for (var raw : new Item[]{Items.STICK, Items.BONE, Items.BAMBOO}) {
+            for (var material : HeadMaterial.values()) {
+                for (var shape : HeadShape.values()) {
+                    var batch = FletchingBatch.match(new ItemStack(raw), new ItemStack(material.raw), new ItemStack(Items.FEATHER), shape);
+                    var product = ArrowParts.appearance(batch.result().getItem());
+                    test.assertTrue(batch.count() == 6 && product.body == ArrowParts.Body.fromRaw(raw)
+                        && product.material == material && product.shape == shape && product.feathered, "Six complete arrows");
+                    var points = FletchingBatch.match(ItemStack.EMPTY, new ItemStack(material.raw), ItemStack.EMPTY, shape);
+                    var shafts = FletchingBatch.match(new ItemStack(raw), ItemStack.EMPTY, ItemStack.EMPTY, shape);
+                    var finished = FletchingBatch.match(shafts.result(), points.result(), new ItemStack(Items.FEATHER), shape);
+                    test.assertTrue(finished.count() == 4 && finished.result().is(product.item), "Four arrows from parts");
+                }
+            }
+        }
+        test.succeed();
+    }
+
+    @GameTest
+    public void crossbowLoadsHeldItem(GameTestHelper test) {
+        var player = (ServerPlayer) test.makeMockServerPlayer(GameType.SURVIVAL);
+        player.setPos(Vec3.atCenterOf(test.absolutePos(new BlockPos(1, 3, 1))));
+        var bow = new ItemStack(Items.CROSSBOW);
+        player.getInventory().setItem(5, new ItemStack(Items.ARROW, 16));
+        for (var hand : InteractionHand.values()) {
+            var other = hand == InteractionHand.MAIN_HAND ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
+            var torches = new ItemStack(Items.TORCH, 3);
+            player.setItemInHand(hand, bow);
+            player.setItemInHand(other, torches);
+            test.assertTrue(player.getProjectile(bow) == torches, "Opposite hand has priority");
+            var weapon = (CrossbowItem) bow.getItem();
+            weapon.use(test.getLevel(), player, hand);
+            weapon.onUseTick(test.getLevel(), player, bow, bow.getUseDuration(player) - CrossbowItem.getChargeDuration(bow, player) - 1);
+            var charge = bow.get(DataComponents.CHARGED_PROJECTILES);
+            test.assertTrue(charge.contains(Items.TORCH) && torches.getCount() == 2 && charge.items().size() == 1, "One paid item");
+            weapon.performShooting(test.getLevel(), player, hand, bow, 3.15f, 0f, null);
+            var shots = test.getLevel().getEntitiesOfClass(CrossbowPayload.class, player.getBoundingBox().inflate(2));
+            test.assertValueEqual(shots.size(), 1, "Crossbow spawned an item projectile");
+            shots.getFirst().discard();
+        }
+        test.succeed();
+    }
+
+    @GameTest
+    public void workAtImpact(GameTestHelper test) {
+        var level = test.getLevel();
+        var player = (ServerPlayer) test.makeMockServerPlayer(GameType.SURVIVAL);
+        var pos = test.absolutePos(new BlockPos(1, 3, 1));
+        player.setPos(Vec3.atCenterOf(pos.above(3)));
+        var bow = new ItemStack(Items.CROSSBOW);
+        player.setItemInHand(InteractionHand.MAIN_HAND, bow);
+        level.setBlockAndUpdate(pos, Blocks.DIAMOND_ORE.defaultBlockState());
+        hit(test, player, pos, Items.WOODEN_PICKAXE);
+        test.assertTrue(level.getBlockState(pos).is(Blocks.DIAMOND_ORE), "Wrong tool tier leaves ore");
+        hit(test, player, pos, Items.IRON_PICKAXE);
+        test.assertTrue(level.getBlockState(pos).isAir(), "Correct pickaxe mines ore");
+        var drops = level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(1.5));
+        test.assertTrue(drops.stream().anyMatch(e -> e.getItem().is(Items.DIAMOND)), "Correct loot drops");
+        test.assertTrue(drops.stream().anyMatch(e -> e.getItem().is(Items.IRON_PICKAXE) && e.getItem().getDamageValue() == 1),
+            "Pickaxe lands with one use of wear");
+        level.setBlockAndUpdate(pos, Blocks.DIRT.defaultBlockState());
+        hit(test, player, pos, Items.IRON_HOE);
+        test.assertTrue(level.getBlockState(pos).is(Blocks.FARMLAND), "Hoe tills");
+        hit(test, player, pos, Items.WHEAT_SEEDS);
+        test.assertTrue(level.getBlockState(pos.above()).is(Blocks.WHEAT), "Seeds plant");
+        level.removeBlock(pos.above(), false);
+        level.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
+        hit(test, player, pos, Items.REDSTONE_TORCH);
+        test.assertTrue(level.getBlockState(pos.above()).is(Blocks.REDSTONE_TORCH), "Torch placed");
+        level.setBlockAndUpdate(pos, Blocks.WOOL.white().defaultBlockState());
+        hit(test, player, pos, Items.DYE.blue());
+        test.assertTrue(level.getBlockState(pos).is(Blocks.WOOL.blue()), "Wool dyed");
+        level.setBlockAndUpdate(pos, Blocks.CONCRETE_POWDER.white().defaultBlockState());
+        hit(test, player, pos, Items.DYE.green());
+        test.assertTrue(level.getBlockState(pos).is(Blocks.CONCRETE_POWDER.green()), "Powder dyed");
+        level.removeBlock(pos.above(), false);
+        level.setBlockAndUpdate(pos, Blocks.GRASS_BLOCK.defaultBlockState());
+        hit(test, player, pos, Items.IRON_SHOVEL);
+        test.assertTrue(level.getBlockState(pos).is(Blocks.DIRT_PATH), "Shovel makes a path");
+        level.setBlockAndUpdate(pos, Blocks.OAK_LOG.defaultBlockState());
+        hit(test, player, pos, Items.IRON_AXE);
+        test.assertTrue(level.getBlockState(pos).is(Blocks.STRIPPED_OAK_LOG), "Axe strips logs");
+        level.setBlockAndUpdate(pos, Blocks.DIRT.defaultBlockState());
+        hit(test, player, pos, Items.OAK_SAPLING);
+        test.assertTrue(level.getBlockState(pos.above()).is(Blocks.OAK_SAPLING), "Sapling planted");
+        level.removeBlock(pos.above(), false);
+        level.setBlockAndUpdate(pos, Blocks.SHULKER_BOX.defaultBlockState());
+        ((ShulkerBoxBlockEntity) level.getBlockEntity(pos)).setItem(0, new ItemStack(Items.EMERALD, 3));
+        hit(test, player, pos, Items.DYE.red());
+        var box = (ShulkerBoxBlockEntity) level.getBlockEntity(pos);
+        test.assertTrue(box.getItem(0).is(Items.EMERALD) && box.getItem(0).getCount() == 3, "Dyed box keeps contents");
+        test.assertTrue(level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(2)).stream()
+            .noneMatch(e -> e.getItem().is(Items.EMERALD)), "No duplicate contents drop");
+        var bed = Blocks.BED.white().defaultBlockState().setValue(AbstractBedBlock.FACING, Direction.EAST);
+        level.setBlock(pos, bed.setValue(AbstractBedBlock.PART, BedPart.FOOT), 18);
+        level.setBlock(pos.east(), bed.setValue(AbstractBedBlock.PART, BedPart.HEAD), 18);
+        hit(test, player, pos.east(), Items.DYE.red());
+        test.assertTrue(level.getBlockState(pos).is(Blocks.BED.red()) && level.getBlockState(pos.east()).is(Blocks.BED.red()), "Both bed halves dyed");
+        level.setBlockAndUpdate(pos, Blocks.VAULT.defaultBlockState());
+        hit(test, player, pos, Items.OMINOUS_TRIAL_KEY);
+        test.assertTrue(level.getBlockState(pos).getValue(VaultBlock.STATE) == VaultState.INACTIVE, "Wrong key leaves vault idle");
+        hit(test, player, pos, Items.TRIAL_KEY);
+        test.assertTrue(level.getBlockState(pos).getValue(VaultBlock.STATE) == VaultState.UNLOCKING, "Right key unlocks even outside detector range");
+        var calf = new Cow(EntityTypes.COW, level);
+        calf.setBaby(true);
+        calf.setPos(Vec3.atCenterOf(pos));
+        var flower = new CrossbowPayload(level, player, new ItemStack(Items.GOLDEN_DANDELION));
+        flower.onHit(new EntityHitResult(calf));
+        test.assertTrue(calf.isAgeLocked(), "Golden dandelion reaches the calf");
+        test.assertTrue(player.getMainHandItem() == bow, "Impact restores original held item");
+        test.succeed();
+    }
+
+    private static void hit(GameTestHelper test, ServerPlayer player, BlockPos pos, Item item) {
+        var shot = new CrossbowPayload(test.getLevel(), player, new ItemStack(item));
+        shot.onHit(new BlockHitResult(Vec3.atCenterOf(pos).add(0, 0.5, 0), Direction.UP, pos, false));
+    }
+}

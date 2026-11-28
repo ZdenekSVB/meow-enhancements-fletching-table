@@ -10,13 +10,13 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
-import java.util.EnumMap;
+import java.util.HashMap;
 
 public final class ArrowVisuals {
     enum Pose { BOW_0, BOW_1, BOW_2, CROSSBOW }
     static final ArrowParts[] VARIANTS = ArrowParts.values();
-    private static final EnumMap<ArrowParts, Identifier[]> MODELS = new EnumMap<>(ArrowParts.class);
-    private static final EnumMap<ArrowParts, Identifier> PROJECTILES = new EnumMap<>(ArrowParts.class);
+    private static final HashMap<ArrowParts, Identifier[]> MODELS = new HashMap<>();
+    private static final HashMap<ArrowParts, Identifier> PROJECTILES = new HashMap<>();
 
     static {
         for (var parts : VARIANTS) {
