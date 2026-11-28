@@ -9,6 +9,11 @@ import net.minecraft.world.entity.animal.cow.Cow;
 import net.minecraft.world.entity.projectile.arrow.Arrow;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.CrossbowItem;
+import net.minecraft.network.chat.Component;
+import java.util.List;
 import static dev.meow.fletching.FletchingMenu.*;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -96,6 +101,73 @@ public final class FletchingGameTest {
         player.closeContainer();
         context.assertValueEqual(player.getInventory().countItem(MeowFletching.WOODEN), 4, "Hotbar swap pays for one batch");
         context.assertValueEqual(player.getInventory().countItem(Items.STICK), 1, "Closing returns unused input, not the preview");
+        context.succeed();
+    }
+
+    @GameTest
+    public void quiverWorkbench(GameTestHelper context) {
+        var player = context.makeMockPlayer(GameType.SURVIVAL);
+        var menu = new FletchingMenu(1, player.getInventory());
+        menu.getSlot(SHAFT).set(new ItemStack(Items.STICK));
+        menu.clickMenuButton(player, QUIVERS_TAB);
+        menu.clicked(OUTPUT, 0, ContainerInput.PICKUP, player);
+        context.assertTrue(menu.getCarried().isEmpty(), "The hidden crafting preview is inaccessible");
+        menu.setCarried(new ItemStack(MeowFletching.QUIVER));
+        menu.clicked(HOLDER, 0, ContainerInput.PICKUP, player);
+        menu.setCarried(new ItemStack(Items.ARROW, 49));
+        menu.clicked(FIRST_POCKET, 0, ContainerInput.PICKUP, player);
+        context.assertFalse(menu.clickMenuButton(player, SET_DIVIDED), "Cannot squeeze 49 arrows into 48 spaces");
+        context.assertValueEqual(Quiver.contents(menu.quiver()).getFirst().getCount(), 49, "Rejected change keeps arrows");
+        menu.clicked(FIRST_POCKET, 1, ContainerInput.PICKUP, player);
+        context.assertValueEqual(menu.getCarried().getCount(), 25, "Withdraw half of pocket");
+        menu.setCarried(ItemStack.EMPTY);
+        context.assertTrue(menu.clickMenuButton(player, SET_DIVIDED), "24 arrows fit divided layout");
+        context.assertValueEqual(menu.getSlot(FIRST_POCKET).getItem().getCount(), 16, "First compartment cap");
+        context.assertValueEqual(menu.getSlot(FIRST_POCKET + 1).getItem().getCount(), 8, "Remainder moves to the second pocket");
+        menu.setCarried(new ItemStack(Items.SPECTRAL_ARROW, 20));
+        menu.clicked(FIRST_POCKET + 2, 0, ContainerInput.PICKUP, player);
+        context.assertValueEqual(menu.getCarried().getCount(), 4, "Excess stays on cursor");
+        context.assertFalse(menu.clickMenuButton(player, SET_SINGLE), "Different arrow types cannot merge");
+        menu.setCarried(ItemStack.EMPTY);
+        menu.clicked(FIRST_POCKET + 2, 0, ContainerInput.QUICK_MOVE, player);
+        context.assertValueEqual(player.getInventory().countItem(Items.SPECTRAL_ARROW), 16, "Withdrawal reaches inventory");
+        context.assertTrue(menu.clickMenuButton(player, SET_SINGLE), "Compatible pockets can merge");
+        menu.clicked(HOLDER, 0, ContainerInput.PICKUP, player);
+        context.assertValueEqual(Quiver.contents(menu.getCarried()).getFirst().getCount(), 24, "Removing a quiver preserves its contents");
+        menu.setCarried(ItemStack.EMPTY);
+        menu.clickMenuButton(player, ARROWS_TAB);
+        context.assertValueEqual(menu.getSlot(OUTPUT).getItem().getCount(), 4, "Switching tabs preserves unfinished crafting");
+        context.succeed();
+    }
+
+    @GameTest
+    public void quiverSuppliesWeapons(GameTestHelper context) {
+        var player = context.makeMockPlayer(GameType.SURVIVAL);
+        var quiver = new ItemStack(MeowFletching.QUIVER);
+        quiver.set(MeowFletching.POCKET, 0);
+        var named = new ItemStack(Items.TIPPED_ARROW, 2);
+        named.set(DataComponents.CUSTOM_NAME, Component.literal("Selected payload"));
+        Quiver.store(quiver, List.of(new ItemStack(MeowFletching.FEATHERED, 3), named, ItemStack.EMPTY));
+        player.getInventory().setItem(5, quiver);
+        player.getInventory().setItem(1, new ItemStack(Items.ARROW, 4));
+        var bow = new ItemStack(Items.BOW);
+        player.setItemInHand(InteractionHand.MAIN_HAND, bow);
+        context.assertTrue(player.getProjectile(bow).getItem() == MeowFletching.FEATHERED, "Selected quiver beats loose arrows");
+        bow.getItem().releaseUsing(bow, context.getLevel(), player, bow.getUseDuration(player) - 1);
+        context.assertValueEqual(Quiver.contents(quiver).get(0).getCount(), 3, "Cancelled short draw costs no ammo");
+        bow.getItem().releaseUsing(bow, context.getLevel(), player, bow.getUseDuration(player) - 20);
+        context.assertValueEqual(Quiver.contents(quiver).get(0).getCount(), 2, "Bow consumes exactly one selected arrow");
+        Quiver.cycle(player);
+        var crossbow = new ItemStack(Items.CROSSBOW);
+        player.setItemInHand(InteractionHand.MAIN_HAND, crossbow);
+        crossbow.getItem().use(context.getLevel(), player, InteractionHand.MAIN_HAND);
+        crossbow.getItem().onUseTick(context.getLevel(), player, crossbow, crossbow.getUseDuration(player) - CrossbowItem.getChargeDuration(crossbow, player) - 1);
+        Quiver.cycle(player);
+        var charge = crossbow.get(DataComponents.CHARGED_PROJECTILES);
+        context.assertTrue(charge != null && charge.contains(Items.TIPPED_ARROW), "Switching quiver pockets keeps the loaded bolt");
+        context.assertTrue(ItemStack.isSameItemSameComponents(named, charge.items().getFirst().create()), "The charge preserves the arrow's components");
+        context.assertValueEqual(Quiver.contents(quiver).get(1).getCount(), 1, "Crossbow loads exactly once");
+        context.assertTrue(player.getProjectile(bow).getItem() == Items.ARROW, "An empty pocket falls back to loose arrows");
         context.succeed();
     }
 

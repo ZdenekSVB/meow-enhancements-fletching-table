@@ -11,5 +11,17 @@
   "meow_fletching.pack.peeled": "Meow • B – Odkorněný",
   "meow_fletching.pack.bark": "Meow • C – S kůrou",
   "meow_fletching.pack.peeled.description": "Světlé dřevo s dlouhou hranou řezu.",
-  "meow_fletching.pack.bark.description": "Tmavší, sukovitý dřík."
+  "meow_fletching.pack.bark.description": "Tmavší, sukovitý dřík.",
+  "item.meow_fletching.quiver": "Kožený toulec",
+  "meow_fletching.tab.arrows": "Šípy",
+  "meow_fletching.tab.quivers": "Toulce",
+  "meow_fletching.quiver.insert": "Vlož kožený toulec",
+  "meow_fletching.quiver.divide": "Rozdělit na 3 × 16",
+  "meow_fletching.quiver.combine": "Spojit na 1 × 64",
+  "meow_fletching.quiver.unload": "Nejdřív vyjmi šípy, které by se nevešly.",
+  "meow_fletching.quiver.empty": "Prázdná",
+  "meow_fletching.quiver.selected": "Toulec %s/%s · %s (%s)",
+  "key.meow_fletching.cycle_quiver": "Přepnout přihrádku toulce",
+  "meow_fletching.quiver.layout": "Přihrádky: %s × %s šípů",
+  "meow_fletching.quiver.key": "%s – přepnout přihrádku"
 }

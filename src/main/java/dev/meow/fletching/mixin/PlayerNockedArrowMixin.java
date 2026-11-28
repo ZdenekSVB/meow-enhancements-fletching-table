@@ -2,6 +2,8 @@ package dev.meow.fletching.mixin;
 
 import dev.meow.fletching.ArrowAppearance;
 import dev.meow.fletching.ArrowParts;
+import dev.meow.fletching.Quiver;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -18,6 +20,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class PlayerNockedArrowMixin implements ArrowAppearance {
     @Unique private static final EntityDataAccessor<Byte> MEOW_NOCKED =
         SynchedEntityData.defineId(Player.class, EntityDataSerializers.BYTE);
+
+    @Inject(method = "getProjectile", at = @At(value = "INVOKE",
+        target = "Lnet/minecraft/world/item/ProjectileWeaponItem;getAllSupportedProjectiles()Ljava/util/function/Predicate;"), cancellable = true)
+    private void meow$quiverAmmo(ItemStack weapon, CallbackInfoReturnable<ItemStack> cir) {
+        if (weapon.getItem() != Items.BOW && weapon.getItem() != Items.CROSSBOW) return;
+        ItemStack ammo = Quiver.projectile((Player) (Object) this);
+        if (!ammo.isEmpty()) cir.setReturnValue(ammo);
+    }
 
     @Inject(method = "defineSynchedData", at = @At("TAIL"))
     private void meow$track(SynchedEntityData.Builder builder, CallbackInfo ci) {

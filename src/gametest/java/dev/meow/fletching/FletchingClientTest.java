@@ -92,6 +92,38 @@ public final class FletchingClientTest implements FabricClientGameTest {
             });
             context.waitForScreen(FletchingScreen.class);
             context.takeScreenshot("fletching-empty");
+            context.clickScreenButton("Quivers");
+            world.getServer().waitFor(server -> ((FletchingMenu) server.getPlayerList().getPlayers().getFirst().containerMenu).quiversTab());
+            world.getServer().runOnServer(server -> {
+                var menu = server.getPlayerList().getPlayers().getFirst().containerMenu;
+                menu.getSlot(FletchingMenu.HOLDER).set(new ItemStack(MeowFletching.QUIVER));
+                menu.broadcastChanges();
+            });
+            context.waitFor(client -> Quiver.isQuiver(((FletchingMenu) client.player.containerMenu).quiver()));
+            context.waitFor(client -> client.gui.screen().children().stream()
+                .anyMatch(w -> w instanceof net.minecraft.client.gui.components.Button b
+                    && b.visible && b.active && b.getMessage().getString().equals("Divide into 3 × 16")));
+            context.clickScreenButton("Divide into 3 × 16");
+            world.getServer().waitFor(server -> Quiver.slots(((FletchingMenu) server.getPlayerList().getPlayers().getFirst().containerMenu).quiver()) == 3);
+            world.getServer().runOnServer(server -> {
+                var menu = server.getPlayerList().getPlayers().getFirst().containerMenu;
+                menu.getSlot(4).set(new ItemStack(Items.ARROW, 16));
+                menu.getSlot(5).set(new ItemStack(Items.SPECTRAL_ARROW, 8));
+                menu.getSlot(6).set(new ItemStack(MeowFletching.FEATHERED, 4));
+                menu.broadcastChanges();
+            });
+            context.waitFor(client -> client.player.containerMenu.getSlot(6).getItem().getCount() == 4);
+            context.runOnClient(client -> {
+                for (int i = 4; i <= 6; i++) client.gameMode.handleContainerInput(client.player.containerMenu.containerId,
+                    i, 0, ContainerInput.QUICK_MOVE, client.player);
+            });
+            world.getServer().waitFor(server -> {
+                var menu = (FletchingMenu) server.getPlayerList().getPlayers().getFirst().containerMenu;
+                return Quiver.contents(menu.quiver()).get(2).getCount() == 4;
+            });
+            context.takeScreenshot("quiver-pockets");
+            context.clickScreenButton("Arrows");
+            world.getServer().waitFor(server -> !((FletchingMenu) server.getPlayerList().getPlayers().getFirst().containerMenu).quiversTab());
             world.getServer().runOnServer(server -> {
                 var menu = server.getPlayerList().getPlayers().getFirst().containerMenu;
                 menu.getSlot(FletchingMenu.TIP).set(new ItemStack(Items.FLINT));
@@ -108,6 +140,11 @@ public final class FletchingClientTest implements FabricClientGameTest {
                 return menu.getCarried().getItem() == Items.ARROW && menu.getCarried().getCount() == 6
                     && !menu.getSlot(FletchingMenu.OUTPUT).hasItem();
             });
+            context.runOnClient(client -> client.player.closeContainer());
+            context.waitFor(client -> Quiver.isQuiver(Quiver.find(client.player)));
+            context.getInput().pressKey(com.mojang.blaze3d.platform.InputConstants.KEY_V);
+            world.getServer().waitFor(server -> Quiver.selection(Quiver.find(server.getPlayerList().getPlayers().getFirst())) == 1);
+            context.waitFor(client -> Quiver.selection(Quiver.find(client.player)) == 1);
         }
     }
 

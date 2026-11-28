@@ -11,5 +11,17 @@
   "meow_fletching.pack.peeled": "Meow • B – Peeled",
   "meow_fletching.pack.bark": "Meow • C – Bark",
   "meow_fletching.pack.peeled.description": "Pale wood with long cut facets.",
-  "meow_fletching.pack.bark.description": "A dark shaft with knots in the bark."
+  "meow_fletching.pack.bark.description": "A dark shaft with knots in the bark.",
+  "item.meow_fletching.quiver": "Leather Quiver",
+  "meow_fletching.tab.arrows": "Arrows",
+  "meow_fletching.tab.quivers": "Quivers",
+  "meow_fletching.quiver.insert": "Insert a leather quiver",
+  "meow_fletching.quiver.divide": "Divide into 3 × 16",
+  "meow_fletching.quiver.combine": "Combine into 1 × 64",
+  "meow_fletching.quiver.unload": "Remove arrows that would not fit first.",
+  "meow_fletching.quiver.empty": "Empty",
+  "meow_fletching.quiver.selected": "Quiver %s/%s · %s (%s)",
+  "key.meow_fletching.cycle_quiver": "Cycle quiver pocket",
+  "meow_fletching.quiver.layout": "Compartments: %s × %s arrows",
+  "meow_fletching.quiver.key": "%s – cycle pocket"
 }

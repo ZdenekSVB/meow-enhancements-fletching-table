@@ -11,7 +11,7 @@ def generatedArt = layout.buildDirectory.dir('generated/arrow-art')
 def makeArrowArt = tasks.register('generateArrowArt') {
     inputs.files(arrowSets.collectMany { itemRoot, entityRoot, pack ->
         ["${itemRoot}/assets/meow_fletching/textures/item", "${entityRoot}/assets/meow_fletching/textures/entity/projectiles"].collect {
-            dir -> fileTree(dir) { include '*arrow.png' }
+            dir -> fileTree(dir) { include '*.png' }
         }
     })
     outputs.dir(generatedArt)
@@ -38,38 +38,47 @@ def makeArrowArt = tasks.register('generateArrowArt') {
             }
         }
 
-        // Single-colour, recessed guides for empty inputs, independent of the item artwork.
-        def guides = [
-            tip: [
-                '........#...', '.......##...', '......###...', '.....####...',
-                '....#####...', '...######...', '..######....', '.#######....',
-                '..####......', '...##.......', '..##........', '............'
-            ],
-            shaft: [
-                '............', '.........##.', '........##..', '.......##...',
-                '......##....', '.....##.....', '....##......', '...##.......',
-                '..##........', '.##.........', '##..........', '............'
-            ],
-            feather: [
-                '........##..', '.......####.', '.....#####..', '....#####...',
-                '...###.###..', '..#######...', '..##.###....', '.######.....',
-                '.####.......', '..##........', '.##.........', '.#..........'
-            ]
-        ]
-        def gui = new File(generatedArt.get().asFile, 'assets/meow_fletching/textures/gui/sprites/container/fletching')
-        gui.mkdirs()
-        guides.each { name, rows ->
-            def sprite = new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB)
-            rows.eachWithIndex { row, y ->
-                row.eachWithIndex { pixel, x ->
-                    if (pixel == '#') {
-                        sprite.setRGB(x + 2, y + 3, 0xFFBFB5A5 as int)
-                        sprite.setRGB(x + 2, y + 2, 0xFF887F70 as int)
+        def guideNames = [tip: 'flint_point', shaft: 'wooden_arrow', feather: 'fletching']
+        arrowSets.each { itemRoot, entityRoot, pack ->
+            def gui = new File(new File(generatedArt.get().asFile, pack), 'assets/meow_fletching/textures/gui/sprites/container/fletching')
+            gui.mkdirs()
+            guideNames.each { name, item ->
+                def source = file("${itemRoot}/assets/meow_fletching/textures/item/${item}.png")
+                if (!source.exists()) return // The optional pack inherits the default item and its guide.
+                def icon = ImageIO.read(source)
+                def ghost = new BufferedImage(icon.width, icon.height, BufferedImage.TYPE_INT_ARGB)
+                for (int y = 0; y < icon.height; y++) {
+                    for (int x = 0; x < icon.width; x++) {
+                        int color = icon.getRGB(x, y)
+                        int r = color >> 16 & 255, g = color >> 8 & 255, b = color & 255
+                        int luma = (54 * r + 183 * g + 19 * b) >> 8
+                        def dim = { int channel -> (channel * 2 + luma * 2) * 0.21 as int }
+                        int alpha = ((color >>> 24) * 0.47) as int
+                        ghost.setRGB(x, y, (alpha << 24) | (dim(r) << 16) | (dim(g) << 8) | dim(b))
                     }
                 }
+                ImageIO.write(ghost, 'png', new File(gui, name + '.png'))
             }
-            ImageIO.write(sprite, 'png', new File(gui, name + '.png'))
         }
+
+        // A sixteen-pixel leather tube with an open rim, stitched bands and a shoulder strap.
+        def quiverRows = [
+            '................', '...........kkkk.', '.........kkmllmk', '........kmdcccdk',
+            '......kkdmmmmmkk', '.....kstkhllhmk.', '....kstkmhbbmk..', '...kstkmhbbmk...',
+            '..kstkmllhmk....', '.kstkmmbbmk.....', '.ktkmhbbmk......', '.kkmhbbmk.......',
+            '..kdllmk........', '..kmdmk.........', '...kkk..........', '................'
+        ]
+        def colors = [k:0xFF36271E, c:0xFF503528, d:0xFF704832, m:0xFF976442,
+                      b:0xFFA97046, h:0xFFC58A58, l:0xFFDBAA78, s:0xFFAA8052, t:0xFF775B40]
+        def quiver = new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB)
+        quiverRows.eachWithIndex { row, y ->
+            row.eachWithIndex { pixel, x ->
+                if (pixel != '.') quiver.setRGB(x, y, colors[pixel] as int)
+            }
+        }
+        def quiverFile = new File(generatedArt.get().asFile, 'assets/meow_fletching/textures/item/quiver.png')
+        quiverFile.parentFile.mkdirs()
+        ImageIO.write(quiver, 'png', quiverFile)
     }
 }
 tasks.named('processClientResources') { from(makeArrowArt) }
