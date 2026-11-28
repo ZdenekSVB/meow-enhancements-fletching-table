@@ -1,1 +1,1 @@
-{"required":true,"package":"dev.meow.fletching.test.mixin","compatibilityLevel":"JAVA_25","client":["HiddenWindowMixin","TestMouseMixin","TestArrowRendererAccessor"],"injectors":{"defaultRequire":1}}
+{"required":true,"package":"dev.meow.fletching.test.mixin","compatibilityLevel":"JAVA_25","client":["HiddenWindowMixin","TestMouseMixin","TestArrowRendererAccessor","TestContainerScreenAccessor"],"injectors":{"defaultRequire":1}}

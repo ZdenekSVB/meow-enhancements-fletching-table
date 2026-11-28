@@ -33,8 +33,11 @@ public final class MeowFletching implements ModInitializer {
     public static final DataComponentType<Integer> POCKET = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE,
         Identifier.fromNamespaceAndPath(ID, "quiver_pocket"), DataComponentType.<Integer>builder()
             .persistent(Codec.intRange(Quiver.SINGLE, Quiver.POCKETS - 1)).networkSynchronized(ByteBufCodecs.VAR_INT).build());
+    public static final DataComponentType<Integer> COMPARTMENTS = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE,
+        Identifier.fromNamespaceAndPath(ID, "quiver_compartments"), DataComponentType.<Integer>builder()
+            .persistent(Codec.intRange(1, Quiver.POCKETS)).networkSynchronized(ByteBufCodecs.VAR_INT).build());
     public static final Item QUIVER = Registry.register(BuiltInRegistries.ITEM, Identifier.fromNamespaceAndPath(ID, "quiver"),
-        new Item(properties("quiver").stacksTo(1).component(POCKET, Quiver.SINGLE).component(DataComponents.CONTAINER, ItemContainerContents.EMPTY)));
+        new QuiverItem(properties("quiver").stacksTo(1).component(POCKET, Quiver.SINGLE).component(DataComponents.CONTAINER, ItemContainerContents.EMPTY)));
     public static final MenuType<FletchingMenu> MENU = Registry.register(
         BuiltInRegistries.MENU, Identifier.fromNamespaceAndPath(ID, "table"),
         new MenuType<>(FletchingMenu::new, FeatureFlags.VANILLA_SET));

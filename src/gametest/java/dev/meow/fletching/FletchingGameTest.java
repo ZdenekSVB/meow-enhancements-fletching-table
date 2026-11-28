@@ -116,27 +116,57 @@ public final class FletchingGameTest {
         menu.clicked(HOLDER, 0, ContainerInput.PICKUP, player);
         menu.setCarried(new ItemStack(Items.ARROW, 49));
         menu.clicked(FIRST_POCKET, 0, ContainerInput.PICKUP, player);
-        context.assertFalse(menu.clickMenuButton(player, SET_DIVIDED), "Cannot squeeze 49 arrows into 48 spaces");
+        context.assertFalse(menu.clickMenuButton(player, FIRST_LAYOUT + 2), "Cannot squeeze 49 arrows into 48 spaces");
         context.assertValueEqual(Quiver.contents(menu.quiver()).getFirst().getCount(), 49, "Rejected change keeps arrows");
         menu.clicked(FIRST_POCKET, 1, ContainerInput.PICKUP, player);
         context.assertValueEqual(menu.getCarried().getCount(), 25, "Withdraw half of pocket");
         menu.setCarried(ItemStack.EMPTY);
-        context.assertTrue(menu.clickMenuButton(player, SET_DIVIDED), "24 arrows fit divided layout");
+        context.assertTrue(menu.clickMenuButton(player, FIRST_LAYOUT + 2), "24 arrows fit divided layout");
         context.assertValueEqual(menu.getSlot(FIRST_POCKET).getItem().getCount(), 16, "First compartment cap");
         context.assertValueEqual(menu.getSlot(FIRST_POCKET + 1).getItem().getCount(), 8, "Remainder moves to the second pocket");
         menu.setCarried(new ItemStack(Items.SPECTRAL_ARROW, 20));
         menu.clicked(FIRST_POCKET + 2, 0, ContainerInput.PICKUP, player);
         context.assertValueEqual(menu.getCarried().getCount(), 4, "Excess stays on cursor");
-        context.assertFalse(menu.clickMenuButton(player, SET_SINGLE), "Different arrow types cannot merge");
+        context.assertFalse(menu.clickMenuButton(player, FIRST_LAYOUT), "Different arrow types cannot merge");
         menu.setCarried(ItemStack.EMPTY);
         menu.clicked(FIRST_POCKET + 2, 0, ContainerInput.QUICK_MOVE, player);
         context.assertValueEqual(player.getInventory().countItem(Items.SPECTRAL_ARROW), 16, "Withdrawal reaches inventory");
-        context.assertTrue(menu.clickMenuButton(player, SET_SINGLE), "Compatible pockets can merge");
+        context.assertTrue(menu.clickMenuButton(player, FIRST_LAYOUT), "Compatible pockets can merge");
         menu.clicked(HOLDER, 0, ContainerInput.PICKUP, player);
         context.assertValueEqual(Quiver.contents(menu.getCarried()).getFirst().getCount(), 24, "Removing a quiver preserves its contents");
         menu.setCarried(ItemStack.EMPTY);
         menu.clickMenuButton(player, ARROWS_TAB);
         context.assertValueEqual(menu.getSlot(OUTPUT).getItem().getCount(), 4, "Switching tabs preserves unfinished crafting");
+        context.succeed();
+    }
+
+    @GameTest
+    public void quiverLayoutsAndLegacyItems(GameTestHelper context) {
+        var quiver = new ItemStack(MeowFletching.QUIVER);
+        var named = new ItemStack(Items.TIPPED_ARROW, 8);
+        named.set(DataComponents.CUSTOM_NAME, Component.literal("Saved arrow"));
+        quiver.set(MeowFletching.POCKET, 2);
+        Quiver.store(quiver, List.of(new ItemStack(Items.ARROW, 16), ItemStack.EMPTY, named));
+        context.assertValueEqual(Quiver.slots(quiver), 3, "Existing divided quivers keep three compartments");
+        context.assertValueEqual(Quiver.selection(quiver), 2, "Existing selection survives");
+        context.assertTrue(Quiver.changeLayout(quiver, 4), "Can split three old pockets into four");
+        var preview = (Quiver.Preview) quiver.getTooltipImage().orElseThrow();
+        context.assertValueEqual(preview.pockets().size(), 4, "Tooltip includes empty compartments");
+        context.assertTrue(ItemStack.matches(preview.pockets().get(preview.selected()), named), "Selection follows the actual saved ammunition");
+        context.assertValueEqual(preview.pockets().getFirst().getCount(), 8, "Four-pocket capacity");
+        context.assertTrue(Quiver.changeLayout(quiver, 2), "Fits into two compartments");
+        context.assertValueEqual(Quiver.capacity(quiver), 32, "Two-pocket capacity");
+        context.assertFalse(Quiver.changeLayout(quiver, 1), "Incompatible arrow stacks cannot merge");
+
+        var single = new ItemStack(MeowFletching.QUIVER);
+        Quiver.store(single, List.of(new ItemStack(Items.ARROW, 64)));
+        context.assertValueEqual(Quiver.slots(single), 1, "An old single quiver stays single");
+        context.assertTrue(Quiver.changeLayout(single, 2), "64 arrows fit in two compartments");
+        context.assertValueEqual(Quiver.contents(single).get(1).getCount(), 32, "Exactly two full stacks");
+        context.assertFalse(Quiver.changeLayout(single, 3), "Reject a layout that only holds 48");
+        context.assertFalse(Quiver.changeLayout(single, 4), "Reject a layout that only holds 32");
+        context.assertTrue(Quiver.changeLayout(single, 1), "Can combine 32 + 32");
+        context.assertValueEqual(Quiver.contents(single).getFirst().getCount(), 64, "All arrows returned to one pocket");
         context.succeed();
     }
 

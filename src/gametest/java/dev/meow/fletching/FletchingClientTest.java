@@ -92,7 +92,7 @@ public final class FletchingClientTest implements FabricClientGameTest {
             });
             context.waitForScreen(FletchingScreen.class);
             context.takeScreenshot("fletching-empty");
-            context.clickScreenButton("Quivers");
+            context.clickScreenButton("Quiver");
             world.getServer().waitFor(server -> ((FletchingMenu) server.getPlayerList().getPlayers().getFirst().containerMenu).quiversTab());
             world.getServer().runOnServer(server -> {
                 var menu = server.getPlayerList().getPlayers().getFirst().containerMenu;
@@ -102,12 +102,12 @@ public final class FletchingClientTest implements FabricClientGameTest {
             context.waitFor(client -> Quiver.isQuiver(((FletchingMenu) client.player.containerMenu).quiver()));
             context.waitFor(client -> client.gui.screen().children().stream()
                 .anyMatch(w -> w instanceof net.minecraft.client.gui.components.Button b
-                    && b.visible && b.active && b.getMessage().getString().equals("Divide into 3 × 16")));
-            context.clickScreenButton("Divide into 3 × 16");
-            world.getServer().waitFor(server -> Quiver.slots(((FletchingMenu) server.getPlayerList().getPlayers().getFirst().containerMenu).quiver()) == 3);
+                    && b.visible && b.active && b.getMessage().getString().equals("4 × 8")));
+            context.clickScreenButton("4 × 8");
+            world.getServer().waitFor(server -> Quiver.slots(((FletchingMenu) server.getPlayerList().getPlayers().getFirst().containerMenu).quiver()) == 4);
             world.getServer().runOnServer(server -> {
                 var menu = server.getPlayerList().getPlayers().getFirst().containerMenu;
-                menu.getSlot(4).set(new ItemStack(Items.ARROW, 16));
+                menu.getSlot(4).set(new ItemStack(Items.ARROW, 8));
                 menu.getSlot(5).set(new ItemStack(Items.SPECTRAL_ARROW, 8));
                 menu.getSlot(6).set(new ItemStack(MeowFletching.FEATHERED, 4));
                 menu.broadcastChanges();
@@ -122,7 +122,14 @@ public final class FletchingClientTest implements FabricClientGameTest {
                 return Quiver.contents(menu.quiver()).get(2).getCount() == 4;
             });
             context.takeScreenshot("quiver-pockets");
-            context.clickScreenButton("Arrows");
+            context.runOnClient(client -> {
+                var menu = (FletchingMenu) client.player.containerMenu;
+                var image = menu.quiver().getTooltipImage().orElseThrow();
+                if (!(net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent.create(image)
+                    instanceof dev.meow.fletching.client.QuiverPreview)) throw new AssertionError("Graphical quiver tooltip is missing");
+            });
+            context.getInput().setCursorPos(0, 0);
+            context.clickScreenButton("Ammo");
             world.getServer().waitFor(server -> !((FletchingMenu) server.getPlayerList().getPlayers().getFirst().containerMenu).quiversTab());
             world.getServer().runOnServer(server -> {
                 var menu = server.getPlayerList().getPlayers().getFirst().containerMenu;
@@ -142,9 +149,29 @@ public final class FletchingClientTest implements FabricClientGameTest {
             });
             context.runOnClient(client -> client.player.closeContainer());
             context.waitFor(client -> Quiver.isQuiver(Quiver.find(client.player)));
+            context.getInput().pressKey(com.mojang.blaze3d.platform.InputConstants.KEY_E);
+            context.waitForScreen(net.minecraft.client.gui.screens.inventory.InventoryScreen.class);
+            var cursor = context.computeOnClient(client -> {
+                var screen = (dev.meow.fletching.test.mixin.TestContainerScreenAccessor) client.gui.screen();
+                var slot = client.player.inventoryMenu.slots.stream().filter(s -> Quiver.isQuiver(s.getItem())).findFirst().orElseThrow();
+                double scale = client.getWindow().getGuiScale();
+                return new double[]{(screen.meow$left() + slot.x + 8) * scale, (screen.meow$top() + slot.y + 8) * scale};
+            });
+            context.getInput().setCursorPos(cursor[0], cursor[1]);
+            context.waitTicks(4);
+            context.takeScreenshot("quiver-inventory");
+            context.getInput().pressKey(com.mojang.blaze3d.platform.InputConstants.KEY_E);
+            context.waitFor(client -> client.gui.screen() == null);
+            context.waitTicks(50);
             context.getInput().pressKey(com.mojang.blaze3d.platform.InputConstants.KEY_V);
             world.getServer().waitFor(server -> Quiver.selection(Quiver.find(server.getPlayerList().getPlayers().getFirst())) == 1);
             context.waitFor(client -> Quiver.selection(Quiver.find(client.player)) == 1);
+            context.takeScreenshot("quiver-selection");
+            for (int i = 2; i <= 4; i++) {
+                int selected = i % 4;
+                context.getInput().pressKey(com.mojang.blaze3d.platform.InputConstants.KEY_V);
+                context.waitFor(client -> Quiver.selection(Quiver.find(client.player)) == selected);
+            }
         }
     }
 

@@ -20,7 +20,7 @@ import net.minecraft.world.level.block.Blocks;
 
 public final class FletchingMenu extends AbstractContainerMenu {
     public static final int ARROWS_TAB = 0, QUIVERS_TAB = 1;
-    public static final int SET_SINGLE = 2, SET_DIVIDED = 3;
+    public static final int FIRST_LAYOUT = 2;
     public static final int HOLDER = 40, FIRST_POCKET = HOLDER + 1;
     private final DataSlot tab = DataSlot.standalone();
     static final int TIP = 0, SHAFT = 1, FEATHER = 2, OUTPUT = 3;
@@ -56,7 +56,7 @@ public final class FletchingMenu extends AbstractContainerMenu {
         inputSlot(TIP, 14, "tip", FletchingBatch::isTip);
         inputSlot(SHAFT, 48, "shaft", stack -> stack.getItem() == Items.STICK || ArrowParts.incomplete(stack) != null);
         inputSlot(FEATHER, 82, "feather", FletchingBatch::isFeather);
-        addSlot(new Slot(result, 0, 143, 49) {
+        addSlot(new Slot(result, 0, 143, 37) {
             @Override public boolean isActive() { return !quiversTab(); }
             @Override public boolean mayPickup(Player player) { return isActive(); }
             @Override public boolean mayPlace(ItemStack stack) { return false; }
@@ -74,14 +74,14 @@ public final class FletchingMenu extends AbstractContainerMenu {
                     SoundSource.BLOCKS, 0.6f, 1.0f));
             }
         });
-        addStandardInventorySlots(inventory, 8, 112);
-        addSlot(new Slot(holder, 0, 16, 49) {
+        addStandardInventorySlots(inventory, 8, 102);
+        addSlot(new Slot(holder, 0, 16, 37) {
             @Override public boolean isActive() { return quiversTab(); }
             @Override public boolean mayPickup(Player player) { return isActive(); }
             @Override public boolean mayPlace(ItemStack stack) { return isActive() && Quiver.isQuiver(stack); }
         });
         for (int i = 0; i < Quiver.POCKETS; i++) {
-            addSlot(new Slot(pockets, i, 79 + 24 * i, 49) {
+            addSlot(new Slot(pockets, i, 74 + 24 * i, 37) {
                 @Override public boolean isActive() {
                     return quiversTab() && Quiver.isQuiver(quiver()) && getContainerSlot() < Quiver.slots(quiver());
                 }
@@ -106,12 +106,8 @@ public final class FletchingMenu extends AbstractContainerMenu {
             tab.set(id);
             return true;
         }
-        if (!quiversTab() || !Quiver.isQuiver(quiver()) || (id != SET_SINGLE && id != SET_DIVIDED)) return false;
-        if ((id == SET_SINGLE) == (Quiver.slots(quiver()) == 1)) return false;
-        var repacked = Quiver.repack(quiver());
-        if (repacked == null) return false;
-        Quiver.store(quiver(), repacked);
-        quiver().set(MeowFletching.POCKET, id == SET_SINGLE ? Quiver.SINGLE : 0);
+        if (id < FIRST_LAYOUT || id >= FIRST_LAYOUT + Quiver.POCKETS || !quiversTab()) return false;
+        if (!Quiver.changeLayout(quiver(), id - FIRST_LAYOUT + 1)) return false;
         refreshPockets();
         return true;
     }
@@ -124,7 +120,7 @@ public final class FletchingMenu extends AbstractContainerMenu {
 
     private void inputSlot(int index, int x, String silhouette, Predicate<ItemStack> accepts) {
         Identifier icon = Identifier.fromNamespaceAndPath(MeowFletching.ID, "container/fletching/" + silhouette);
-        addSlot(new Slot(inputs, index, x, 49) {
+        addSlot(new Slot(inputs, index, x, 37) {
             @Override public boolean isActive() { return !quiversTab(); }
             @Override public boolean mayPickup(Player player) { return isActive(); }
             @Override public boolean mayPlace(ItemStack stack) { return isActive() && accepts.test(stack); }
