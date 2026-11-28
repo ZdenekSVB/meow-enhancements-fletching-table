@@ -6,11 +6,14 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import dev.meow.fletching.Quiver;
 import dev.meow.fletching.PocketOrder;
+import java.util.function.BooleanSupplier;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.entity.player.Inventory;
@@ -19,10 +22,11 @@ import net.minecraft.world.inventory.Slot;
 public final class FletchingScreen extends AbstractContainerScreen<FletchingMenu> {
     private static final String[] TABLE_SLOTS = {"tip", "base", "feather", "output"};
     private static final int ICON_TAB_WIDTH = 24;
+    private static final Identifier ORDER_EMPTY = Identifier.fromNamespaceAndPath(MeowFletching.ID, "container/quiver/order_empty");
+    private static final Identifier ORDER_CHOSEN = Identifier.fromNamespaceAndPath(MeowFletching.ID, "container/quiver/order_chosen");
     private final Button[] layouts = new Button[Quiver.LAYOUTS.size()];
     private final Button[] tabs = new Button[2];
-    private Button orderButton;
-    private PocketOrder shownOrder;
+    private final Button[] orders = new Button[PocketOrder.values().length];
     private ItemContainerContents shownContents;
     private int shownSlots;
     private final Tooltip unloadTip = Tooltip.create(label("quiver.unload"));
@@ -46,28 +50,70 @@ public final class FletchingScreen extends AbstractContainerScreen<FletchingMenu
             int count = Quiver.LAYOUTS.get(i);
             int id = FletchingMenu.FIRST_LAYOUT + count - 1;
             var text = Component.literal(count + " × " + Quiver.capacity(count));
-            layouts[i] = addRenderableWidget(new Button(leftPos + 8 + 54 * i, topPos + 48, 52, 16,
-                text, button -> select(id), supplier -> supplier.get()) {
-                @Override
-                protected void extractContents(GuiGraphicsExtractor g, int mx, int my, float delta) {
-                    boolean selected = Quiver.slots(menu.quiver()) == count;
-                    int x = getX(), y = getY();
-                    int edge = selected ? 0xFF785225 : active ? 0xFF88785C : 0xFFABA18F;
-                    int fill = selected ? 0xFFF2D7A1 : active && isHoveredOrFocused() ? 0xFFE2D7BF : 0xFFCDC3AD;
-                    g.fill(x, y, x + width, y + height, edge);
-                    g.fill(x + 1, y + 1, x + width - 1, y + height - (selected ? 3 : 1), fill);
-                    g.text(font, getMessage(), x + (width - font.width(getMessage())) / 2, y + 4,
-                        active || selected ? 0xFF382D20 : 0xFF776F61, false);
-                    if (isFocused()) g.outline(x + 1, y + 1, width - 2, height - 2, 0xFF705632);
-                }
-            });
+            layouts[i] = addTableButton(8 + 54 * i, 48, 52, text, button -> select(id),
+                () -> Quiver.slots(menu.quiver()) == count);
         }
-        orderButton = addRenderableWidget(Button.builder(Component.empty(),
-            button -> select(FletchingMenu.FIRST_ORDER + Quiver.order(menu.quiver()).next().ordinal()))
-            .bounds(leftPos + 8, topPos + 67, 160, 18).build());
-        shownOrder = null;
+        addOrderChoices();
         shownSlots = 0;
         updateLayoutButtons();
+    }
+
+    private Button addTableButton(int xOffset, int yOffset, int buttonWidth, Component label,
+                                  Button.OnPress action, BooleanSupplier isSelected) {
+        return addRenderableWidget(new Button(leftPos + xOffset, topPos + yOffset, buttonWidth, 16,
+            label, action, supplier -> supplier.get()) {
+            @Override
+            protected void extractContents(GuiGraphicsExtractor g, int mx, int my, float delta) {
+                boolean selected = isSelected.getAsBoolean();
+                int x = getX(), y = getY();
+                int edge = selected ? 0xFF785225 : active ? 0xFF88785C : 0xFFABA18F;
+                int fill = selected ? 0xFFF2D7A1 : active && isHoveredOrFocused() ? 0xFFE2D7BF : 0xFFCDC3AD;
+                g.fill(x, y, x + width, y + height, edge);
+                g.fill(x + 1, y + 1, x + width - 1, y + height - (selected ? 3 : 1), fill);
+                g.text(font, getMessage(), x + (width - font.width(getMessage())) / 2, y + 4,
+                    active || selected ? 0xFF382D20 : 0xFF776F61, false);
+                if (isFocused()) g.outline(x + 1, y + 1, width - 2, height - 2, 0xFF705632);
+            }
+        });
+    }
+
+    private void addOrderChoices() {
+        var modes = PocketOrder.values();
+        int spareWidth = 160;
+        for (PocketOrder mode : modes) spareWidth -= font.width(label("quiver.order." + mode.getSerializedName()));
+        int x = leftPos + 8;
+        for (PocketOrder mode : modes) {
+            String key = "quiver.order." + mode.getSerializedName();
+            var name = label(key);
+            int padding = spareWidth / (modes.length - mode.ordinal());
+            int choiceWidth = font.width(name) + padding;
+            spareWidth -= padding;
+            var choice = new Button(x, topPos + 75, choiceWidth, 13, name, button -> {
+                if (Quiver.order(menu.quiver()) != mode) select(FletchingMenu.FIRST_ORDER + mode.ordinal());
+            }, narration -> Quiver.order(menu.quiver()) == mode
+                ? Component.translatable("meow_fletching.quiver.order.chosen", name) : narration.get()) {
+                @Override
+                protected void extractContents(GuiGraphicsExtractor g, int mx, int my, float delta) {
+                    boolean chosen = Quiver.order(menu.quiver()) == mode;
+                    int left = getX(), top = getY(), right = left + width - 1;
+                    int contentX = left + (width - 1 - 11 - font.width(name)) / 2;
+                    if (chosen) {
+                        g.fill(left, top, right, top + height, 0xFF49301F);
+                        g.fill(left + 1, top + 1, right - 1, top + height - 1, 0xFF704B2E);
+                    } else if (isHoveredOrFocused()) {
+                        g.fill(left, top, right, top + height, 0xFFE9DFC9);
+                    }
+                    g.blitSprite(RenderPipelines.GUI_TEXTURED, chosen ? ORDER_CHOSEN : ORDER_EMPTY,
+                        contentX, top + 2, 9, 9);
+                    g.text(font, name, contentX + 11, top + 3, chosen ? 0xFFFFF3D6 : 0xFF514539, false);
+                    if (isFocused()) g.outline(left + 1, top + 1, width - 3, height - 2,
+                        chosen ? 0xFFECC889 : 0xFF847153);
+                }
+            };
+            choice.setTooltip(Tooltip.create(label(key + ".hint")));
+            orders[mode.ordinal()] = addRenderableWidget(choice);
+            x += choiceWidth;
+        }
     }
 
     private void addTab(int yOffset, int tabWidth, Component name, ItemStack icon, int id) {
@@ -108,15 +154,8 @@ public final class FletchingScreen extends AbstractContainerScreen<FletchingMenu
     private void updateLayoutButtons() {
         boolean visible = menu.quiversTab() && Quiver.isQuiver(menu.quiver());
         for (Button button : layouts) button.visible = visible;
-        orderButton.visible = visible && Quiver.slots(menu.quiver()) > 1;
+        for (Button choice : orders) choice.visible = visible && Quiver.slots(menu.quiver()) > 1;
         if (!visible) return;
-        var order = Quiver.order(menu.quiver());
-        if (shownOrder != order) {
-            shownOrder = order;
-            String key = "quiver.order." + order.getSerializedName();
-            orderButton.setMessage(label(key));
-            orderButton.setTooltip(Tooltip.create(label(key + ".hint")));
-        }
         int count = Quiver.slots(menu.quiver());
         var contents = menu.quiver().get(DataComponents.CONTAINER);
         if (shownSlots == count && shownContents == contents) return;
@@ -158,10 +197,8 @@ public final class FletchingScreen extends AbstractContainerScreen<FletchingMenu
         for (Slot slot : menu.slots) {
             if (!slot.isActive()) continue;
             int left = x + slot.x, top = y + slot.y;
-            graphics.fill(left - 1, top - 1, left + 17, top + 17, 0xFF736A5C);
-            graphics.fill(left, top, left + 17, top + 17, 0xFFF6EFDD);
             boolean workSlot = slot.index < TABLE_SLOTS.length || slot.index >= FletchingMenu.HOLDER;
-            graphics.fill(left, top, left + 16, top + 16, workSlot && slot.hasItem() ? 0xFFC4B9A5 : 0xFFA89F8F);
+            InventorySlotSprite.drawInventory(graphics, left, top, workSlot && slot.hasItem());
         }
         graphics.fill(x + 8, y + 20, right - 8, y + 21, 0xFF9F9179);
         if (menu.quiversTab() && !Quiver.isQuiver(menu.quiver())) {
@@ -171,6 +208,11 @@ public final class FletchingScreen extends AbstractContainerScreen<FletchingMenu
         if (menu.quiversTab()) {
             var preview = new QuiverPreview(Quiver.Preview.of(menu.quiver()));
             preview.draw(graphics, font, x + 73, y + 22);
+            if (Quiver.slots(menu.quiver()) > 1) {
+                var title = label("quiver.order.title");
+                graphics.text(font, title, x + 8, y + 66, 0xFF5C4C36, false);
+                graphics.fill(x + 12 + font.width(title), y + 70, x + 168, y + 71, 0xFFB6A98F);
+            }
         }
         int arrowX = x + (menu.quiversTab() ? 42 : 108);
         int arrowY = y + (menu.quiversTab() ? 29 : 40);

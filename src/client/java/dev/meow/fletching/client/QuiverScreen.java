@@ -19,19 +19,13 @@ public final class QuiverScreen extends AbstractContainerScreen<QuiverMenu> {
         g.fill(x, y, x + imageWidth, y + imageHeight, 0xFF40302A);
         g.fill(x + 1, y + 1, x + imageWidth - 2, y + imageHeight - 2, 0xFFF8F2DF);
         g.fill(x + 3, y + 3, x + imageWidth - 3, y + imageHeight - 3, 0xFFD7CCB5);
-        int first = x + menu.getSlot(0).x, last = x + menu.getSlot(menu.pocketCount() - 1).x;
-        g.fill(first - 5, y + 24, last + 21, y + 50, 0xFF553923);
         int selected = menu.selectedPocket();
         for (var slot : menu.slots) {
             int left = x + slot.x, top = y + slot.y;
-            if (slot.index < menu.pocketCount()) {
-                g.fill(left - 2, top - 2, left + 18, top + 18, slot.index == selected ? 0xFFFFCE82 : 0xFFA18262);
-                g.fill(left, top, left + 16, top + 16, 0xFF564331);
-            } else {
-                g.fill(left - 1, top - 1, left + 17, top + 17, 0xFF736A5C);
-                g.fill(left, top, left + 17, top + 17, 0xFFF6EFDD);
-                g.fill(left, top, left + 16, top + 16, 0xFFA89F8F);
-            }
+            if (slot.index < menu.pocketCount())
+                InventorySlotSprite.drawPocket(g, left - InventorySlotSprite.ITEM_INSET, top - InventorySlotSprite.ITEM_INSET, slot.index == selected);
+            else
+                InventorySlotSprite.drawInventory(g, left, top, false);
         }
     }
 }

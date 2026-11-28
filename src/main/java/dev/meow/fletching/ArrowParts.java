@@ -5,42 +5,45 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 public enum ArrowParts {
-    WOOD(false, false, MeowFletching.WOODEN),
-    FEATHER(false, true, MeowFletching.FEATHERED),
-    FLINT(true, false, MeowFletching.FLINT),
-    COMPLETE(true, true, Items.ARROW);
+    // The ordinal + 1 is the projectile's synced visual ID. Append new variants.
+    WOOD(Items.AIR, false, MeowFletching.WOODEN),
+    FEATHER(Items.AIR, true, MeowFletching.FEATHERED),
+    FLINT(MeowFletching.FLINT_POINT, false, MeowFletching.FLINT),
+    COMPLETE(MeowFletching.FLINT_POINT, true, Items.ARROW),
+    UNFLETCHED_PIERCING(MeowFletching.PIERCING_POINT, false, MeowFletching.UNFLETCHED_PIERCING),
+    PIERCING(MeowFletching.PIERCING_POINT, true, MeowFletching.PIERCING),
+    UNFLETCHED_BARBED(MeowFletching.BARBED_POINT, false, MeowFletching.UNFLETCHED_BARBED),
+    BARBED(MeowFletching.BARBED_POINT, true, MeowFletching.BARBED);
 
     public static final float UNFLETCHED_SPEED = 0.75f;
+    private static final ArrowParts[] VARIANTS = values();
 
+    public final Item tip;
     public final boolean tipped;
     public final boolean feathered;
     public final Item item;
 
-    ArrowParts(boolean tipped, boolean feathered, Item item) {
-        this.tipped = tipped;
+    ArrowParts(Item tip, boolean feathered, Item item) {
+        this.tip = tip;
+        this.tipped = tip != Items.AIR;
         this.feathered = feathered;
         this.item = item;
     }
 
-    // Ordinary, tipped and spectral arrows use the original projectile behaviour.
     public static ArrowParts incomplete(ItemStack stack) {
-        return incomplete(stack.getItem());
+        ArrowParts parts = appearance(stack.getItem());
+        return parts != null && !(parts.tipped && parts.feathered) ? parts : null;
     }
 
-    public static ArrowParts incomplete(Item item) {
-        if (item == WOOD.item) return WOOD;
-        if (item == FEATHER.item) return FEATHER;
-        if (item == FLINT.item) return FLINT;
-        return null;
-    }
-
-    public static ArrowParts of(boolean tip, boolean feather) {
-        if (tip) return feather ? COMPLETE : FLINT;
-        return feather ? FEATHER : WOOD;
+    public static ArrowParts of(Item tip, boolean feathered) {
+        for (ArrowParts parts : VARIANTS)
+            if (parts.tip == tip && parts.feathered == feathered) return parts;
+        throw new IllegalArgumentException("Unknown arrow tip: " + tip);
     }
 
     public static ArrowParts appearance(Item item) {
-        return item == Items.ARROW ? COMPLETE : incomplete(item);
+        for (ArrowParts parts : VARIANTS) if (parts.item == item) return parts;
+        return null;
     }
 
     public static byte visualId(ItemStack stack) {
@@ -49,12 +52,6 @@ public enum ArrowParts {
     }
 
     public static ArrowParts fromVisualId(byte id) {
-        return switch (id) {
-            case 1 -> WOOD;
-            case 2 -> FEATHER;
-            case 3 -> FLINT;
-            case 4 -> COMPLETE;
-            default -> null;
-        };
+        return id > 0 && id <= VARIANTS.length ? VARIANTS[id - 1] : null;
     }
 }

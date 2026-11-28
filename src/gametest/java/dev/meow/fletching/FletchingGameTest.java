@@ -68,9 +68,29 @@ public final class FletchingGameTest {
         context.succeed();
     }
 
+    @GameTest
+    public void specializedArrows(GameTestHelper context) {
+        var player = context.makeMockPlayer(GameType.SURVIVAL);
+        var menu = new FletchingMenu(1, player.getInventory());
+        checkCraft(context, menu, player, null, 0, Items.IRON_INGOT, 1, null, 0, MeowFletching.PIERCING_POINT, 4);
+        checkCraft(context, menu, player, null, 0, MeowFletching.FLINT_POINT, 1, null, 0, MeowFletching.BARBED_POINT, 1);
+        checkCraft(context, menu, player, Items.STICK, 1, Items.IRON_INGOT, 1, Items.FEATHER, 1, MeowFletching.PIERCING, 6);
+        for (var parts : new ArrowParts[]{ArrowParts.PIERCING, ArrowParts.BARBED}) {
+            var bare = ArrowParts.of(parts.tip, false);
+            checkCraft(context, menu, player, Items.STICK, 1, parts.tip, 4, null, 0, bare.item, 4);
+            checkCraft(context, menu, player, bare.item, 4, null, 0, Items.FEATHER, 1, parts.item, 4);
+            checkCraft(context, menu, player, MeowFletching.FEATHERED, 1, parts.tip, 1, null, 0, parts.item, 1);
+            context.assertTrue(Quiver.isArrow(new ItemStack(parts.item)), "Quiver accepts " + parts.item);
+        }
+        context.succeed();
+    }
+
     private static void checkCraft(GameTestHelper context, FletchingMenu menu, net.minecraft.world.entity.player.Player player,
                                    Item base, int bases, Item tip, int tips, Item feather, int feathers,
                                    Item product, int count) {
+        if (base != null) context.assertTrue(menu.getSlot(SHAFT).mayPlace(new ItemStack(base)), "Shaft slot accepts " + base);
+        if (tip != null) context.assertTrue(menu.getSlot(TIP).mayPlace(new ItemStack(tip)), "Tip slot accepts " + tip);
+        if (feather != null) context.assertTrue(menu.getSlot(FEATHER).mayPlace(new ItemStack(feather)), "Feather slot accepts " + feather);
         menu.getSlot(SHAFT).set(base == null ? ItemStack.EMPTY : new ItemStack(base, bases));
         menu.getSlot(TIP).set(tip == null ? ItemStack.EMPTY : new ItemStack(tip, tips));
         menu.getSlot(FEATHER).set(feather == null ? ItemStack.EMPTY : new ItemStack(feather, feathers));

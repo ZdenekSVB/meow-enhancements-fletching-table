@@ -60,25 +60,11 @@ def makeArrowArt = tasks.register('generateArrowArt') {
                 ImageIO.write(ghost, 'png', new File(gui, name + '.png'))
             }
         }
-
-        // A sixteen-pixel leather tube with an open rim, stitched bands and a shoulder strap.
-        def quiverRows = [
-            '................', '...........kkkk.', '.........kkmllmk', '........kmdcccdk',
-            '......kkdmmmmmkk', '.....kstkhllhmk.', '....kstkmhbbmk..', '...kstkmhbbmk...',
-            '..kstkmllhmk....', '.kstkmmbbmk.....', '.ktkmhbbmk......', '.kkmhbbmk.......',
-            '..kdllmk........', '..kmdmk.........', '...kkk..........', '................'
-        ]
-        def colors = [k:0xFF36271E, c:0xFF503528, d:0xFF704832, m:0xFF976442,
-                      b:0xFFA97046, h:0xFFC58A58, l:0xFFDBAA78, s:0xFFAA8052, t:0xFF775B40]
-        def quiver = new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB)
-        quiverRows.eachWithIndex { row, y ->
-            row.eachWithIndex { pixel, x ->
-                if (pixel != '.') quiver.setRGB(x, y, colors[pixel] as int)
-            }
-        }
-        def quiverFile = new File(generatedArt.get().asFile, 'assets/meow_fletching/textures/item/quiver.png')
-        quiverFile.parentFile.mkdirs()
-        ImageIO.write(quiver, 'png', quiverFile)
     }
 }
-tasks.named('processClientResources') { from(makeArrowArt) }
+tasks.named('processClientResources') {
+    from(makeArrowArt) {
+        include '**/textures/item/arrow.png', '**/textures/entity/projectiles/arrow.png',
+            '**/textures/gui/sprites/container/fletching/*.png'
+    }
+}

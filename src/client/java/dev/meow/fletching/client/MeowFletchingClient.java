@@ -19,6 +19,7 @@ import net.fabricmc.fabric.api.resource.v1.ResourceLoader;
 import net.fabricmc.fabric.api.resource.v1.pack.PackActivationType;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.screens.MenuScreens;
+import net.minecraft.client.renderer.item.properties.numeric.RangeSelectItemModelProperties;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
@@ -37,6 +38,8 @@ public final class MeowFletchingClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        RangeSelectItemModelProperties.ID_MAPPER.put(
+            Identifier.fromNamespaceAndPath(MeowFletching.ID, "quiver_arrow_count"), QuiverArrowCount.CODEC);
         QuiverSettings.initialize();
         KeyMappingHelper.registerKeyMapping(CYCLE);
         ClientHotbarScrollEvents.ALLOW.register((inventory, current, next, horizontal, vertical) -> {

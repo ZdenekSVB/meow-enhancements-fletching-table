@@ -8,5 +8,4 @@ public enum PocketOrder implements StringRepresentable {
 
     public static final EnumCodec<PocketOrder> CODEC = StringRepresentable.fromEnum(PocketOrder::values);
     @Override public String getSerializedName() { return name().toLowerCase(Locale.ROOT); }
-    public PocketOrder next() { return values()[(ordinal() + 1) % values().length]; }
 }

@@ -3,6 +3,9 @@ package dev.meow.fletching;
 import dev.meow.fletching.client.ArrowVisuals;
 import dev.meow.fletching.client.FletchingScreen;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.creativetab.v1.FabricCreativeModeInventoryScreen;
+import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
+import net.minecraft.world.level.GameType;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import dev.meow.fletching.test.mixin.TestArrowRendererAccessor;
 import net.minecraft.client.Minecraft;
@@ -14,6 +17,8 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.projectile.arrow.Arrow;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -44,6 +49,17 @@ public final class FletchingClientTest implements FabricClientGameTest {
                 .getAttached(QuiverPriority.PREFERENCE) == QuiverPriority.HOTBAR);
             context.runOnClient(client -> {
                 var atlas = client.getAtlasManager().getAtlasOrThrow(AtlasIds.ITEMS);
+                checkQuiverSprites(client);
+                CreativeModeTabs.tryRebuildTabContents(client.level.enabledFeatures(), false, client.level.registryAccess());
+                var tab = BuiltInRegistries.CREATIVE_MODE_TAB.getValue(MeowFletching.CREATIVE_TAB);
+                var displayed = tab.getDisplayItems().stream().map(ItemStack::getItem).toList();
+                for (var item : BuiltInRegistries.ITEM) {
+                    var itemId = BuiltInRegistries.ITEM.getKey(item);
+                    if (!itemId.getNamespace().equals(MeowFletching.ID)) continue;
+                    if (!displayed.contains(item)) throw new AssertionError("Missing from archery tab: " + itemId);
+                    if (item != MeowFletching.QUIVER)
+                        checkRenderedSprite(client, new ItemStack(item), itemId.withPath(path -> "item/" + path));
+                }
                 for (ArrowParts parts : ArrowParts.values()) {
                     var crossbow = new ItemStack(Items.CROSSBOW);
                     crossbow.set(DataComponents.CHARGED_PROJECTILES, ChargedProjectiles.of(new ItemStackTemplate(parts.item)));
@@ -134,12 +150,14 @@ public final class FletchingClientTest implements FabricClientGameTest {
             });
             context.clickScreenButton("4 × 16");
             world.getServer().waitFor(server -> Quiver.slots(((FletchingMenu) server.getPlayerList().getPlayers().getFirst().containerMenu).quiver()) == 4);
-            context.clickScreenButton("Draw from selected pocket");
-            world.getServer().waitFor(server -> Quiver.order(((FletchingMenu) server.getPlayerList().getPlayers().getFirst().containerMenu).quiver()) == PocketOrder.FIRST);
-            context.clickScreenButton("Draw from first pocket");
+            context.clickScreenButton("Fullest");
             world.getServer().waitFor(server -> Quiver.order(((FletchingMenu) server.getPlayerList().getPlayers().getFirst().containerMenu).quiver()) == PocketOrder.FULLEST);
+            context.getInput().setCursorPos(0, 0);
             context.takeScreenshot("quiver-layout");
-            context.clickScreenButton("Draw from fullest pocket");
+            context.clickScreenButton("In order");
+            world.getServer().waitFor(server -> Quiver.order(((FletchingMenu) server.getPlayerList().getPlayers().getFirst().containerMenu).quiver()) == PocketOrder.FIRST);
+            context.clickScreenButton("Manual");
+            world.getServer().waitFor(server -> Quiver.order(((FletchingMenu) server.getPlayerList().getPlayers().getFirst().containerMenu).quiver()) == PocketOrder.MANUAL);
             context.getInput().setCursorPos(0, 0);
             context.clickScreenButton("Ammo");
             world.getServer().waitFor(server -> !((FletchingMenu) server.getPlayerList().getPlayers().getFirst().containerMenu).quiversTab());
@@ -286,6 +304,20 @@ public final class FletchingClientTest implements FabricClientGameTest {
                 context.getInput().pressKey(com.mojang.blaze3d.platform.InputConstants.KEY_V);
                 context.waitFor(client -> Quiver.selection(Quiver.find(client.player)) == selected);
             }
+            world.getServer().runOnServer(server -> server.getPlayerList().getPlayers().getFirst().setGameMode(GameType.CREATIVE));
+            context.waitFor(client -> client.gameMode.getPlayerMode() == GameType.CREATIVE);
+            context.getInput().pressKey(com.mojang.blaze3d.platform.InputConstants.KEY_E);
+            context.waitForScreen(CreativeModeInventoryScreen.class);
+            context.runOnClient(client -> {
+                var screen = (FabricCreativeModeInventoryScreen) client.gui.screen();
+                var tab = BuiltInRegistries.CREATIVE_MODE_TAB.getValue(MeowFletching.CREATIVE_TAB);
+                int page = screen.getPage(tab);
+                if (page < 0) throw new AssertionError("Archery tab has no visible page");
+                screen.switchToPage(page);
+                screen.setSelectedTab(tab);
+                if (screen.getSelectedTab() != tab) throw new AssertionError("Cannot open archery tab");
+            });
+            context.takeScreenshot("archery-tab");
         }
     }
 
@@ -328,6 +360,25 @@ public final class FletchingClientTest implements FabricClientGameTest {
         });
         context.getInput().setCursorPos(cursor[0], cursor[1]);
         context.waitTicks(4);
+    }
+
+    private static void checkQuiverSprites(Minecraft client) {
+        for (int slots : Quiver.LAYOUTS) {
+            var quiver = new ItemStack(MeowFletching.QUIVER);
+            Quiver.changeLayout(quiver, slots);
+            for (int total : new int[]{0, 1, 21, 22, 42, 43, 64, 42, 1, 0}) {
+                var pockets = Quiver.contents(quiver);
+                int remaining = total;
+                for (int i = slots - 1; i >= 0; i--) {
+                    int count = Math.min(remaining, Quiver.capacity(slots));
+                    pockets.set(i, count == 0 ? ItemStack.EMPTY : new ItemStack(i % 2 == 0 ? Items.ARROW : Items.SPECTRAL_ARROW, count));
+                    remaining -= count;
+                }
+                Quiver.store(quiver, pockets);
+                String model = total == 0 ? "quiver" : total <= 21 ? "quiver_one" : total <= 42 ? "quiver_two" : "quiver_three";
+                checkRenderedSprite(client, quiver, Identifier.fromNamespaceAndPath(MeowFletching.ID, "item/" + model));
+            }
+        }
     }
 
     private static void checkRenderedSprite(Minecraft client, ItemStack stack, Identifier expected) {

@@ -1,4 +1,8 @@
 {
   "replace": false,
-  "values": ["meow_fletching:wooden_arrow", "meow_fletching:feathered_wooden_arrow", "meow_fletching:unfletched_flint_arrow"]
+  "values": [
+    "meow_fletching:wooden_arrow", "meow_fletching:feathered_wooden_arrow", "meow_fletching:unfletched_flint_arrow",
+    "meow_fletching:piercing_arrow", "meow_fletching:barbed_arrow",
+    "meow_fletching:unfletched_piercing_arrow", "meow_fletching:unfletched_barbed_arrow"
+  ]
 }

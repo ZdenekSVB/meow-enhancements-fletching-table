@@ -1,0 +1,4 @@
+{
+  "parent": "meow_fletching:item/quiver",
+  "textures": { "layer0": "meow_fletching:item/quiver_three" }
+}
