@@ -21,7 +21,8 @@ import net.minecraft.world.level.block.Blocks;
 public final class FletchingMenu extends AbstractContainerMenu {
     public static final int ARROWS_TAB = 0, QUIVERS_TAB = 1;
     public static final int FIRST_LAYOUT = 2;
-    public static final int HOLDER = 40, FIRST_POCKET = HOLDER + 1;
+    public static final int FIRST_ORDER = FIRST_LAYOUT + Quiver.POCKETS;
+    public static final int HOLDER = 40;
     private final DataSlot tab = DataSlot.standalone();
     static final int TIP = 0, SHAFT = 1, FEATHER = 2, OUTPUT = 3;
     private static final int PLAYER_START = 4, HOTBAR_START = 31, PLAYER_END = 40;
@@ -36,14 +37,7 @@ public final class FletchingMenu extends AbstractContainerMenu {
     private final ResultContainer result = new ResultContainer();
     private final ContainerLevelAccess context;
 
-    private final SimpleContainer holder = new SimpleContainer(1) {
-        @Override public void setChanged() { refreshPockets(); }
-    };
-    private final SimpleContainer pockets = new SimpleContainer(Quiver.POCKETS) {
-        @Override public void setChanged() {
-            if (Quiver.isQuiver(quiver())) Quiver.store(quiver(), getItems());
-        }
-    };
+    private final SimpleContainer holder = new SimpleContainer(1);
 
     public FletchingMenu(int syncId, Inventory inventory) {
         this(syncId, inventory, ContainerLevelAccess.NULL);
@@ -75,30 +69,15 @@ public final class FletchingMenu extends AbstractContainerMenu {
             }
         });
         addStandardInventorySlots(inventory, 8, 102);
-        addSlot(new Slot(holder, 0, 16, 37) {
+        addSlot(new Slot(holder, 0, 16, 26) {
             @Override public boolean isActive() { return quiversTab(); }
             @Override public boolean mayPickup(Player player) { return isActive(); }
             @Override public boolean mayPlace(ItemStack stack) { return isActive() && Quiver.isQuiver(stack); }
         });
-        for (int i = 0; i < Quiver.POCKETS; i++) {
-            addSlot(new Slot(pockets, i, 74 + 24 * i, 37) {
-                @Override public boolean isActive() {
-                    return quiversTab() && Quiver.isQuiver(quiver()) && getContainerSlot() < Quiver.slots(quiver());
-                }
-                @Override public boolean mayPickup(Player player) { return isActive(); }
-                @Override public boolean mayPlace(ItemStack stack) { return isActive() && Quiver.isArrow(stack); }
-                @Override public int getMaxStackSize() { return Quiver.capacity(quiver()); }
-            });
-        }
     }
 
     public boolean quiversTab() { return tab.get() == QUIVERS_TAB; }
     public ItemStack quiver() { return holder.getItem(0); }
-
-    private void refreshPockets() {
-        var contents = Quiver.contents(quiver());
-        for (int i = 0; i < contents.size(); i++) pockets.getItems().set(i, contents.get(i));
-    }
 
     @Override
     public boolean clickMenuButton(Player player, int id) {
@@ -106,10 +85,14 @@ public final class FletchingMenu extends AbstractContainerMenu {
             tab.set(id);
             return true;
         }
-        if (id < FIRST_LAYOUT || id >= FIRST_LAYOUT + Quiver.POCKETS || !quiversTab()) return false;
-        if (!Quiver.changeLayout(quiver(), id - FIRST_LAYOUT + 1)) return false;
-        refreshPockets();
-        return true;
+        if (!quiversTab() || !Quiver.isQuiver(quiver())) return false;
+        if (id >= FIRST_ORDER && id < FIRST_ORDER + PocketOrder.values().length) {
+            if (Quiver.slots(quiver()) == 1) return false;
+            quiver().set(MeowFletching.POCKET_ORDER, PocketOrder.values()[id - FIRST_ORDER]);
+            return true;
+        }
+        if (id < FIRST_LAYOUT || id >= FIRST_ORDER) return false;
+        return Quiver.changeLayout(quiver(), id - FIRST_LAYOUT + 1);
     }
 
     @Override
@@ -143,9 +126,7 @@ public final class FletchingMenu extends AbstractContainerMenu {
             moved = moveItemStackTo(stack, PLAYER_START, PLAYER_END, index == OUTPUT);
         } else {
             if (!quiversTab()) moved = moveItemStackTo(stack, TIP, OUTPUT, false);
-            else if (Quiver.isQuiver(stack)) moved = moveItemStackTo(stack, HOLDER, HOLDER + 1, false);
-            else moved = Quiver.isQuiver(quiver()) && Quiver.isArrow(stack)
-                && moveItemStackTo(stack, FIRST_POCKET, FIRST_POCKET + Quiver.slots(quiver()), false);
+            else moved = Quiver.isQuiver(stack) && moveItemStackTo(stack, HOLDER, HOLDER + 1, false);
             if (!moved) {
                 moved = index < HOTBAR_START ? moveItemStackTo(stack, HOTBAR_START, PLAYER_END, false)
                     : moveItemStackTo(stack, PLAYER_START, HOTBAR_START, false);

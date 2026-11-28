@@ -5,6 +5,7 @@ import net.minecraft.core.NonNullList;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.inventory.tooltip.TooltipComponent;
 import net.minecraft.tags.ItemTags;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemContainerContents;
@@ -12,6 +13,7 @@ import net.minecraft.world.item.component.ItemContainerContents;
 public final class Quiver {
     public static final int SINGLE = -1;
     public static final int POCKETS = 4;
+    public static final List<Integer> LAYOUTS = List.of(1, 2, 4);
     private Quiver() {}
 
     public static boolean isQuiver(ItemStack stack) { return stack.getItem() == MeowFletching.QUIVER; }
@@ -19,19 +21,45 @@ public final class Quiver {
     public static int slots(ItemStack stack) {
         // In 1.3 the selection doubled as the layout: -1 meant single, 0..2 meant divided.
         int legacy = stack.getOrDefault(MeowFletching.POCKET, SINGLE) == SINGLE ? 1 : 3;
-        return Math.clamp(stack.getOrDefault(MeowFletching.COMPARTMENTS, legacy), 1, POCKETS);
+        int saved = stack.getOrDefault(MeowFletching.COMPARTMENTS, legacy);
+        // The former three-pocket layout gains an empty fourth pocket in place.
+        return saved == 3 ? POCKETS : Math.clamp(saved, 1, POCKETS);
     }
 
-    public static int selection(ItemStack stack) {
+    private static int manualPocket(ItemStack stack) {
         return Math.clamp(stack.getOrDefault(MeowFletching.POCKET, 0), 0, slots(stack) - 1);
     }
 
-    public static int capacity(int slots) { return 64 >> (slots - 1); }
+    public static PocketOrder order(ItemStack stack) { return stack.getOrDefault(MeowFletching.POCKET_ORDER, PocketOrder.MANUAL); }
+    public static boolean canCycle(ItemStack stack) { return isQuiver(stack) && slots(stack) > 1 && order(stack) == PocketOrder.MANUAL; }
+
+    public static int selection(ItemStack stack) {
+        return order(stack) == PocketOrder.MANUAL ? manualPocket(stack) : selection(stack, contents(stack));
+    }
+
+    private static int selection(ItemStack quiver, List<ItemStack> items) {
+        PocketOrder order = order(quiver);
+        if (order == PocketOrder.MANUAL) return manualPocket(quiver);
+        int best = 0, largest = 0;
+        int count = slots(quiver);
+        for (int i = 0; i < count; i++) {
+            ItemStack ammo = items.get(i);
+            if (isArrow(ammo) && ammo.getCount() > largest) {
+                if (order == PocketOrder.FIRST) return i;
+                best = i;
+                largest = ammo.getCount();
+            }
+        }
+        return best;
+    }
+
+    public static int capacity(int slots) { return 64 / slots; }
     public static int capacity(ItemStack stack) { return capacity(slots(stack)); }
 
     public record Preview(List<ItemStack> pockets, int selected) implements TooltipComponent {
         public static Preview of(ItemStack quiver) {
-            return new Preview(List.copyOf(contents(quiver).subList(0, slots(quiver))), selection(quiver));
+            var items = contents(quiver).subList(0, slots(quiver));
+            return new Preview(List.copyOf(items), selection(quiver, items));
         }
     }
 
@@ -47,7 +75,7 @@ public final class Quiver {
 
     // A rejected layout never mutates the quiver or its ammunition.
     public static NonNullList<ItemStack> repack(ItemStack quiver, int size) {
-        if (size < 1 || size > POCKETS) return null;
+        if (!LAYOUTS.contains(size)) return null;
         var packed = NonNullList.withSize(POCKETS, ItemStack.EMPTY);
         for (ItemStack stack : contents(quiver)) {
             int left = stack.getCount();
@@ -82,35 +110,73 @@ public final class Quiver {
         return true;
     }
 
+    public static int heldSlot(Inventory inventory) {
+        if (isQuiver(inventory.getSelectedItem())) return inventory.getSelectedSlot();
+        if (isQuiver(inventory.getItem(Inventory.SLOT_OFFHAND))) return Inventory.SLOT_OFFHAND;
+        return Inventory.NOT_FOUND_INDEX;
+    }
+
     public static ItemStack find(Player player) {
-        if (isQuiver(player.getMainHandItem())) return player.getMainHandItem();
-        if (isQuiver(player.getOffhandItem())) return player.getOffhandItem();
-        for (ItemStack stack : player.getInventory().getNonEquipmentItems()) {
-            if (isQuiver(stack)) return stack;
+        return find(player, false);
+    }
+
+    private static int score(ItemStack quiver, boolean shooting, boolean fullest) {
+        if (!isQuiver(quiver)) return -1;
+        if (!shooting && !fullest) return 0;
+        var items = contents(quiver).subList(0, slots(quiver));
+        if (shooting && !isArrow(items.get(selection(quiver, items)))) return -1;
+        if (!fullest) return 0;
+        int total = 0;
+        for (var stack : items) if (isArrow(stack)) total += stack.getCount();
+        return total;
+    }
+
+    private static ItemStack find(Player player, boolean shooting) {
+        Inventory inventory = player.getInventory();
+        if (score(player.getMainHandItem(), shooting, false) >= 0) return player.getMainHandItem();
+        if (score(player.getOffhandItem(), shooting, false) >= 0) return player.getOffhandItem();
+        var priority = player.getAttachedOrElse(QuiverPriority.PREFERENCE, QuiverPriority.HOTBAR);
+        boolean fullest = priority == QuiverPriority.FULLEST;
+        var items = inventory.getNonEquipmentItems();
+        int start = priority == QuiverPriority.BACKPACK ? Inventory.getSelectionSize() : 0;
+        int bestScore = -1;
+        ItemStack best = ItemStack.EMPTY;
+        for (int i = 0; i < items.size(); i++) {
+            var stack = items.get((start + i) % items.size());
+            int score = score(stack, shooting, fullest);
+            if (score > bestScore) {
+                if (!fullest) return stack;
+                best = stack;
+                bestScore = score;
+            }
         }
-        return ItemStack.EMPTY;
+        return best;
     }
 
     public static ItemStack projectile(Player player) {
-        ItemStack quiver = find(player);
+        ItemStack quiver = find(player, true);
         if (quiver.isEmpty()) return ItemStack.EMPTY;
-        int index = selection(quiver);
-        ItemStack ammo = contents(quiver).get(index);
-        if (ammo.isEmpty() || !isArrow(ammo)) return ItemStack.EMPTY;
+        var items = contents(quiver);
+        int index = selection(quiver, items);
+        ItemStack ammo = items.get(index);
         ((QuiverAmmo) (Object) ammo).meow$setSupply(new Supply(quiver, index));
         return ammo;
     }
 
     public static void cycle(Player player) {
-        ItemStack quiver = find(player);
-        if (quiver.isEmpty()) return;
-        if (slots(quiver) > 1)
-            quiver.set(MeowFletching.POCKET, (selection(quiver) + 1) % slots(quiver));
+        cycle(find(player), true);
+    }
+
+    public static boolean cycle(ItemStack quiver, boolean forward) {
+        if (!canCycle(quiver)) return false;
+        int next = Math.floorMod(selection(quiver) + (forward ? 1 : -1), slots(quiver));
+        quiver.set(MeowFletching.POCKET, next);
+        return true;
     }
 
     public record Supply(ItemStack quiver, int pocket) {
         public ItemStack take(Player player, ItemStack displayed, int amount) {
-            if (find(player) != quiver || selection(quiver) != pocket) return ItemStack.EMPTY;
+            if (find(player, true) != quiver || selection(quiver) != pocket) return ItemStack.EMPTY;
             var items = contents(quiver);
             ItemStack current = items.get(pocket);
             if (current.getCount() < amount || !ItemStack.isSameItemSameComponents(current, displayed)) return ItemStack.EMPTY;

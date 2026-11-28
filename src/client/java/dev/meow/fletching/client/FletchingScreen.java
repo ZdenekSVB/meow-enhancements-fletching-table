@@ -5,6 +5,7 @@ import dev.meow.fletching.MeowFletching;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import dev.meow.fletching.Quiver;
+import dev.meow.fletching.PocketOrder;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
@@ -17,8 +18,11 @@ import net.minecraft.world.inventory.Slot;
 
 public final class FletchingScreen extends AbstractContainerScreen<FletchingMenu> {
     private static final String[] TABLE_SLOTS = {"tip", "base", "feather", "output"};
-    private final Button[] layouts = new Button[Quiver.POCKETS];
+    private static final int ICON_TAB_WIDTH = 24;
+    private final Button[] layouts = new Button[Quiver.LAYOUTS.size()];
     private final Button[] tabs = new Button[2];
+    private Button orderButton;
+    private PocketOrder shownOrder;
     private ItemContainerContents shownContents;
     private int shownSlots;
     private final Tooltip unloadTip = Tooltip.create(label("quiver.unload"));
@@ -35,14 +39,14 @@ public final class FletchingScreen extends AbstractContainerScreen<FletchingMenu
         super.init();
         Component ammo = label("tab.ammo"), quiver = label("tab.quiver");
         int desired = 28 + Math.max(font.width(ammo), font.width(quiver));
-        int tabWidth = Math.min(desired, Math.max(20, width - imageWidth - 4));
-        leftPos = Math.min(width - imageWidth, Math.max(tabWidth, (width - imageWidth + tabWidth) / 2));
+        int tabWidth = desired <= leftPos ? desired : ICON_TAB_WIDTH;
         addTab(4, tabWidth, ammo, new ItemStack(Items.BOW), FletchingMenu.ARROWS_TAB);
         addTab(33, tabWidth, quiver, new ItemStack(MeowFletching.QUIVER), FletchingMenu.QUIVERS_TAB);
         for (int i = 0; i < layouts.length; i++) {
-            int count = i + 1, id = FletchingMenu.FIRST_LAYOUT + i;
+            int count = Quiver.LAYOUTS.get(i);
+            int id = FletchingMenu.FIRST_LAYOUT + count - 1;
             var text = Component.literal(count + " × " + Quiver.capacity(count));
-            layouts[i] = addRenderableWidget(new Button(leftPos + 8 + 40 * i, topPos + 62, 39, 17,
+            layouts[i] = addRenderableWidget(new Button(leftPos + 8 + 54 * i, topPos + 48, 52, 16,
                 text, button -> select(id), supplier -> supplier.get()) {
                 @Override
                 protected void extractContents(GuiGraphicsExtractor g, int mx, int my, float delta) {
@@ -58,6 +62,10 @@ public final class FletchingScreen extends AbstractContainerScreen<FletchingMenu
                 }
             });
         }
+        orderButton = addRenderableWidget(Button.builder(Component.empty(),
+            button -> select(FletchingMenu.FIRST_ORDER + Quiver.order(menu.quiver()).next().ordinal()))
+            .bounds(leftPos + 8, topPos + 67, 160, 18).build());
+        shownOrder = null;
         shownSlots = 0;
         updateLayoutButtons();
     }
@@ -77,10 +85,11 @@ public final class FletchingScreen extends AbstractContainerScreen<FletchingMenu
                 g.fill(x + 1, y + 4, right, y + height - 4, paper);
                 g.fill(x + 4, y + 1, right, y + 2, selected ? 0xFFF8F2DF : 0xFFD7CCB5);
                 g.fakeItem(icon, x + 4, y + 5);
-                if (tabWidth >= 27) g.text(font, getMessage(), x + 23, y + 9, 0xFF372F26, false);
+                if (tabWidth > ICON_TAB_WIDTH) g.text(font, getMessage(), x + 23, y + 9, 0xFF372F26, false);
                 if (isFocused()) g.outline(x + 3, y + 3, right - x - 5, height - 6, 0xFF705632);
             }
         });
+        if (tabWidth == ICON_TAB_WIDTH) tabs[id].setTooltip(Tooltip.create(name));
     }
 
     @Override
@@ -99,15 +108,24 @@ public final class FletchingScreen extends AbstractContainerScreen<FletchingMenu
     private void updateLayoutButtons() {
         boolean visible = menu.quiversTab() && Quiver.isQuiver(menu.quiver());
         for (Button button : layouts) button.visible = visible;
+        orderButton.visible = visible && Quiver.slots(menu.quiver()) > 1;
         if (!visible) return;
+        var order = Quiver.order(menu.quiver());
+        if (shownOrder != order) {
+            shownOrder = order;
+            String key = "quiver.order." + order.getSerializedName();
+            orderButton.setMessage(label(key));
+            orderButton.setTooltip(Tooltip.create(label(key + ".hint")));
+        }
         int count = Quiver.slots(menu.quiver());
         var contents = menu.quiver().get(DataComponents.CONTAINER);
         if (shownSlots == count && shownContents == contents) return;
         shownSlots = count;
         shownContents = contents;
         for (int i = 0; i < layouts.length; i++) {
-            boolean current = count == i + 1;
-            boolean fits = current || Quiver.repack(menu.quiver(), i + 1) != null;
+            int target = Quiver.LAYOUTS.get(i);
+            boolean current = count == target;
+            boolean fits = current || Quiver.repack(menu.quiver(), target) != null;
             layouts[i].active = !current && fits;
             layouts[i].setTooltip(fits ? null : unloadTip);
         }
@@ -147,15 +165,16 @@ public final class FletchingScreen extends AbstractContainerScreen<FletchingMenu
         }
         graphics.fill(x + 8, y + 20, right - 8, y + 21, 0xFF9F9179);
         if (menu.quiversTab() && !Quiver.isQuiver(menu.quiver())) {
-            graphics.text(font, label("quiver.insert"), x + 42, y + 41, 0xFF554936, false);
+            graphics.text(font, label("quiver.insert"), x + 42, y + 30, 0xFF554936, false);
             return;
         }
-        if (menu.quiversTab() && Quiver.slots(menu.quiver()) > 1) {
-            Slot selected = menu.getSlot(FletchingMenu.FIRST_POCKET + Quiver.selection(menu.quiver()));
-            graphics.fill(x + selected.x, y + selected.y + 18, x + selected.x + 16, y + selected.y + 20, 0xFF705632);
+        if (menu.quiversTab()) {
+            var preview = new QuiverPreview(Quiver.Preview.of(menu.quiver()));
+            preview.draw(graphics, font, x + 73, y + 22);
         }
         int arrowX = x + (menu.quiversTab() ? 42 : 108);
-        graphics.fill(arrowX, y + 44, arrowX + 19, y + 47, 0xFF756444);
-        for (int i = 0; i < 5; i++) graphics.fill(arrowX + 16 + i, y + 40 + i, arrowX + 17 + i, y + 51 - i, 0xFF756444);
+        int arrowY = y + (menu.quiversTab() ? 29 : 40);
+        graphics.fill(arrowX, arrowY + 4, arrowX + 19, arrowY + 7, 0xFF756444);
+        for (int i = 0; i < 5; i++) graphics.fill(arrowX + 16 + i, arrowY + i, arrowX + 17 + i, arrowY + 11 - i, 0xFF756444);
     }
 }

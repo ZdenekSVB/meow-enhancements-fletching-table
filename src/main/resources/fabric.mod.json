@@ -3,7 +3,7 @@
   "id": "meow_fletching",
   "version": "${version}",
   "name": "Meow Enhancements — Fletching Table",
-  "description": "Assemble arrows and finish incomplete batches at the fletching table.",
+  "description": "Assemble arrows at the fletching table, configure your quivers and choose which ammunition your bow or crossbow draws.",
   "environment": "*",
   "entrypoints": {
     "main": ["dev.meow.fletching.MeowFletching"],

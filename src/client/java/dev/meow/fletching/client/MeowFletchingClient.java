@@ -2,9 +2,8 @@ package dev.meow.fletching.client;
 
 import dev.meow.fletching.MeowFletching;
 import dev.meow.fletching.CycleQuiverPayload;
+import dev.meow.fletching.CycleQuiverSlotPayload;
 import dev.meow.fletching.Quiver;
-import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
-import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.fabricmc.fabric.api.client.rendering.v1.ClientTooltipComponentCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
@@ -13,6 +12,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.event.client.player.ClientHotbarScrollEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.resource.v1.ResourceLoader;
@@ -21,22 +21,28 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.player.Inventory;
 
 public final class MeowFletchingClient implements ClientModInitializer {
+    public static final KeyMapping CYCLE = new KeyMapping("key.meow_fletching.cycle_quiver",
+        InputConstants.KEY_V, KeyMapping.Category.GAMEPLAY);
     private int previewTicks;
+
+    public static boolean cycleSlot(Inventory inventory, int slot, boolean forward) {
+        if (slot < 0 || !Quiver.canCycle(inventory.getItem(slot))
+            || !ClientPlayNetworking.canSend(CycleQuiverSlotPayload.TYPE)) return false;
+        ClientPlayNetworking.send(new CycleQuiverSlotPayload(slot, forward));
+        return true;
+    }
 
     @Override
     public void onInitializeClient() {
-        var cycle = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.meow_fletching.cycle_quiver",
-            InputConstants.KEY_V, KeyMapping.Category.GAMEPLAY));
-        ItemTooltipCallback.EVENT.register((stack, context, flags, lines) -> {
-            if (!Quiver.isQuiver(stack)) return;
-            lines.add(Component.translatable("meow_fletching.quiver.layout", Quiver.slots(stack), Quiver.capacity(stack))
-                .withStyle(ChatFormatting.GRAY));
-            if (Quiver.slots(stack) > 1) {
-                lines.add(Component.translatable("meow_fletching.quiver.key", Component.keybind("key.meow_fletching.cycle_quiver"))
-                    .withStyle(ChatFormatting.GRAY));
-            }
+        QuiverSettings.initialize();
+        KeyMappingHelper.registerKeyMapping(CYCLE);
+        ClientHotbarScrollEvents.ALLOW.register((inventory, current, next, horizontal, vertical) -> {
+            if (vertical == 0 || !cycleSlot(inventory, Quiver.heldSlot(inventory), vertical < 0)) return true;
+            previewTicks = 45;
+            return false;
         });
         ClientTooltipComponentCallback.EVENT.register(component ->
             component instanceof Quiver.Preview contents ? new QuiverPreview(contents) : null);
@@ -57,8 +63,10 @@ public final class MeowFletchingClient implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (client.player == null) previewTicks = 0;
             else if (previewTicks > 0) previewTicks--;
-            while (cycle.consumeClick()) {
-                if (client.player != null && client.gui.screen() == null && !Quiver.find(client.player).isEmpty()
+            while (CYCLE.consumeClick()) {
+                if (client.player != null && client.gui.screen() == null
+                    && Quiver.heldSlot(client.player.getInventory()) == Inventory.NOT_FOUND_INDEX
+                    && Quiver.canCycle(Quiver.find(client.player))
                     && ClientPlayNetworking.canSend(CycleQuiverPayload.TYPE)) {
                     ClientPlayNetworking.send(CycleQuiverPayload.INSTANCE);
                     previewTicks = 45;
@@ -66,6 +74,7 @@ public final class MeowFletchingClient implements ClientModInitializer {
             }
         });
         MenuScreens.register(MeowFletching.MENU, FletchingScreen::new);
+        MenuScreens.register(MeowFletching.QUIVER_MENU, QuiverScreen::new);
         NockedArrowAtlas.register();
         var mod = FabricLoader.getInstance().getModContainer(MeowFletching.ID).orElseThrow();
         for (String style : new String[]{"peeled", "bark"}) {
