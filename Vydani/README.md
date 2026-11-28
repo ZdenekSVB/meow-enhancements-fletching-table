@@ -1,5 +1,7 @@
 # Archiv Fletching Table
 
+Vydání 1.6.0 pro Minecraft 26.3 na Fabricu bylo 28. listopadu 2026 odesláno Modrinthu ke schválení s licencí All Rights Reserved a viditelností Unlisted. Přímý odkaz na JAR byl ověřen bez přihlášení proti místnímu SHA-256. [Vydání na Modrinthu](https://modrinth.com/mod/meow-enhancements-fletching-table/version/1.6.0+26.3) · [Stáhnout JAR 1.6.0](https://cdn.modrinth.com/data/122wiXx9/versions/f73EYCJM/meow-fletching-table-1.6.0%2B26.3.jar).
+
 Pro novou instanci importuj [balíček pro Modrinth App](meow-fletching-table-1.6.0+26.3.mrpack). Obsahuje Fabric API a Fletching Table 1.6.0. Jednotlivé JARy v tabulce patří do složky mods příslušné verze hry s Fabric API.
 
 | Verze / JAR | Minecraft | Změny |
