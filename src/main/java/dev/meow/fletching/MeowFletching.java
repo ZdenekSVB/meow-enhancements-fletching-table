@@ -49,6 +49,7 @@ public final class MeowFletching implements ModInitializer {
     public static final Item BARBED_PATTERN = part("barbed_pattern");
     public static final Item PIERCING_PATTERN = part("piercing_pattern");
     public static final Item EMBER_PATTERN = part("ember_trail_pattern");
+    public static final Item CROSSWIND_PATTERN = part("crosswind_pattern");
     public static final Item RIFT_PATTERN = part("rift_strike_pattern");
     public static final DataComponentType<net.minecraft.util.Unit> ATTUNED = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE,
         Identifier.fromNamespaceAndPath(ID, "attuned_shaft"), DataComponentType.<net.minecraft.util.Unit>builder()
@@ -101,6 +102,7 @@ public final class MeowFletching implements ModInitializer {
                 entries.accept(PIERCING_PATTERN);
                 entries.accept(EMBER_PATTERN);
                 entries.accept(RIFT_PATTERN);
+                entries.accept(CROSSWIND_PATTERN);
                 entries.accept(FLETCHING);
                 for (ArrowParts parts : ArrowParts.values()) entries.accept(parts.item);
                 entries.accept(QUIVER);
@@ -116,8 +118,11 @@ public final class MeowFletching implements ModInitializer {
             if (parts.item != Items.ARROW) DispenserBlock.registerProjectileBehavior(parts.item);
         }
         LootTableEvents.MODIFY.register((key, table, source, registries) -> {
-            if (key.equals(BuiltInLootTables.NETHER_BRIDGE) || key.equals(BuiltInLootTables.END_CITY_TREASURE)) {
-                var pattern = key.equals(BuiltInLootTables.NETHER_BRIDGE) ? EMBER_PATTERN : RIFT_PATTERN;
+            Item pattern = null;
+            if (key.equals(BuiltInLootTables.NETHER_BRIDGE)) pattern = EMBER_PATTERN;
+            else if (key.equals(BuiltInLootTables.END_CITY_TREASURE)) pattern = RIFT_PATTERN;
+            else if (key.equals(BuiltInLootTables.TRIAL_CHAMBERS_ENTRANCE)) pattern = CROSSWIND_PATTERN;
+            if (pattern != null) {
                 table.withPool(LootPool.lootPool().when(LootItemRandomChanceCondition.randomChance(0.30f))
                     .add(LootItem.lootTableItem(pattern)));
             }

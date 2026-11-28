@@ -4,11 +4,11 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
-public record FletchingBatch(int bases, int tips, int feathers, ItemStack output, int levels) {
+public record FletchingBatch(int bases, int tips, int feathers, ItemStack output, int levels, int lapis) {
     public static final int PIECES = 4;
 
     private FletchingBatch(int bases, int tips, int feathers, Item product, int count) {
-        this(bases, tips, feathers, new ItemStack(product, count), 0);
+        this(bases, tips, feathers, new ItemStack(product, count), 0, 0);
     }
 
     public int count() { return output.getCount(); }
@@ -55,6 +55,6 @@ public record FletchingBatch(int bases, int tips, int feathers, ItemStack output
         Item product = ArrowParts.of(existing.body, addTip ? point : existing.tip, existing.feathered || addFeather).item;
         int count = rawShaft && rawTip && rawFeather ? 6 : batch;
         var output = rawShaft ? new ItemStack(product, count) : base.transmuteCopy(product, count);
-        return new FletchingBatch(bases, tips, feathers, output, 0);
+        return new FletchingBatch(bases, tips, feathers, output, 0, 0);
     }
 }

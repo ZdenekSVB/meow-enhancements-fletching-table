@@ -46,7 +46,7 @@
   "item.meow_fletching.unfletched_barbed_arrow": "Unfletched Barbed Arrow",
   "item.meow_fletching.fletching": "Trimmed Flight Feather",
   "meow_fletching.slot.base": "Rod, shaft or elemental arrow",
-  "meow_fletching.slot.tip": "Flint, an arrowhead or lapis lazuli",
+  "meow_fletching.slot.tip": "Flint or a prepared arrowhead",
   "meow_fletching.slot.feather": "Feather or trimmed flight feather",
   "meow_fletching.slot.output": "Take the result to craft it",
   "meow_fletching.pack.peeled": "Meow • B – Peeled",
@@ -67,5 +67,16 @@
   "meow_fletching.upgrade.cost": "3 lapis + 2 levels per batch",
   "meow_fletching.upgrade.locked": "Matching blueprint required.",
   "item.meow_fletching.ember_trail_pattern": "Shaft Blueprint – Ember Trail",
-  "item.meow_fletching.rift_strike_pattern": "Shaft Blueprint – Rift Strike"
+  "item.meow_fletching.rift_strike_pattern": "Shaft Blueprint – Rift Strike",
+  "item.meow_fletching.breeze_shaft": "Breeze Shaft",
+  "item.meow_fletching.breeze_fletched_shaft": "Breeze Fletched Shaft",
+  "item.meow_fletching.breeze_unfletched_arrow": "Breeze Unfletched Arrow",
+  "item.meow_fletching.breeze_arrow": "Breeze Arrow",
+  "item.meow_fletching.breeze_unfletched_piercing_arrow": "Breeze Unfletched Piercing Arrow",
+  "item.meow_fletching.breeze_piercing_arrow": "Breeze Piercing Arrow",
+  "item.meow_fletching.breeze_unfletched_barbed_arrow": "Breeze Unfletched Barbed Arrow",
+  "item.meow_fletching.breeze_barbed_arrow": "Breeze Barbed Arrow",
+  "meow_fletching.slot.lapis": "Lapis lazuli for shaft upgrades",
+  "meow_fletching.upgrade.crosswind": "Crosswind",
+  "item.meow_fletching.crosswind_pattern": "Shaft Blueprint – Crosswind"
 }

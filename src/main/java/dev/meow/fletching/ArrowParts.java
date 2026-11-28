@@ -29,15 +29,24 @@ public enum ArrowParts {
     END_UNFLETCHED_PIERCING(Body.END, UNFLETCHED_PIERCING, "end_unfletched_piercing_arrow"),
     END_PIERCING(Body.END, PIERCING, "end_piercing_arrow"),
     END_UNFLETCHED_BARBED(Body.END, UNFLETCHED_BARBED, "end_unfletched_barbed_arrow"),
-    END_BARBED(Body.END, BARBED, "end_barbed_arrow");
+    END_BARBED(Body.END, BARBED, "end_barbed_arrow"),
+    BREEZE_WOOD(Body.BREEZE, WOOD, "breeze_shaft"),
+    BREEZE_FEATHER(Body.BREEZE, FEATHER, "breeze_fletched_shaft"),
+    BREEZE_FLINT(Body.BREEZE, FLINT, "breeze_unfletched_arrow"),
+    BREEZE_COMPLETE(Body.BREEZE, COMPLETE, "breeze_arrow"),
+    BREEZE_UNFLETCHED_PIERCING(Body.BREEZE, UNFLETCHED_PIERCING, "breeze_unfletched_piercing_arrow"),
+    BREEZE_PIERCING(Body.BREEZE, PIERCING, "breeze_piercing_arrow"),
+    BREEZE_UNFLETCHED_BARBED(Body.BREEZE, UNFLETCHED_BARBED, "breeze_unfletched_barbed_arrow"),
+    BREEZE_BARBED(Body.BREEZE, BARBED, "breeze_barbed_arrow");
 
     public enum Body {
-        WOOD, BLAZE, END;
+        WOOD, BLAZE, END, BREEZE;
 
         public static Body fromRaw(Item item) {
             if (item == Items.STICK) return WOOD;
             if (item == Items.BLAZE_ROD) return BLAZE;
             if (item == Items.END_ROD) return END;
+            if (item == Items.BREEZE_ROD) return BREEZE;
             return null;
         }
     }

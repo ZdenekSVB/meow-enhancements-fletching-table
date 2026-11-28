@@ -176,10 +176,11 @@ public final class FletchingClientTest implements FabricClientGameTest {
             world.getServer().runOnServer(server -> {
                 var menu = server.getPlayerList().getPlayers().getFirst().containerMenu;
                 menu.getSlot(FletchingMenu.FIRST_PATTERN_SLOT + 1).set(new ItemStack(MeowFletching.PIERCING_PATTERN));
+                menu.getSlot(FletchingMenu.FIRST_PATTERN_SLOT + 4).set(new ItemStack(MeowFletching.CROSSWIND_PATTERN));
                 menu.getSlot(FletchingMenu.FIRST_PATTERN_SLOT + 2).set(new ItemStack(MeowFletching.EMBER_PATTERN));
                 menu.broadcastChanges();
             });
-            context.waitFor(client -> ((FletchingMenu) client.player.containerMenu).supports(ShaftUpgrade.EMBER_TRAIL));
+            context.waitFor(client -> ((FletchingMenu) client.player.containerMenu).supports(ShaftUpgrade.CROSSWIND));
             context.takeScreenshot("blueprint-storage");
             context.clickScreenButton("Ammo");
             world.getServer().runOnServer(server -> {
@@ -215,15 +216,17 @@ public final class FletchingClientTest implements FabricClientGameTest {
                 var menu = player.containerMenu;
                 menu.setCarried(ItemStack.EMPTY);
                 player.giveExperienceLevels(2);
-                menu.getSlot(FletchingMenu.TIP).set(new ItemStack(Items.LAPIS_LAZULI, 3));
-                menu.getSlot(FletchingMenu.SHAFT).set(new ItemStack(Items.BLAZE_ROD));
+                menu.getSlot(FletchingMenu.SHAFT).set(new ItemStack(Items.BREEZE_ROD));
+                menu.getSlot(FletchingMenu.LAPIS_SLOT).set(new ItemStack(Items.LAPIS_LAZULI, 3));
                 menu.broadcastChanges();
             });
-            context.waitFor(client -> ShaftUpgrade.EMBER_TRAIL.active(client.player.containerMenu.getSlot(FletchingMenu.OUTPUT).getItem()));
-            context.takeScreenshot("ember-shaft-upgrade");
+            world.getServer().waitFor(server -> ShaftUpgrade.CROSSWIND.active(server.getPlayerList().getPlayers().getFirst().containerMenu.getSlot(FletchingMenu.OUTPUT).getItem()));
+            context.waitFor(client -> client.player.containerMenu.getSlot(FletchingMenu.LAPIS_SLOT).isActive()
+                && ShaftUpgrade.CROSSWIND.active(client.player.containerMenu.getSlot(FletchingMenu.OUTPUT).getItem()));
+            context.takeScreenshot("crosswind-shaft-upgrade");
             context.runOnClient(client -> client.gameMode.handleContainerInput(client.player.containerMenu.containerId,
                 FletchingMenu.OUTPUT, 0, ContainerInput.PICKUP, client.player));
-            world.getServer().waitFor(server -> ShaftUpgrade.EMBER_TRAIL.active(server.getPlayerList().getPlayers().getFirst().containerMenu.getCarried()));
+            world.getServer().waitFor(server -> ShaftUpgrade.CROSSWIND.active(server.getPlayerList().getPlayers().getFirst().containerMenu.getCarried()));
             context.runOnClient(client -> client.player.closeContainer());
             context.waitFor(client -> Quiver.isQuiver(Quiver.find(client.player)));
             world.getServer().runOnServer(server -> {

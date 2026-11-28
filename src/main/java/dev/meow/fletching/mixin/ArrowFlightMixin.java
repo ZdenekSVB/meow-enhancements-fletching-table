@@ -1,6 +1,8 @@
 package dev.meow.fletching.mixin;
 
 import dev.meow.fletching.ArrowParts;
+import dev.meow.fletching.ArrowAppearance;
+import dev.meow.fletching.BreezeArrows;
 import dev.meow.fletching.ShaftUpgrade;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -27,6 +29,14 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 abstract class ArrowFlightMixin {
     @Shadow protected abstract boolean canHitEntity(Entity entity);
     @Shadow protected abstract ProjectileDeflection hitTargetOrDeflectSelf(HitResult hit);
+
+    @Inject(method = "onHit", at = @At("TAIL"))
+    private void meow$windBurst(HitResult hit, CallbackInfo ci) {
+        if (!((Object) this instanceof AbstractArrow arrow) || !(arrow instanceof ArrowAppearance appearance)
+            || !(arrow.level() instanceof ServerLevel level) || hit.getType() == HitResult.Type.MISS) return;
+        var parts = appearance.meow$visibleArrow();
+        if (parts != null && parts.body == ArrowParts.Body.BREEZE) BreezeArrows.burst(level, arrow, hit);
+    }
 
     @Inject(method = "applyOnProjectileSpawned", at = @At("TAIL"))
     private void meow$riftStrike(ServerLevel level, ItemStack weapon, CallbackInfo ci) {

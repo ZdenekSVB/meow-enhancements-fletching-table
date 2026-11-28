@@ -46,7 +46,7 @@
   "item.meow_fletching.unfletched_barbed_arrow": "Neopeřený ozubený šíp",
   "item.meow_fletching.fletching": "Zastřižená letka",
   "meow_fletching.slot.base": "Tyčka, dřík nebo živlový šíp",
-  "meow_fletching.slot.tip": "Pazourek, hrot nebo lazurit",
+  "meow_fletching.slot.tip": "Pazourek nebo připravený hrot",
   "meow_fletching.slot.feather": "Pírko nebo zastřižená letka",
   "meow_fletching.slot.output": "Odebráním výsledku dokončíš výrobu",
   "meow_fletching.pack.peeled": "Meow • B – Odkorněný",
@@ -67,5 +67,16 @@
   "meow_fletching.upgrade.cost": "3 lapisy + 2 úrovně za dávku",
   "meow_fletching.upgrade.locked": "Nejdřív do stolu ulož nákres.",
   "item.meow_fletching.ember_trail_pattern": "Nákres dříku – Žhavá stopa",
-  "item.meow_fletching.rift_strike_pattern": "Nákres dříku – Zásah trhlinou"
+  "item.meow_fletching.rift_strike_pattern": "Nákres dříku – Zásah trhlinou",
+  "item.meow_fletching.breeze_shaft": "Dřík z větrné tyče",
+  "item.meow_fletching.breeze_fletched_shaft": "Opeřený dřík z větrné tyče",
+  "item.meow_fletching.breeze_unfletched_arrow": "Neopeřený šíp z větrné tyče",
+  "item.meow_fletching.breeze_arrow": "Šíp z větrné tyče",
+  "item.meow_fletching.breeze_unfletched_piercing_arrow": "Neopeřený průrazný šíp z větrné tyče",
+  "item.meow_fletching.breeze_piercing_arrow": "Průrazný šíp z větrné tyče",
+  "item.meow_fletching.breeze_unfletched_barbed_arrow": "Neopeřený ozubený šíp z větrné tyče",
+  "item.meow_fletching.breeze_barbed_arrow": "Ozubený šíp z větrné tyče",
+  "meow_fletching.slot.lapis": "Lazurit pro vylepšení dříku",
+  "meow_fletching.upgrade.crosswind": "Boční vítr",
+  "item.meow_fletching.crosswind_pattern": "Nákres dříku – Boční vítr"
 }

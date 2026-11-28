@@ -24,17 +24,19 @@ public final class FletchingMenu extends AbstractContainerMenu {
     public static final int FIRST_ORDER = FIRST_LAYOUT + Quiver.POCKETS;
     public static final int FIRST_SHAPE = FIRST_ORDER + PocketOrder.values().length;
     public static final int BLUEPRINTS_TAB = FIRST_SHAPE + HeadShape.values().length;
-    public static final int HOLDER = 40, FIRST_PATTERN_SLOT = HOLDER + 1;
+    public static final int HOLDER = 40, LAPIS_SLOT = HOLDER + 1, FIRST_PATTERN_SLOT = LAPIS_SLOT + 1;
+    private static final int LAPIS_INPUT = 3;
     private final BlueprintShelf shelf;
     private final DataSlot tab = DataSlot.standalone();
     private final DataSlot shape = DataSlot.standalone();
     private final Player crafter;
     static final int TIP = 0, SHAFT = 1, FEATHER = 2, OUTPUT = 3;
     private static final int PLAYER_START = 4, HOTBAR_START = 31, PLAYER_END = 40;
-    private final SimpleContainer inputs = new SimpleContainer(3) {
+    private final SimpleContainer inputs = new SimpleContainer(4) {
         @Override
         public void setChanged() {
             super.setChanged();
+            if (crafter.level().isClientSide()) return;
             FletchingBatch batch = recipe();
             result.setItem(0, batch == null ? ItemStack.EMPTY : batch.result());
         }
@@ -55,9 +57,9 @@ public final class FletchingMenu extends AbstractContainerMenu {
         this.shelf = context.evaluate(BlueprintShelf::at).orElseGet(BlueprintShelf::new);
         addDataSlot(tab);
         addDataSlot(shape);
-        inputSlot(TIP, 14, "tip", stack -> FletchingBatch.isTip(stack) || stack.is(Items.LAPIS_LAZULI));
-        inputSlot(SHAFT, 48, "shaft", stack -> ArrowParts.Body.fromRaw(stack.getItem()) != null || ArrowParts.incomplete(stack) != null || ShaftUpgrade.forMaterial(stack) != null);
-        inputSlot(FEATHER, 82, "feather", FletchingBatch::isFeather);
+        inputSlot(TIP, 14, 46, "tip", FletchingBatch::isTip);
+        inputSlot(SHAFT, 48, 46, "shaft", stack -> ArrowParts.Body.fromRaw(stack.getItem()) != null || ArrowParts.incomplete(stack) != null || ShaftUpgrade.forMaterial(stack) != null);
+        inputSlot(FEATHER, 82, 46, "feather", FletchingBatch::isFeather);
         addSlot(new Slot(result, 0, 143, 46) {
             @Override public boolean isActive() { return activeTab() == ARROWS_TAB; }
             @Override public boolean mayPickup(Player player) { return isActive() && hasCurrentResult(); }
@@ -66,9 +68,11 @@ public final class FletchingMenu extends AbstractContainerMenu {
 
             @Override
             public void onTake(Player player, ItemStack stack) {
+                if (player.level().isClientSide()) return;
                 FletchingBatch batch = recipe();
                 if (batch == null) return;
                 if (batch.levels() > 0 && !player.hasInfiniteMaterials()) player.giveExperienceLevels(-batch.levels());
+                inputs.removeItem(LAPIS_INPUT, batch.lapis());
                 inputs.removeItem(TIP, batch.tips());
                 inputs.removeItem(SHAFT, batch.bases());
                 inputs.removeItem(FEATHER, batch.feathers());
@@ -83,6 +87,7 @@ public final class FletchingMenu extends AbstractContainerMenu {
             @Override public boolean mayPickup(Player player) { return isActive(); }
             @Override public boolean mayPlace(ItemStack stack) { return isActive() && Quiver.isQuiver(stack); }
         });
+        inputSlot(LAPIS_INPUT, 110, 26, null, stack -> stack.is(Items.LAPIS_LAZULI));
         for (int i = 0; i < BlueprintShelf.SIZE; i++) {
             int pattern = i;
             addSlot(new Slot(shelf, i, 31 + (i % 4) * 32, 43 + (i / 4) * 22) {
@@ -99,7 +104,13 @@ public final class FletchingMenu extends AbstractContainerMenu {
     public boolean supports(ShaftUpgrade candidate) { return shelf.installed(candidate.shelfSlot); }
     public ShaftUpgrade upgradeOption() {
         var base = inputs.getItem(SHAFT);
-        return base.has(MeowFletching.ATTUNED) ? null : ShaftUpgrade.forMaterial(base);
+        if (base.has(MeowFletching.ATTUNED) || !inputs.getItem(TIP).isEmpty() || !inputs.getItem(FEATHER).isEmpty()) return null;
+        return ShaftUpgrade.forMaterial(base);
+    }
+
+    private boolean acceptsLapis() {
+        var upgrade = upgradeOption();
+        return upgrade != null && supports(upgrade);
     }
     public boolean quiversTab() { return tab.get() == QUIVERS_TAB; }
     public ItemStack quiver() { return holder.getItem(0); }
@@ -136,10 +147,10 @@ public final class FletchingMenu extends AbstractContainerMenu {
         super.clicked(index, button, action, player);
     }
 
-    private void inputSlot(int index, int x, String silhouette, Predicate<ItemStack> accepts) {
-        Identifier icon = Identifier.fromNamespaceAndPath(MeowFletching.ID, "container/fletching/" + silhouette);
-        addSlot(new Slot(inputs, index, x, 46) {
-            @Override public boolean isActive() { return activeTab() == ARROWS_TAB; }
+    private void inputSlot(int inputIndex, int x, int y, String silhouette, Predicate<ItemStack> accepts) {
+        Identifier icon = silhouette == null ? null : Identifier.fromNamespaceAndPath(MeowFletching.ID, "container/fletching/" + silhouette);
+        addSlot(new Slot(inputs, inputIndex, x, y) {
+            @Override public boolean isActive() { return activeTab() == ARROWS_TAB && (inputIndex != LAPIS_INPUT || acceptsLapis()); }
             @Override public boolean mayPickup(Player player) { return isActive(); }
             @Override public boolean mayPlace(ItemStack stack) { return isActive() && accepts.test(stack); }
             @Override public Identifier getNoItemIcon() { return icon; }
@@ -147,11 +158,10 @@ public final class FletchingMenu extends AbstractContainerMenu {
     }
 
     private FletchingBatch recipe() {
-        var tip = inputs.getItem(TIP);
-        if (tip.is(Items.LAPIS_LAZULI)) {
-            var upgrade = upgradeOption();
-            if (upgrade == null || !supports(upgrade) || tip.getCount() < ShaftUpgrade.LAPIS
-                || !inputs.getItem(FEATHER).isEmpty()
+        var lapis = inputs.getItem(LAPIS_INPUT);
+        var upgrade = upgradeOption();
+        if (!lapis.isEmpty() && upgrade != null) {
+            if (!lapis.is(Items.LAPIS_LAZULI) || !supports(upgrade) || lapis.getCount() < ShaftUpgrade.LAPIS
                 || (!crafter.hasInfiniteMaterials() && crafter.experienceLevel < ShaftUpgrade.LEVELS)) return null;
             return upgrade.upgrade(inputs.getItem(SHAFT));
         }
@@ -161,15 +171,22 @@ public final class FletchingMenu extends AbstractContainerMenu {
     }
 
     private boolean hasCurrentResult() {
+        if (crafter.level().isClientSide()) return !result.getItem(0).isEmpty();
         var batch = recipe();
         return batch != null && ItemStack.matches(result.getItem(0), batch.result());
     }
 
     @Override public void broadcastChanges() {
-        if (!supports(selectedShape())) shape.set(HeadShape.BASIC.ordinal());
-        var batch = recipe();
-        var expected = batch == null ? ItemStack.EMPTY : batch.result();
-        if (!ItemStack.matches(result.getItem(0), expected)) result.setItem(0, expected);
+        if (!crafter.level().isClientSide()) {
+            if (!inputs.getItem(LAPIS_INPUT).isEmpty() && !acceptsLapis()) {
+                var unused = inputs.removeItemNoUpdate(LAPIS_INPUT);
+                crafter.getInventory().placeItemBackInInventory(unused, Prediction.PREDICTED);
+            }
+            if (!supports(selectedShape())) shape.set(HeadShape.BASIC.ordinal());
+            var batch = recipe();
+            var expected = batch == null ? ItemStack.EMPTY : batch.result();
+            if (!ItemStack.matches(result.getItem(0), expected)) result.setItem(0, expected);
+        }
         super.broadcastChanges();
     }
 
@@ -185,6 +202,7 @@ public final class FletchingMenu extends AbstractContainerMenu {
             moved = moveItemStackTo(stack, PLAYER_START, PLAYER_END, index == OUTPUT);
         } else {
             if (activeTab() == BLUEPRINTS_TAB) moved = moveItemStackTo(stack, FIRST_PATTERN_SLOT, FIRST_PATTERN_SLOT + BlueprintShelf.SIZE, false);
+            else if (!quiversTab() && stack.is(Items.LAPIS_LAZULI)) moved = acceptsLapis() && moveItemStackTo(stack, LAPIS_SLOT, LAPIS_SLOT + 1, false);
             else if (!quiversTab()) moved = moveItemStackTo(stack, TIP, OUTPUT, false);
             else moved = Quiver.isQuiver(stack) && moveItemStackTo(stack, HOLDER, HOLDER + 1, false);
             if (!moved) {

@@ -21,7 +21,7 @@ import net.minecraft.world.level.chunk.LevelChunk;
 public final class BlueprintShelf extends SimpleContainer {
     // Slot indices are saved with the world. Append new patterns to keep existing shelves intact.
     private static final List<Item> PATTERNS = List.of(MeowFletching.BARBED_PATTERN, MeowFletching.PIERCING_PATTERN,
-        MeowFletching.EMBER_PATTERN, MeowFletching.RIFT_PATTERN);
+        MeowFletching.EMBER_PATTERN, MeowFletching.RIFT_PATTERN, MeowFletching.CROSSWIND_PATTERN);
     public static final int SIZE = PATTERNS.size();
     static final Codec<BlueprintShelf> CODEC = ItemContainerContents.CODEC.xmap(contents -> {
         var shelf = new BlueprintShelf();

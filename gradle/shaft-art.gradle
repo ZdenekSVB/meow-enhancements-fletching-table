@@ -5,6 +5,7 @@ import groovy.json.JsonOutput
 // Keep the approved silhouettes for every head and vane. Only the five shaft colours change.
 def shafts = [
     blaze: ['713114', '9F4012', 'D37319', 'F3AC33', 'FFE77A'],
+    breeze: ['2F527F', '3E5E87', '576C9D', '7A82C4', 'BFAFC9'],
     end:   ['595367', '80788A', 'ACA9B7', 'D9D9DE', 'FFF9ED']
 ]
 def wood = ['382819', '52391E', '795329', '9D7339', 'B99050']
@@ -73,6 +74,9 @@ def shaftArt = tasks.register('generateShaftArt') {
         ]
         def ink = [o: '55402E', s: '977451', l: 'C7A777', p: 'EAD9AF']
         def seals = [
+            crosswind: [outline: '2F527F', mid: '7A82C4', light: 'BFAFC9', rows: [
+                '....##..', '...#++#.', '....#m#.', '.####m..',
+                '#++mm...', '.###.##.', '...#+m#.', '....##..']],
             ember_trail: [outline: '874122', mid: 'D16A28', light: 'FFD271', rows: [
                 '....#...', '...#m...', '..#m#.#.', '..#mm#m.', '.#m+m#m.', '.#m++m#.', '..#++#..', '...##...']],
             rift_strike: [outline: '513B65', mid: '896A9D', light: 'D6BDE4', rows: [

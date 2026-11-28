@@ -4,6 +4,8 @@ import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import dev.meow.fletching.ArrowParts;
 import dev.meow.fletching.ArrowAppearance;
 import dev.meow.fletching.BlazeEmbers;
+import dev.meow.fletching.BreezeArrows;
+import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import dev.meow.fletching.ShaftUpgrade;
 import net.minecraft.world.phys.EntityHitResult;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
@@ -24,6 +26,7 @@ import org.spongepowered.asm.mixin.injection.ModifyArg;
 abstract class ArrowImpactMixin {
     @Shadow protected abstract boolean isInGround();
     @Unique private double meow$traveled;
+    @Unique private IntOpenHashSet meow$pushed;
 
     @Inject(method = "tick", at = @At("TAIL"))
     private void meow$dropSlowEndArrow(CallbackInfo ci) {
@@ -52,10 +55,16 @@ abstract class ArrowImpactMixin {
 
     @WrapOperation(method = "stepMoveAndHit", at = @At(value = "INVOKE",
         target = "Lnet/minecraft/world/entity/projectile/arrow/AbstractArrow;applyEffectsFromBlocks(Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;)V"))
-    private void meow$shedEmbers(AbstractArrow arrow, Vec3 from, Vec3 to, Operation<Void> original) {
+    private void meow$flightEffects(AbstractArrow arrow, Vec3 from, Vec3 to, Operation<Void> original) {
         original.call(arrow, from, to);
-        if (arrow.level() instanceof ServerLevel level && ShaftUpgrade.EMBER_TRAIL.active(arrow.getPickupItemStackOrigin()))
+        if (!(arrow.level() instanceof ServerLevel level)) return;
+        var stack = arrow.getPickupItemStackOrigin();
+        if (ShaftUpgrade.EMBER_TRAIL.active(stack)) {
             meow$traveled = BlazeEmbers.trail(level, arrow, from, to, meow$traveled);
+        } else if (ShaftUpgrade.CROSSWIND.active(stack)) {
+            if (meow$pushed == null) meow$pushed = new IntOpenHashSet();
+            BreezeArrows.crosswind(level, arrow, from, to, meow$pushed);
+        }
     }
 
     // Vanilla already returns the stack on a failed, slow ricochet. Handle only terminal successful hits.
