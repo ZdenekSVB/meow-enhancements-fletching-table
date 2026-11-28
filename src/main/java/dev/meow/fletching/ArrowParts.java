@@ -1,8 +1,8 @@
 package dev.meow.fletching;
 
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 public enum ArrowParts {
     WOOD(false, false, MeowFletching.WOODEN),
@@ -24,9 +24,13 @@ public enum ArrowParts {
 
     // Ordinary, tipped and spectral arrows use the original projectile behaviour.
     public static ArrowParts incomplete(ItemStack stack) {
-        if (stack.isOf(WOOD.item)) return WOOD;
-        if (stack.isOf(FEATHER.item)) return FEATHER;
-        if (stack.isOf(FLINT.item)) return FLINT;
+        return incomplete(stack.getItem());
+    }
+
+    public static ArrowParts incomplete(Item item) {
+        if (item == WOOD.item) return WOOD;
+        if (item == FEATHER.item) return FEATHER;
+        if (item == FLINT.item) return FLINT;
         return null;
     }
 

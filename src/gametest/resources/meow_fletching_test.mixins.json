@@ -1,0 +1,1 @@
+{"required":true,"package":"dev.meow.fletching.test.mixin","compatibilityLevel":"JAVA_25","client":["HiddenWindowMixin","TestMouseMixin"],"injectors":{"defaultRequire":1}}

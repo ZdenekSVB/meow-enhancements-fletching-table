@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "meow_fletching_test",
+  "version": "1.0.0",
+  "name": "Meow Fletching Game Tests",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-gametest": [
+      "dev.meow.fletching.FletchingGameTest"
+    ],
+    "fabric-client-gametest": [
+      "dev.meow.fletching.FletchingClientTest"
+    ]
+  },
+  "mixins": [
+    {
+      "config": "meow_fletching_test.mixins.json",
+      "environment": "client"
+    }
+  ]
+}

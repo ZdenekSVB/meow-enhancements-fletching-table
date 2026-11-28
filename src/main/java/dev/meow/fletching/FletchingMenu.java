@@ -1,32 +1,32 @@
 package dev.meow.fletching;
 
-import net.minecraft.block.Blocks;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.inventory.SimpleInventory;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.screen.ScreenHandler;
-import net.minecraft.screen.ScreenHandlerContext;
-import net.minecraft.screen.slot.Slot;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ContainerLevelAccess;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.sounds.SoundEvents;
 import java.util.function.Predicate;
 
-public final class FletchingMenu extends ScreenHandler {
+public final class FletchingMenu extends AbstractContainerMenu {
     private static final int BASE = 0, FLINT = 1, FEATHER = 2, OUTPUT = 3;
     private static final int PLAYER_START = 4, HOTBAR_START = 31, PLAYER_END = 40;
-    private final SimpleInventory table = new SimpleInventory(4);
-    private final ScreenHandlerContext context;
+    private final SimpleContainer table = new SimpleContainer(4);
+    private final ContainerLevelAccess context;
 
-    public FletchingMenu(int syncId, PlayerInventory inventory) {
-        this(syncId, inventory, ScreenHandlerContext.EMPTY);
+    public FletchingMenu(int syncId, Inventory inventory) {
+        this(syncId, inventory, ContainerLevelAccess.NULL);
     }
 
-    public FletchingMenu(int syncId, PlayerInventory inventory, ScreenHandlerContext context) {
+    public FletchingMenu(int syncId, Inventory inventory, ContainerLevelAccess context) {
         super(MeowFletching.MENU, syncId);
         this.context = context;
-        tableSlot(BASE, 14, stack -> stack.isOf(Items.STICK) || ArrowParts.incomplete(stack) != null);
+        tableSlot(BASE, 14, stack -> (stack.getItem() == Items.STICK) || ArrowParts.incomplete(stack) != null);
         tableSlot(FLINT, 48, FletchingBatch::isTip);
         tableSlot(FEATHER, 83, FletchingBatch::isFeather);
         tableSlot(OUTPUT, 143, stack -> false);
@@ -43,71 +43,71 @@ public final class FletchingMenu extends ScreenHandler {
 
     private void tableSlot(int index, int x, Predicate<ItemStack> accepts) {
         addSlot(new Slot(table, index, x, 38) {
-            @Override public boolean canInsert(ItemStack stack) { return accepts.test(stack); }
+            @Override public boolean mayPlace(ItemStack stack) { return accepts.test(stack); }
         });
     }
 
     public FletchingBatch recipe() {
-        return FletchingBatch.match(table.getStack(BASE), table.getStack(FLINT), table.getStack(FEATHER));
+        return FletchingBatch.match(table.getItem(BASE), table.getItem(FLINT), table.getItem(FEATHER));
     }
 
     public boolean hasOutputSpace(FletchingBatch recipe) {
         if (recipe == null) return false;
-        ItemStack output = table.getStack(OUTPUT);
+        ItemStack output = table.getItem(OUTPUT);
         ItemStack result = recipe.result();
-        return output.isEmpty() || (ItemStack.areItemsAndComponentsEqual(output, result)
-            && output.getCount() + result.getCount() <= result.getMaxCount());
+        return output.isEmpty() || (ItemStack.isSameItemSameComponents(output, result)
+            && output.getCount() + result.getCount() <= result.getMaxStackSize());
     }
 
     @Override
-    public boolean onButtonClick(PlayerEntity player, int id) {
-        if (id != 0 || !canUse(player)) return false;
+    public boolean clickMenuButton(Player player, int id) {
+        if (id != 0 || !stillValid(player)) return false;
         FletchingBatch batch = recipe();
         if (!hasOutputSpace(batch)) return false;
-        table.removeStack(BASE, batch.bases());
-        table.removeStack(FLINT, batch.tips());
-        table.removeStack(FEATHER, batch.feathers());
-        ItemStack output = table.getStack(OUTPUT);
-        if (output.isEmpty()) table.setStack(OUTPUT, batch.result());
-        else output.increment(batch.count());
-        table.markDirty();
-        sendContentUpdates();
-        context.run((world, pos) -> world.playSound(null, pos, SoundEvents.ENTITY_VILLAGER_WORK_FLETCHER,
-            SoundCategory.BLOCKS, 0.6f, 1.0f));
+        table.removeItem(BASE, batch.bases());
+        table.removeItem(FLINT, batch.tips());
+        table.removeItem(FEATHER, batch.feathers());
+        ItemStack output = table.getItem(OUTPUT);
+        if (output.isEmpty()) table.setItem(OUTPUT, batch.result());
+        else output.grow(batch.count());
+        table.setChanged();
+        broadcastChanges();
+        context.execute((world, pos) -> world.playSound(null, pos, SoundEvents.VILLAGER_WORK_FLETCHER,
+            SoundSource.BLOCKS, 0.6f, 1.0f));
         return true;
     }
 
     @Override
-    public ItemStack quickMove(PlayerEntity player, int index) {
+    public ItemStack quickMoveStack(Player player, int index) {
         Slot slot = slots.get(index);
-        if (!slot.hasStack()) return ItemStack.EMPTY;
-        ItemStack stack = slot.getStack();
+        if (!slot.hasItem()) return ItemStack.EMPTY;
+        ItemStack stack = slot.getItem();
         ItemStack original = stack.copy();
         boolean moved;
         if (index < PLAYER_START) {
-            moved = insertItem(stack, PLAYER_START, PLAYER_END, index == OUTPUT);
+            moved = moveItemStackTo(stack, PLAYER_START, PLAYER_END, index == OUTPUT);
         } else {
-            moved = insertItem(stack, BASE, OUTPUT, false);
+            moved = moveItemStackTo(stack, BASE, OUTPUT, false);
             if (!moved) {
-                moved = index < HOTBAR_START ? insertItem(stack, HOTBAR_START, PLAYER_END, false)
-                    : insertItem(stack, PLAYER_START, HOTBAR_START, false);
+                moved = index < HOTBAR_START ? moveItemStackTo(stack, HOTBAR_START, PLAYER_END, false)
+                    : moveItemStackTo(stack, PLAYER_START, HOTBAR_START, false);
             }
         }
         if (!moved) return ItemStack.EMPTY;
-        if (stack.isEmpty()) slot.setStack(ItemStack.EMPTY);
-        else slot.markDirty();
-        slot.onTakeItem(player, stack);
+        if (stack.isEmpty()) slot.set(ItemStack.EMPTY);
+        else slot.setChanged();
+        slot.onTake(player, stack);
         return original;
     }
 
     @Override
-    public boolean canUse(PlayerEntity player) {
-        return canUse(context, player, Blocks.FLETCHING_TABLE);
+    public boolean stillValid(Player player) {
+        return stillValid(context, player, Blocks.FLETCHING_TABLE);
     }
 
     @Override
-    public void onClosed(PlayerEntity player) {
-        super.onClosed(player);
-        context.run((world, pos) -> dropInventory(player, table));
+    public void removed(Player player) {
+        super.removed(player);
+        context.execute((world, pos) -> clearContainer(player, table));
     }
 }

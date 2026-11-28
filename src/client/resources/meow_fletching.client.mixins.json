@@ -1,13 +1,7 @@
 {
   "required": true,
   "package": "dev.meow.fletching.mixin.client",
-  "compatibilityLevel": "JAVA_21",
-  "client": [
-    "ArrowRendererMixin",
-    "NockedItemRendererMixin"
-  ],
-  "injectors": {
-    "defaultRequire": 1
-  },
-  "refmap": "client-meow-fletching-table-refmap.json"
+  "compatibilityLevel": "JAVA_25",
+  "client": ["ArrowRendererMixin", "NockedItemRendererMixin"],
+  "injectors": {"defaultRequire": 1}
 }

@@ -1,8 +1,15 @@
 {
   "pack": {
-    "pack_format": 34,
     "description": {
       "translate": "meow_fletching.pack.peeled.description"
-    }
+    },
+    "min_format": [
+      97,
+      1
+    ],
+    "max_format": [
+      97,
+      1
+    ]
   }
 }

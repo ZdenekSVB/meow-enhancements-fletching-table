@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "meow_fletching:item/nocked/unfletched_flint_arrow_crossbow"
+  }
+}

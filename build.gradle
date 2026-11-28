@@ -1,8 +1,8 @@
 plugins {
-    id 'fabric-loom' version '1.9.2'
+    id 'net.fabricmc.fabric-loom' version '1.19.4'
 }
 
-version = '1.0.2+1.21.1'
+version = '1.1.0+26.3'
 group = 'dev.meow.fletching'
 
 loom {
@@ -12,30 +12,26 @@ loom {
             sourceSet sourceSets.main
             sourceSet sourceSets.client
         }
-        meow_fletching_test {
-            sourceSet sourceSets.test
-        }
     }
-    runs {
-        gameTest {
-            server()
-            source sourceSets.test
-            runDir 'build/gametest'
-            vmArg '-Dfabric-api.gametest'
-            vmArg "-Dfabric-api.gametest.report-file=${layout.buildDirectory.file('gametest-results.xml').get().asFile}"
-        }
+}
+
+fabricApi {
+    configureTests {
+        createSourceSet = true
+        modId = 'meow_fletching_test'
+        enableGameTests = true
+        enableClientGameTests = true
     }
 }
 
 dependencies {
-    minecraft 'com.mojang:minecraft:1.21.1'
-    mappings 'net.fabricmc:yarn:1.21.1+build.3:v2'
-    modImplementation 'net.fabricmc:fabric-loader:0.16.14'
-    modImplementation 'net.fabricmc.fabric-api:fabric-api:0.116.7+1.21.1'
+    minecraft 'com.mojang:minecraft:26.3'
+    implementation 'net.fabricmc:fabric-loader:0.20.1'
+    implementation 'net.fabricmc.fabric-api:fabric-api:0.166.2+26.3'
 }
 
 java {
-    toolchain.languageVersion = JavaLanguageVersion.of(21)
+    toolchain.languageVersion = JavaLanguageVersion.of(25)
 }
 
 tasks.withType(JavaCompile).configureEach {
@@ -44,4 +40,9 @@ tasks.withType(JavaCompile).configureEach {
 processResources {
     inputs.property 'version', project.version
     filesMatching('fabric.mod.json') { expand(version: project.version) }
+}
+
+tasks.named('runClientGameTest') {
+    environment 'ALSOFT_DRIVERS', 'null'
+    environment 'SDL_AUDIO_DRIVER', 'dummy'
 }

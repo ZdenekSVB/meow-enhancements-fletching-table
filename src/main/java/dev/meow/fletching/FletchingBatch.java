@@ -1,8 +1,8 @@
 package dev.meow.fletching;
 
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 public record FletchingBatch(int bases, int tips, int feathers, Item product, int count) {
     public static final int PIECES = 4;
@@ -12,25 +12,25 @@ public record FletchingBatch(int bases, int tips, int feathers, Item product, in
     }
 
     public static boolean isTip(ItemStack stack) {
-        return stack.isOf(Items.FLINT) || stack.isOf(MeowFletching.FLINT_POINT);
+        return (stack.getItem() == Items.FLINT) || (stack.getItem() == MeowFletching.FLINT_POINT);
     }
 
     public static boolean isFeather(ItemStack stack) {
-        return stack.isOf(Items.FEATHER) || stack.isOf(MeowFletching.FLETCHING);
+        return (stack.getItem() == Items.FEATHER) || (stack.getItem() == MeowFletching.FLETCHING);
     }
 
     public static FletchingBatch match(ItemStack base, ItemStack tip, ItemStack feather) {
         if ((!tip.isEmpty() && !isTip(tip)) || (!feather.isEmpty() && !isFeather(feather))) return null;
 
-        boolean rawTip = tip.isOf(Items.FLINT);
-        boolean rawFeather = feather.isOf(Items.FEATHER);
+        boolean rawTip = (tip.getItem() == Items.FLINT);
+        boolean rawFeather = (feather.getItem() == Items.FEATHER);
         if (base.isEmpty()) {
             if (rawTip && feather.isEmpty()) return new FletchingBatch(0, 1, 0, MeowFletching.FLINT_POINT, PIECES);
             if (rawFeather && tip.isEmpty()) return new FletchingBatch(0, 0, 1, MeowFletching.FLETCHING, PIECES);
             return null;
         }
 
-        boolean stick = base.isOf(Items.STICK);
+        boolean stick = (base.getItem() == Items.STICK);
         ArrowParts existing = stick ? ArrowParts.WOOD : ArrowParts.incomplete(base);
         if (existing == null) return null;
         boolean addTip = !tip.isEmpty();

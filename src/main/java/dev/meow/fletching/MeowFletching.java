@@ -1,17 +1,19 @@
 package dev.meow.fletching;
 
 import net.fabricmc.api.ModInitializer;
-import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
-import net.minecraft.block.DispenserBlock;
-import net.minecraft.item.ArrowItem;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemGroups;
-import net.minecraft.item.Items;
-import net.minecraft.registry.Registries;
-import net.minecraft.registry.Registry;
-import net.minecraft.resource.featuretoggle.FeatureFlags;
-import net.minecraft.screen.ScreenHandlerType;
-import net.minecraft.util.Identifier;
+import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
+import net.minecraft.world.level.block.DispenserBlock;
+import net.minecraft.world.item.ArrowItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.Items;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.Registry;
+import net.minecraft.world.flag.FeatureFlags;
+import net.minecraft.world.inventory.MenuType;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.core.registries.Registries;
 
 public final class MeowFletching implements ModInitializer {
     public static final String ID = "meow_fletching";
@@ -20,16 +22,20 @@ public final class MeowFletching implements ModInitializer {
     public static final ArrowItem FLINT = arrow("unfletched_flint_arrow");
     public static final Item FLINT_POINT = part("flint_point");
     public static final Item FLETCHING = part("fletching");
-    public static final ScreenHandlerType<FletchingMenu> MENU = Registry.register(
-        Registries.SCREEN_HANDLER, Identifier.of(ID, "table"),
-        new ScreenHandlerType<>(FletchingMenu::new, FeatureFlags.VANILLA_FEATURES));
+    public static final MenuType<FletchingMenu> MENU = Registry.register(
+        BuiltInRegistries.MENU, Identifier.fromNamespaceAndPath(ID, "table"),
+        new MenuType<>(FletchingMenu::new, FeatureFlags.VANILLA_SET));
+
+    private static Item.Properties properties(String name) {
+        return new Item.Properties().setId(ResourceKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(ID, name)));
+    }
 
     private static ArrowItem arrow(String name) {
-        return Registry.register(Registries.ITEM, Identifier.of(ID, name), new ArrowItem(new Item.Settings()));
+        return Registry.register(BuiltInRegistries.ITEM, Identifier.fromNamespaceAndPath(ID, name), new ArrowItem(properties(name)));
     }
 
     private static Item part(String name) {
-        return Registry.register(Registries.ITEM, Identifier.of(ID, name), new Item(new Item.Settings()));
+        return Registry.register(BuiltInRegistries.ITEM, Identifier.fromNamespaceAndPath(ID, name), new Item(properties(name)));
     }
 
     @Override
@@ -37,9 +43,9 @@ public final class MeowFletching implements ModInitializer {
         for (ArrowItem arrow : new ArrowItem[]{WOODEN, FEATHERED, FLINT}) {
             DispenserBlock.registerProjectileBehavior(arrow);
         }
-        ItemGroupEvents.modifyEntriesEvent(ItemGroups.COMBAT).register(entries ->
-            entries.addAfter(Items.ARROW, WOODEN, FEATHERED, FLINT));
-        ItemGroupEvents.modifyEntriesEvent(ItemGroups.INGREDIENTS).register(entries ->
-            entries.addAfter(Items.FLINT, FLINT_POINT, FLETCHING));
+        CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.COMBAT).register(entries ->
+            entries.insertAfter(Items.ARROW, WOODEN, FEATHERED, FLINT));
+        CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.INGREDIENTS).register(entries ->
+            entries.insertAfter(Items.FLINT, FLINT_POINT, FLETCHING));
     }
 }
