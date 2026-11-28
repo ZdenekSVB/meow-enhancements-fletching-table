@@ -1,0 +1,19 @@
+{
+  "type": "meow_fletching:upgrade_quiver",
+  "category": "equipment",
+  "pattern": [
+    "MMM",
+    "TQT",
+    "LCL"
+  ],
+  "key": {
+    "M": "minecraft:echo_shard",
+    "T": "minecraft:ender_eye",
+    "C": "meow_fletching:ancient_quiver_clasp",
+    "L": "minecraft:phantom_membrane",
+    "Q": "meow_fletching:emerald_quiver"
+  },
+  "result": {
+    "id": "meow_fletching:echo_quiver"
+  }
+}

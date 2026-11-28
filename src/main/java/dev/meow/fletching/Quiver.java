@@ -16,7 +16,7 @@ public final class Quiver {
     public static final List<Integer> LAYOUTS = List.of(1, 2, 4);
     private Quiver() {}
 
-    public static boolean isQuiver(ItemStack stack) { return stack.getItem() == MeowFletching.QUIVER; }
+    public static boolean isQuiver(ItemStack stack) { return stack.getItem() instanceof QuiverItem; }
     public static boolean isArrow(ItemStack stack) { return stack.is(ItemTags.ARROWS); }
     public static int slots(ItemStack stack) {
         // In 1.3 the selection doubled as the layout: -1 meant single, 0..2 meant divided.
@@ -53,8 +53,23 @@ public final class Quiver {
         return best;
     }
 
-    public static int capacity(int slots) { return 64 / slots; }
-    public static int capacity(ItemStack stack) { return capacity(slots(stack)); }
+    public static int totalCapacity(ItemStack stack) {
+        return stack.getItem() instanceof QuiverItem quiver ? quiver.totalCapacity() : 64;
+    }
+
+    public static int capacity(ItemStack stack) { return totalCapacity(stack) / slots(stack); }
+    static int cellsPerPocket(int capacity) { return (capacity + 63) / 64; }
+    static int cellLimit(int capacity, int offset) { return Math.min(64, capacity - 64 * offset); }
+
+    static NonNullList<ItemStack> cells(ItemStack stack) {
+        var cells = NonNullList.withSize(slots(stack) * cellsPerPocket(capacity(stack)), ItemStack.EMPTY);
+        stack.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).copyInto(cells);
+        return cells;
+    }
+
+    static void storeCells(ItemStack stack, List<ItemStack> cells) {
+        stack.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(cells));
+    }
 
     public record Preview(List<ItemStack> pockets, int selected) implements TooltipComponent {
         public static Preview of(ItemStack quiver) {
@@ -65,12 +80,33 @@ public final class Quiver {
 
     public static NonNullList<ItemStack> contents(ItemStack stack) {
         var items = NonNullList.withSize(POCKETS, ItemStack.EMPTY);
-        stack.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).copyInto(items);
+        var cells = cells(stack);
+        int stride = cellsPerPocket(capacity(stack));
+        for (int i = 0; i < cells.size(); i++) {
+            var cell = cells.get(i);
+            if (cell.isEmpty()) continue;
+            int pocket = i / stride;
+            if (items.get(pocket).isEmpty()) items.set(pocket, cell.copy());
+            else items.get(pocket).grow(cell.getCount());
+        }
         return items;
     }
 
     public static void store(ItemStack stack, List<ItemStack> items) {
-        stack.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(items));
+        int capacity = capacity(stack);
+        int stride = cellsPerPocket(capacity);
+        var cells = NonNullList.withSize(slots(stack) * stride, ItemStack.EMPTY);
+        for (int i = 0; i < items.size(); i++) {
+            var ammo = items.get(i);
+            int left = ammo.getCount();
+            for (int j = 0; left > 0 && j < stride && i < slots(stack); j++) {
+                int moved = Math.min(left, Math.min(ammo.getMaxStackSize(), cellLimit(capacity, j)));
+                cells.set(i * stride + j, ammo.copyWithCount(moved));
+                left -= moved;
+            }
+            if (left > 0) throw new IllegalArgumentException("Ammunition exceeds pocket capacity");
+        }
+        storeCells(stack, cells);
     }
 
     // A rejected layout never mutates the quiver or its ammunition.
@@ -78,18 +114,25 @@ public final class Quiver {
         if (!LAYOUTS.contains(size)) return null;
         var packed = NonNullList.withSize(POCKETS, ItemStack.EMPTY);
         for (ItemStack stack : contents(quiver)) {
-            int left = stack.getCount();
-            int limit = Math.min(stack.getMaxStackSize(), capacity(size));
-            for (int i = 0; left > 0 && i < size; i++) {
-                ItemStack existing = packed.get(i);
-                if (!existing.isEmpty() && !ItemStack.isSameItemSameComponents(existing, stack)) continue;
-                int moved = Math.min(left, limit - existing.getCount());
-                if (moved > 0) packed.set(i, stack.copyWithCount(existing.getCount() + moved));
-                left -= moved;
-            }
-            if (left > 0) return null;
+            if (!insertInto(packed, size, totalCapacity(quiver) / size, stack)) return null;
         }
         return packed;
+    }
+
+    static boolean insertInto(List<ItemStack> pockets, int size, int capacity, ItemStack stack) {
+        int left = stack.getCount();
+        int stride = cellsPerPocket(capacity);
+        int maxStack = stack.getMaxStackSize();
+        int limit = (stride - 1) * Math.min(64, maxStack) + Math.min(maxStack, cellLimit(capacity, stride - 1));
+        for (int i = 0; left > 0 && i < size; i++) {
+            ItemStack existing = pockets.get(i);
+            if (!existing.isEmpty() && !ItemStack.isSameItemSameComponents(existing, stack)) continue;
+            int moved = Math.min(left, limit - existing.getCount());
+            if (moved <= 0) continue;
+            pockets.set(i, stack.copyWithCount(existing.getCount() + moved));
+            left -= moved;
+        }
+        return left == 0;
     }
 
     public static boolean changeLayout(ItemStack quiver, int size) {
@@ -104,8 +147,8 @@ public final class Quiver {
                 break;
             }
         }
-        store(quiver, packed);
         quiver.set(MeowFletching.COMPARTMENTS, size);
+        store(quiver, packed);
         quiver.set(MeowFletching.POCKET, next);
         return true;
     }
@@ -158,7 +201,8 @@ public final class Quiver {
         if (quiver.isEmpty()) return ItemStack.EMPTY;
         var items = contents(quiver);
         int index = selection(quiver, items);
-        ItemStack ammo = items.get(index);
+        ItemStack pocket = items.get(index);
+        ItemStack ammo = pocket.copyWithCount(Math.min(pocket.getCount(), pocket.getMaxStackSize()));
         ((QuiverAmmo) (Object) ammo).meow$setSupply(new Supply(quiver, index));
         return ammo;
     }

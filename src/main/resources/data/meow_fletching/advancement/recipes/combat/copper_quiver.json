@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_previous_quiver": {
+      "conditions": {
+        "items": [
+          {
+            "items": "meow_fletching:quiver"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "meow_fletching:copper_quiver"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_previous_quiver"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "meow_fletching:copper_quiver"
+    ]
+  }
+}

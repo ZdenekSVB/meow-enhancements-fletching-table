@@ -14,19 +14,23 @@ Wood, bone and bamboo fly alike and each has its own look. Four other materials 
 | --- | --- | --- |
 | Blaze | Sets targets alight on impact | **Ember Trail** can drop burning embers along the flight path. |
 | End | Flies without gravity and can hit Endermen | **Rift Strike** can hit a target in your sights instantly. |
-| Breeze | Creates a burst of wind on impact | **Crosswind** pushes nearby mobs aside during flight and halves the arrow’s gravity. |
+| Breeze | Creates a burst of wind on impact | **Crosswind** pushes nearby mobs aside during flight and halves the arrowâ€™s gravity. |
 | Copper | A hit on an entity under open sky can call lightning. Storms give the best odds. | **Redstone Pulse** powers the block you hit for one second. |
 
 With the matching blueprint stored, spend **two XP levels and three lapis** to upgrade up to four shafts or arrows. Copper uses three redstone dust. A recovered arrow keeps its upgrade.
 
 ## Pack your quiver
 
-Craft a quiver from **four leather and one string** at a crafting table. Open it in your hand to load arrows. At the fletching table, divide its 64-arrow capacity into **1 × 64, 2 × 32 or 4 × 16**. Choose a pocket manually with **Alt + scroll**, draw from the first occupied pocket, or let the fullest pocket feed the next shot.
+Craft a quiver from **four leather, two string and an empty bundle** at a crafting table. Put the bundle in the center with string on either side. Place one leather above it and fill the bottom row with leather. Open the quiver in your hand to load arrows. Use the fletching table to divide any quiver into **one, two or four equal pockets**. Leather holds 64 arrows, copper 128, gold 192, emerald 256 and echo 512. Choose a pocket manually with **Alt + scroll**, draw from the first occupied pocket, or let the fullest pocket feed the next shot.
+
+Upgrade quivers at a crafting table. Copper combines two leather quivers, and each later tier uses the previous one. Your arrows and draw setting carry over. For the echo tier, trade with a **master fletcher** for an **Ancient Quiver Clasp**. Every master fletcher stocks the clasp alongside their usual trades, with a base price of 24 emeralds.
 
 ## Load a crossbow with a tool
 
 Hold a supported item in the hand opposite your crossbow while loading. Fire a pickaxe to mine a suitable block, dye to recolor wool, or a torch to light a landing spot.
 
-**Minecraft Java 26.3 · Fabric · Requires Fabric API on client and server.** English and Czech included.
+To unlock **tools**, kill two phantoms with a single crossbow arrow and earn **Two Birds, One Arrow**. To unlock **dyes**, kill a pillager with a crossbow and earn **Who's the Pillager Now?**. A private notification shows what you unlocked. A crossbow passed to another player uses that player's unlocks.
+
+**Minecraft Java 26.3 Â· Fabric Â· Requires Fabric API on client and server.** English and Czech included.
 
 The creator designed the mechanics, selected the visual variants and playtested the mod. Generative AI produced most of the code, pixel assets and text, including this page.

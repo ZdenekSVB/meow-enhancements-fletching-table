@@ -4,6 +4,7 @@ import dev.meow.fletching.ArrowAppearance;
 import dev.meow.fletching.ArrowParts;
 import dev.meow.fletching.Quiver;
 import dev.meow.fletching.CrossbowPayload;
+import dev.meow.fletching.CrossbowUnlock;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -37,7 +38,7 @@ abstract class PlayerNockedArrowMixin implements ArrowAppearance {
         var main = player.getMainHandItem();
         var off = player.getOffhandItem();
         var other = weapon == main ? off : weapon == off ? main : ItemStack.EMPTY;
-        if (CrossbowPayload.supports(other)) result.setReturnValue(other);
+        if (CrossbowPayload.supports(other) && CrossbowUnlock.missing(player, other) == null) result.setReturnValue(other);
     }
 
     @Inject(method = "defineSynchedData", at = @At("TAIL"))

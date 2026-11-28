@@ -72,19 +72,35 @@ def shaftArt = tasks.register('generateShaftArt') {
         def flint = ['0E0E0E','222020','2E2D2D','3D3C3C','565656','7F7F7F','A8A8A8']
         def metals = [iron: ['454545','646161','787576','928E8E','B6B4B4','DAD8D8','FFFFFF'],
                       diamond: ['103D42','11575B','14747A','219799','38BFBE','71E2D8','C4FFF2'],
-                      netherite: ['1B1015','2C1B22','3E252C','513039','683D46','87565D','A67577']]
-        def recolorHead = { File source, File dest, colors ->
+                      netherite: ['171416','302729','443A3D','554E51','656065','817A7E','A1979B']]
+        // Two shades of gold follow the plate seam inside each compact arrowhead.
+        def netheriteVeins = [item: [12, 3], 'entity/projectiles': [13, 2]]
+        int gold = rgba('D6B36E'), shadedGold = rgba('A57E49'), litRim = rgba('473E43'), shadowRim = rgba('241D21')
+        def transparentAt = { BufferedImage image, int x, int y ->
+            x < 0 || y < 0 || x >= image.width || y >= image.height || (image.getRGB(x, y) >>> 24) == 0
+        }
+        def recolorHead = { File source, File dest, colors, vein ->
             def image = ImageIO.read(source)
+            int veinEndX = 13, veinEndY = 2
+            if (vein != null && vein[1] == 2) veinEndX = colors.containsKey(image.getRGB(12, 2)) ? 12 : 14
             for (int y = 0; y < image.height; y++)
                 for (int x = 0; x < image.width; x++) {
-                    int pixel = image.getRGB(x, y)
-                    if (colors.containsKey(pixel)) image.setRGB(x, y, colors[pixel])
+                    def color = colors[image.getRGB(x, y)]
+                    if (color == null) continue
+                    if (vein != null) {
+                        if (x == vein[0] && y == vein[1]) color = gold
+                        else if (x == veinEndX && y == veinEndY) color = shadedGold
+                        else if (transparentAt(image, x + 1, y) || transparentAt(image, x, y + 1)) color = shadowRim
+                        else if (transparentAt(image, x - 1, y) || transparentAt(image, x, y - 1)) color = litRim
+                    }
+                    image.setRGB(x, y, color)
                 }
             dest.parentFile.mkdirs()
             ImageIO.write(image, 'png', dest)
         }
         metals.each { metal, palette ->
             def colors = [:]
+            def veins = metal == 'netherite' ? netheriteVeins : [:]
             flint.eachWithIndex { color, i -> colors[rgba(color)] = rgba(palette[i]) }
             ['point', 'piercing_point', 'barbed_point'].each { part ->
                 def name = metal + '_' + part
@@ -101,7 +117,7 @@ def shaftArt = tasks.register('generateShaftArt') {
                         else if (original == 'arrow') base = new File(assembled.get().asFile,
                             "assets/${kind == 'item' ? 'minecraft' : 'meow_fletching'}/textures/${kind}/arrow.png")
                         else base = file("src/${kind == 'item' ? 'main' : 'client'}/resources/assets/meow_fletching/textures/${kind}/${original}.png")
-                        recolorHead(base, new File(assets, "textures/${kind}/${name}.png"), colors)
+                        recolorHead(base, new File(assets, "textures/${kind}/${name}.png"), colors, veins[kind])
                     }
                     writeModel(name, name, 'generated')
                     ['bow_0','bow_1','bow_2','crossbow'].each { pose ->

@@ -5,6 +5,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import dev.meow.fletching.QuiverAmmo;
 import dev.meow.fletching.CrossbowPayload;
+import dev.meow.fletching.CrossbowUnlock;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -23,6 +24,10 @@ abstract class QuiverDrawMixin {
     private static void meow$loadPayload(ItemStack weapon, ItemStack ammo, LivingEntity shooter,
                                          CallbackInfoReturnable<List<ItemStack>> result) {
         if (!weapon.is(Items.CROSSBOW) || !CrossbowPayload.supports(ammo)) return;
+        if (shooter instanceof Player player && CrossbowUnlock.missing(player, ammo) != null) {
+            result.setReturnValue(List.of());
+            return;
+        }
         boolean creativeCopy = shooter.hasInfiniteMaterials() && !CrossbowPayload.isTool(ammo);
         var loaded = creativeCopy ? ammo.copyWithCount(1) : ammo.split(1);
         if (creativeCopy)

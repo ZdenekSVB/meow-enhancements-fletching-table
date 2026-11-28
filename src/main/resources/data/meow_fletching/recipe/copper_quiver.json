@@ -1,0 +1,18 @@
+{
+  "type": "meow_fletching:upgrade_quiver",
+  "category": "equipment",
+  "pattern": [
+    "MMM",
+    "QTQ",
+    "LLL"
+  ],
+  "key": {
+    "M": "minecraft:copper_ingot",
+    "T": "minecraft:copper_chain",
+    "L": "minecraft:leather",
+    "Q": "meow_fletching:quiver"
+  },
+  "result": {
+    "id": "meow_fletching:copper_quiver"
+  }
+}

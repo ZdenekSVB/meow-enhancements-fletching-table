@@ -28,6 +28,7 @@ public final class FletchingScreen extends AbstractContainerScreen<FletchingMenu
     private final Button[] heads = new Button[HeadShape.values().length];
     private ItemContainerContents shownContents;
     private int shownSlots;
+    private int shownCapacity;
     private final Tooltip unloadTip = Tooltip.create(label("quiver.unload"));
 
     public FletchingScreen(FletchingMenu handler, Inventory inventory, Component title) {
@@ -50,7 +51,7 @@ public final class FletchingScreen extends AbstractContainerScreen<FletchingMenu
         for (int i = 0; i < layouts.length; i++) {
             int count = Quiver.LAYOUTS.get(i);
             int id = FletchingMenu.FIRST_LAYOUT + count - 1;
-            var text = Component.literal(count + " × " + Quiver.capacity(count));
+            var text = Component.literal(count + " × " + (Quiver.totalCapacity(menu.quiver()) / count));
             layouts[i] = addTableButton(8 + 54 * i, 48, 52, text, button -> select(id),
                 () -> Quiver.slots(menu.quiver()) == count);
         }
@@ -72,7 +73,7 @@ public final class FletchingScreen extends AbstractContainerScreen<FletchingMenu
                 int fill = selected ? 0xFFF2D7A1 : active && isHoveredOrFocused() ? 0xFFE2D7BF : 0xFFCDC3AD;
                 g.fill(x, y, x + width, y + height, edge);
                 g.fill(x + 1, y + 1, x + width - 1, y + height - (selected ? 2 : 1), fill);
-                g.text(font, label, x + (width - font.width(label)) / 2, y + 4,
+                g.text(font, getMessage(), x + (width - font.width(getMessage())) / 2, y + 4,
                     active || selected ? 0xFF382D20 : 0xFF776F61, false);
                 if (isFocused()) g.outline(x + 1, y + 1, width - 2, height - 2, 0xFF705632);
             }
@@ -196,11 +197,14 @@ public final class FletchingScreen extends AbstractContainerScreen<FletchingMenu
         if (!visible) return;
         int count = Quiver.slots(menu.quiver());
         var contents = menu.quiver().get(DataComponents.CONTAINER);
-        if (shownSlots == count && shownContents == contents) return;
+        int capacity = Quiver.totalCapacity(menu.quiver());
+        if (shownSlots == count && shownContents == contents && shownCapacity == capacity) return;
+        shownCapacity = capacity;
         shownSlots = count;
         shownContents = contents;
         for (int i = 0; i < layouts.length; i++) {
             int target = Quiver.LAYOUTS.get(i);
+            layouts[i].setMessage(Component.literal(target + " × " + (capacity / target)));
             boolean current = count == target;
             boolean fits = current || Quiver.repack(menu.quiver(), target) != null;
             layouts[i].active = !current && fits;

@@ -2,6 +2,7 @@ package dev.meow.fletching;
 
 import dev.meow.fletching.client.ArrowVisuals;
 import dev.meow.fletching.client.CrossbowPayloadRenderer;
+import dev.meow.fletching.client.CrossbowUnlockToast;
 import dev.meow.fletching.client.FletchingScreen;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.creativetab.v1.FabricCreativeModeInventoryScreen;
@@ -43,6 +44,28 @@ public final class FletchingClientTest implements FabricClientGameTest {
         choosePriority(context, "Main inventory first");
         try (var world = context.worldBuilder().create()) {
             context.waitFor(client -> client.player != null && client.level != null);
+            var testDye = new ItemStack(Items.DYE.red());
+            var testTool = new ItemStack(Items.IRON_PICKAXE);
+            context.runOnClient(client -> {
+                if (CrossbowUnlock.missing(client.player, testDye) != CrossbowUnlock.DYES
+                    || CrossbowUnlock.missing(client.player, testTool) != CrossbowUnlock.TOOLS)
+                    throw new AssertionError("New players start with both payloads locked");
+            });
+            world.getServer().runOnServer(server ->
+                PayloadTest.setProgress(server.getPlayerList().getPlayers().getFirst(), "whos_the_pillager_now", true));
+            context.waitFor(client -> CrossbowUnlock.missing(client.player, testDye) == null
+                && CrossbowUnlock.missing(client.player, testTool) == CrossbowUnlock.TOOLS
+                && client.gui.toastManager().getToast(CrossbowUnlockToast.class, CrossbowUnlock.DYES) != null);
+            world.getServer().runOnServer(server -> {
+                var player = server.getPlayerList().getPlayers().getFirst();
+                PayloadTest.setProgress(player, "whos_the_pillager_now", false);
+                PayloadTest.setProgress(player, "two_birds_one_arrow", true);
+            });
+            context.waitFor(client -> CrossbowUnlock.missing(client.player, testDye) == CrossbowUnlock.DYES
+                && CrossbowUnlock.missing(client.player, testTool) == null
+                && client.gui.toastManager().getToast(CrossbowUnlockToast.class, CrossbowUnlock.TOOLS) != null);
+            context.waitTicks(18);
+            context.takeScreenshot("crossbow-unlocks");
             world.getServer().waitFor(server -> server.getPlayerList().getPlayers().getFirst()
                 .getAttached(QuiverPriority.PREFERENCE) == QuiverPriority.BACKPACK);
             choosePriority(context, "Hotbar first");
@@ -171,6 +194,20 @@ public final class FletchingClientTest implements FabricClientGameTest {
                 menu.broadcastChanges();
             });
             context.waitFor(client -> Quiver.isQuiver(((FletchingMenu) client.player.containerMenu).quiver()));
+            world.getServer().runOnServer(server -> {
+                var menu = server.getPlayerList().getPlayers().getFirst().containerMenu;
+                menu.getSlot(FletchingMenu.HOLDER).set(new ItemStack(MeowFletching.ECHO_QUIVER));
+                menu.broadcastChanges();
+            });
+            context.waitFor(client -> client.gui.screen().children().stream()
+                .anyMatch(w -> w instanceof net.minecraft.client.gui.components.Button b && b.visible && b.getMessage().getString().equals("1 × 512")));
+            context.clickScreenButton("4 × 128");
+            world.getServer().waitFor(server -> Quiver.slots(((FletchingMenu) server.getPlayerList().getPlayers().getFirst().containerMenu).quiver()) == 4);
+            world.getServer().runOnServer(server -> {
+                var menu = server.getPlayerList().getPlayers().getFirst().containerMenu;
+                menu.getSlot(FletchingMenu.HOLDER).set(new ItemStack(MeowFletching.QUIVER));
+                menu.broadcastChanges();
+            });
             context.waitFor(client -> client.gui.screen().children().stream()
                 .anyMatch(w -> w instanceof net.minecraft.client.gui.components.Button b
                     && b.visible && b.active && b.getMessage().getString().equals("4 × 16")));
@@ -496,6 +533,17 @@ public final class FletchingClientTest implements FabricClientGameTest {
     }
 
     private static void checkQuiverSprites(Minecraft client) {
+        for (var tier : java.util.List.of(MeowFletching.COPPER_QUIVER, MeowFletching.GOLD_QUIVER, MeowFletching.EMERALD_QUIVER, MeowFletching.ECHO_QUIVER)) {
+            var quiver = new ItemStack(tier);
+            int capacity = Quiver.totalCapacity(quiver);
+            var id = BuiltInRegistries.ITEM.getKey(tier);
+            int[] fills = {0, 1, capacity / 3, capacity / 3 + 1, 2 * capacity / 3, 2 * capacity / 3 + 1, capacity};
+            String[] suffixes = {"", "_one", "_one", "_two", "_two", "_three", "_three"};
+            for (int i = 0; i < fills.length; i++) {
+                Quiver.store(quiver, fills[i] == 0 ? java.util.List.of() : java.util.List.of(new ItemStack(Items.ARROW, fills[i])));
+                checkRenderedSprite(client, quiver, Identifier.fromNamespaceAndPath(MeowFletching.ID, "item/" + id.getPath() + suffixes[i]));
+            }
+        }
         for (int slots : Quiver.LAYOUTS) {
             var quiver = new ItemStack(MeowFletching.QUIVER);
             Quiver.changeLayout(quiver, slots);
@@ -503,7 +551,7 @@ public final class FletchingClientTest implements FabricClientGameTest {
                 var pockets = Quiver.contents(quiver);
                 int remaining = total;
                 for (int i = slots - 1; i >= 0; i--) {
-                    int count = Math.min(remaining, Quiver.capacity(slots));
+                    int count = Math.min(remaining, Quiver.capacity(quiver));
                     pockets.set(i, count == 0 ? ItemStack.EMPTY : new ItemStack(i % 2 == 0 ? Items.ARROW : Items.SPECTRAL_ARROW, count));
                     remaining -= count;
                 }

@@ -6,6 +6,23 @@ Nové číslo verze dostává větší herní změna nebo ucelená sada funkcí.
 
 - Samostatné šipky do kuše. Vrátíme se k nim, až budou mít vlastní herní využití. Luk i kuše zatím sdílejí šípy.
 - Odlišná životnost dřevěných, kostěných a bambusových dříků.
+- Další možnosti pro vesnického šípaře nad rámec prastaré spony.
+
+## 1.7.0 · Vylepšování toulců a prastará spona
+
+- Kožený toulec pojme 64 šípů, měděný 128, zlatý 192, smaragdový 256 a toulec ozvěn 512. Ve střeleckém stole lze u každého zvolit jednu, dvě nebo čtyři stejně velké přihrádky. Větší přihrádky používají víc inventářových slotů pro stejný druh šípu.
+- Čtyři nové recepty v pracovním stole přenesou šípy, jméno a způsob výběru munice. Měděný toulec spojí dva kožené a podle potřeby přeskupí přihrádky. Pokud se střelivo nevejde, recept se nenabídne.
+- Měděný stupeň vyžaduje tři měděné ingoty, měděný řetěz, dva kožené toulce a tři kůže. Zlatý stupeň přidá k měděnému toulci čtyři zlaté ingoty, dvě endové perly a dvě kůže.
+- Na smaragdový stupeň je potřeba zlatý toulec, tři smaragdy, dvě endové perly, dvě fantomové membrány a jedno Enderovo oko. Do toulce ozvěn patří smaragdový toulec, tři střepy ozvěny, dvě Enderovy oči, dvě fantomové membrány a prastará spona toulce.
+- Každý mistr šípař získá ke svým běžným obchodům jednu nabídku prastaré spony. Základní cena je 24 smaragdů. Obchod získají i existující mistři při načtení vesničana.
+- Barva přezky označuje materiál toulce. Vyobrazení šípů na ikoně odpovídá zaplnění příslušného tieru.
+- Střelbu nástroji z kuše hráči odemkne pokrok **Two Birds, One Arrow** a střelbu barvivy pokrok **Who's the Pillager Now?**. U předem nabité kuše rozhoduje pokrok střelce.
+- Pokus o použití zamčeného předmětu zobrazí střelci krátkou nápovědu nad hotbarem. Při získání pokroku uvidí jen daný hráč kartičku s ikonou odemčené munice.
+- Kožený toulec se vyrábí na pracovním stole ze čtyř kůží, dvou vláken a jednoho prázdného vaku. Vak patří doprostřed, vlákna po jeho stranách a kůže nad něj a do celé spodní řady.
+- Železné hroty mají vybraný vzhled B se svinutou tulejkou ve všech třech tvarech.
+- Samostatný diamantový ozubený hrot používá vybranou ikonu D1 s širokými rameny a kresbou dvojkrystalu.
+- Diamantový průrazný hrot má vybranou ikonu P1 s dlouhou fazetou.
+- Všechny tři netheritové hroty mají tvar N14, příčné pláty z N10 a krátkou zlatou žilku ve spáře mezi pláty. Tmavý okraj zvýrazňuje špičku i zářezy mezi háky. Stejný kontrast a dvoupixelovou žilku mají i malé hroty na šípu, v luku a kuši i za letu.
 
 ## 1.6.1 · Nástroje z kuše, hroty a kreativní inventář
 

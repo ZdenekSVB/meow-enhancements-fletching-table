@@ -65,8 +65,12 @@ public final class MeowFletching implements ModInitializer {
     public static final DataComponentType<PocketOrder> POCKET_ORDER = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE,
         Identifier.fromNamespaceAndPath(ID, "pocket_order"), DataComponentType.<PocketOrder>builder()
             .persistent(PocketOrder.CODEC).networkSynchronized(ByteBufCodecs.fromCodec(PocketOrder.CODEC)).build());
-    public static final Item QUIVER = Registry.register(BuiltInRegistries.ITEM, Identifier.fromNamespaceAndPath(ID, "quiver"),
-        new QuiverItem(properties("quiver").stacksTo(1).component(POCKET, Quiver.SINGLE).component(DataComponents.CONTAINER, ItemContainerContents.EMPTY)));
+    public static final Item ANCIENT_QUIVER_CLASP = part("ancient_quiver_clasp");
+    public static final QuiverItem QUIVER = quiver("quiver", 64);
+    public static final QuiverItem COPPER_QUIVER = quiver("copper_quiver", 128);
+    public static final QuiverItem GOLD_QUIVER = quiver("gold_quiver", 192);
+    public static final QuiverItem EMERALD_QUIVER = quiver("emerald_quiver", 256);
+    public static final QuiverItem ECHO_QUIVER = quiver("echo_quiver", 512);
     public static final ResourceKey<CreativeModeTab> CREATIVE_TAB = ResourceKey.create(Registries.CREATIVE_MODE_TAB,
         Identifier.fromNamespaceAndPath(ID, "fletching"));
     public static final ResourceKey<CreativeModeTab> ARROWS_TAB = ResourceKey.create(Registries.CREATIVE_MODE_TAB,
@@ -82,6 +86,12 @@ public final class MeowFletching implements ModInitializer {
         return new Item.Properties().setId(ResourceKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(ID, name)));
     }
 
+    private static QuiverItem quiver(String name, int capacity) {
+        return Registry.register(BuiltInRegistries.ITEM, Identifier.fromNamespaceAndPath(ID, name),
+            new QuiverItem(properties(name).stacksTo(1).component(POCKET, Quiver.SINGLE)
+                .component(DataComponents.CONTAINER, ItemContainerContents.EMPTY), capacity));
+    }
+
     static ArrowItem arrow(String name) {
         return Registry.register(BuiltInRegistries.ITEM, Identifier.fromNamespaceAndPath(ID, name), new ArrowItem(properties(name)));
     }
@@ -92,6 +102,11 @@ public final class MeowFletching implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, Identifier.fromNamespaceAndPath(ID, "upgrade_quiver"),
+            QuiverUpgradeRecipe.SERIALIZER);
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {
+            if (entity instanceof net.minecraft.world.entity.npc.villager.Villager villager) MasterFletcherTrade.ensureOffer(villager);
+        });
         CrossbowPayload.register();
         BlueprintShelf.initialize();
         BlazeEmbers.initialize();
@@ -103,6 +118,11 @@ public final class MeowFletching implements ModInitializer {
             .displayItems((parameters, entries) -> {
                 entries.accept(Items.FLETCHING_TABLE);
                 entries.accept(QUIVER);
+                entries.accept(COPPER_QUIVER);
+                entries.accept(GOLD_QUIVER);
+                entries.accept(EMERALD_QUIVER);
+                entries.accept(ECHO_QUIVER);
+                entries.accept(ANCIENT_QUIVER_CLASP);
                 entries.accept(FLETCHING);
                 for (var material : HeadMaterial.values())
                     for (var shape : HeadShape.values()) entries.accept(material.point(shape));

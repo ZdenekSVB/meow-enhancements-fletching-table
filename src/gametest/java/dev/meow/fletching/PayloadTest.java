@@ -7,6 +7,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -76,6 +77,56 @@ public final class PayloadTest {
     }
 
     @GameTest
+    public void crossbowAdvancementUnlocks(GameTestHelper test) {
+        var level = test.getLevel();
+        var player = test.makeMockServerPlayerInLevel();
+        player.setGameMode(GameType.SURVIVAL);
+        var bow = new ItemStack(Items.CROSSBOW);
+        var weapon = (CrossbowItem) bow.getItem();
+        var hand = InteractionHand.MAIN_HAND;
+        var pick = new ItemStack(BuiltInRegistries.ITEM.getValue(PayloadFixtures.PICK));
+        var dye = new ItemStack(Items.DYE.blue(), 2);
+        player.setItemInHand(hand, bow);
+        player.setItemInHand(InteractionHand.OFF_HAND, pick);
+        test.assertTrue(player.getProjectile(bow).isEmpty(), "A new player cannot load tools");
+        player.setItemInHand(InteractionHand.OFF_HAND, dye);
+        test.assertTrue(player.getProjectile(bow).isEmpty(), "A new player cannot load dyes");
+        weapon.use(level, player, hand);
+        test.assertTrue(!player.isUsingItem() && dye.getCount() == 2, "Locked ammunition stays in hand");
+        player.getInventory().setItem(5, new ItemStack(Items.ARROW, 8));
+        test.assertTrue(player.getProjectile(bow).is(Items.ARROW), "Ordinary arrows remain available");
+
+        setProgress(player, "whos_the_pillager_now", true);
+        player.setItemInHand(InteractionHand.OFF_HAND, pick);
+        test.assertTrue(player.getProjectile(bow).is(Items.ARROW), "The pillager unlock does not grant tools");
+        player.setItemInHand(InteractionHand.OFF_HAND, dye);
+        weapon.use(level, player, hand);
+        weapon.onUseTick(level, player, bow, bow.getUseDuration(player) - CrossbowItem.getChargeDuration(bow, player) - 1);
+        var charge = bow.get(DataComponents.CHARGED_PROJECTILES);
+        test.assertTrue(charge.contains(Items.DYE.blue()) && dye.getCount() == 1, "Unlocked dye is paid at load");
+        setProgress(player, "whos_the_pillager_now", false);
+        setProgress(player, "two_birds_one_arrow", true);
+        test.assertTrue(player.getProjectile(bow).is(Items.ARROW), "The tool unlock does not grant dyes");
+        player.setItemInHand(InteractionHand.OFF_HAND, pick);
+        test.assertTrue(player.getProjectile(bow) == pick, "The tool unlock covers modded tools");
+        weapon.use(level, player, hand);
+        test.assertTrue(charge.equals(bow.get(DataComponents.CHARGED_PROJECTILES)) && bow.getDamageValue() == 0,
+            "A player without the dye unlock cannot fire or lose a preloaded dye");
+        setProgress(player, "whos_the_pillager_now", true);
+        weapon.use(level, player, hand);
+        test.assertFalse(CrossbowItem.isCharged(bow), "The same charge fires once the shooter qualifies");
+        test.succeed();
+    }
+
+    static void setProgress(ServerPlayer player, String name, boolean completed) {
+        var advancement = player.level().getServer().getAdvancements().get(Identifier.withDefaultNamespace("adventure/" + name));
+        for (var criterion : advancement.value().criteria().keySet()) {
+            if (completed) player.getAdvancements().award(advancement, criterion);
+            else player.getAdvancements().revoke(advancement, criterion);
+        }
+    }
+
+    @GameTest
     public void physicalAxeSurvival(GameTestHelper test) {
         physicalAxe(test, GameType.SURVIVAL, InteractionHand.OFF_HAND);
     }
@@ -88,6 +139,7 @@ public final class PayloadTest {
     private static void physicalAxe(GameTestHelper test, GameType mode, InteractionHand bowHand) {
         var level = test.getLevel();
         var player = (ServerPlayer) test.makeMockServerPlayer(mode);
+        setProgress(player, "two_birds_one_arrow", true);
         var origin = test.absolutePos(new BlockPos(1, 4, 1));
         var target = origin.south(4);
         player.setPos(origin.getX() + .5, origin.getY() - 1.1, origin.getZ() + .5);

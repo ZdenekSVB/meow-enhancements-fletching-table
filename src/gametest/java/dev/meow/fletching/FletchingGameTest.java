@@ -2,7 +2,10 @@ package dev.meow.fletching;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.npc.villager.VillagerProfession;
+import net.minecraft.world.item.trading.MerchantOffers;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.cow.Cow;
@@ -17,6 +20,9 @@ import java.util.List;
 import static dev.meow.fletching.FletchingMenu.*;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.BundleContents;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
@@ -29,6 +35,32 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 
 public final class FletchingGameTest {
+    @GameTest
+    public void leatherQuiverRecipe(GameTestHelper context) {
+        var level = context.getLevel();
+        var recipes = level.getServer().getRecipeManager();
+        var leather = new ItemStack(Items.LEATHER);
+        var string = new ItemStack(Items.STRING);
+        var bundle = new ItemStack(Items.BUNDLE);
+        var empty = ItemStack.EMPTY;
+        var grid = CraftingInput.of(3, 3, List.of(
+            empty, leather, empty, string, bundle, string, leather, leather, leather));
+        var recipe = recipes.getRecipeFor(RecipeType.CRAFTING, grid, level).orElseThrow().value();
+        var result = recipe.assemble(grid);
+        context.assertTrue(result.is(MeowFletching.QUIVER) && result.getCount() == 1, "The shaped recipe yields one quiver");
+
+        var filled = bundle.copy();
+        filled.set(DataComponents.BUNDLE_CONTENTS, BundleContents.EMPTY.copyWithContents(List.of(leather).stream()));
+        var filledGrid = CraftingInput.of(3, 3, List.of(
+            empty, leather, empty, string, filled, string, leather, leather, leather));
+        context.assertFalse(recipe.matches(filledGrid, level), "Crafting cannot consume a player's stored items");
+
+        var oldGrid = CraftingInput.of(3, 3, List.of(
+            empty, leather, string, leather, empty, leather, empty, leather, empty));
+        context.assertFalse(recipes.getRecipeFor(RecipeType.CRAFTING, oldGrid, level).isPresent(), "The old quiver recipe is retired");
+        context.succeed();
+    }
+
     @GameTest
     public void materialEconomy(GameTestHelper context) {
         var player = context.makeMockPlayer(GameType.SURVIVAL);
@@ -341,7 +373,7 @@ public final class FletchingGameTest {
             Quiver.changeLayout(quiver, count);
             int slot = count == 2 ? net.minecraft.world.entity.player.Inventory.SLOT_OFFHAND : inventory.getSelectedSlot();
             inventory.setItem(slot, quiver);
-            var menu = new QuiverMenu(1, inventory, new QuiverMenu.OpeningData(slot, count));
+            var menu = new QuiverMenu(1, inventory, new QuiverMenu.OpeningData(slot, count, 64));
             context.assertValueEqual(menu.slots.size(), count + 36, "Only configured pockets are exposed");
             menu.setCarried(new ItemStack(Items.STICK));
             menu.clicked(0, 0, ContainerInput.PICKUP, player);
@@ -359,7 +391,7 @@ public final class FletchingGameTest {
             menu.clicked(count - 1, 1, ContainerInput.PICKUP, player);
             context.assertValueEqual(menu.getCarried().getCount(), limit / 2, "Right-click withdraws half");
             menu.setCarried(ItemStack.EMPTY);
-            var reopened = new QuiverMenu(2, inventory, new QuiverMenu.OpeningData(slot, count));
+            var reopened = new QuiverMenu(2, inventory, new QuiverMenu.OpeningData(slot, count, 64));
             context.assertValueEqual(reopened.getSlot(count - 1).getItem().getCount(), limit / 2, "Edits survive reopening");
             reopened.clicked(count - 1, 0, ContainerInput.QUICK_MOVE, player);
             context.assertTrue(Quiver.contents(quiver).get(count - 1).isEmpty(), "Shift-click withdraws ammunition");
@@ -369,6 +401,166 @@ public final class FletchingGameTest {
             reopened.clicked(0, 0, ContainerInput.PICKUP, player);
             context.assertTrue(Quiver.contents(inventory.getItem(slot)).getFirst().isEmpty(), "A stale menu cannot modify another quiver");
         }
+        context.succeed();
+    }
+
+    @GameTest
+    public void masterFletcherAlwaysAddsOneClasp(GameTestHelper context) {
+        var level = context.getLevel();
+        for (int step = 1; step <= 5; step++) {
+            var fletcher = EntityTypes.VILLAGER.create(level, EntitySpawnReason.COMMAND);
+            fletcher.setVillagerData(fletcher.getVillagerData().withProfession(level.registryAccess(), VillagerProfession.FLETCHER).withLevel(step));
+            var offers = fletcher.getOffers();
+            long clasps = offers.stream().filter(o -> o.getResult().is(MeowFletching.ANCIENT_QUIVER_CLASP)).count();
+            context.assertTrue(clasps == (step == 5 ? 1 : 0), "Only a master fletcher sells the clasp");
+            if (step == 4) {
+                int previousCount = offers.size();
+                fletcher.setVillagerXp(net.minecraft.world.entity.npc.villager.VillagerData.getMaxXpPerLevel(4) - 1);
+                fletcher.notifyTrade(offers.getFirst());
+                context.assertValueEqual(fletcher.getVillagerData().level(), 5, "A real trade promotes the expert");
+                context.assertValueEqual(fletcher.getOffers().size(), previousCount + 3, "Promotion appends both master offers plus the clasp");
+                context.assertTrue(fletcher.getOffers().getLast().getResult().is(MeowFletching.ANCIENT_QUIVER_CLASP), "Promotion guarantees the clasp");
+            }
+            if (step == 5) {
+                context.assertValueEqual(offers.size(), 3, "Both vanilla master trades and one guaranteed extra");
+                var bonus = offers.getLast();
+                context.assertTrue(bonus.getResult().is(MeowFletching.ANCIENT_QUIVER_CLASP), "The clasp follows vanilla trades");
+                context.assertTrue(ItemStack.matches(bonus.getBaseCostA(), new ItemStack(Items.EMERALD, 24)), "Clasp base price");
+            }
+        }
+        var veteran = EntityTypes.VILLAGER.create(level, EntitySpawnReason.COMMAND);
+        veteran.setVillagerData(veteran.getVillagerData().withProfession(level.registryAccess(), VillagerProfession.FLETCHER).withLevel(5));
+        var previous = new MerchantOffers();
+        previous.add(new net.minecraft.world.item.trading.MerchantOffer(
+            new net.minecraft.world.item.trading.ItemCost(Items.EMERALD), new ItemStack(Items.BOW), 9, 10, 0.05F));
+        previous.getFirst().increaseUses();
+        veteran.setOffers(previous);
+        veteran.setPos(context.absoluteVec(Vec3.ZERO));
+        level.addFreshEntity(veteran);
+        var restored = veteran.getOffers();
+        context.assertValueEqual(restored.size(), 2, "Loading a pre-existing master preserves its old trade and adds one");
+        context.assertValueEqual(restored.getFirst().getUses(), 1, "Old stock stays spent");
+        restored.getLast().increaseUses();
+        MasterFletcherTrade.ensureOffer(veteran);
+        context.assertValueEqual(veteran.getOffers().size(), 2, "Repeated loading never duplicates the bonus");
+        context.assertValueEqual(veteran.getOffers().getLast().getUses(), 1, "Loading never restocks the clasp");
+        var farmer = EntityTypes.VILLAGER.create(level, EntitySpawnReason.COMMAND);
+        farmer.setVillagerData(farmer.getVillagerData().withProfession(level.registryAccess(), VillagerProfession.FARMER).withLevel(5));
+        context.assertTrue(farmer.getOffers().stream().noneMatch(o -> o.getResult().is(MeowFletching.ANCIENT_QUIVER_CLASP)),
+            "Other master professions do not sell the clasp");
+        context.succeed();
+    }
+
+    @GameTest
+    public void upgradeLoadedQuivers(GameTestHelper context) {
+        var level = context.getLevel();
+        var recipes = level.getServer().getRecipeManager();
+        var left = new ItemStack(MeowFletching.QUIVER);
+        var right = left.copy();
+        var named = new ItemStack(Items.TIPPED_ARROW, 64);
+        named.set(DataComponents.CUSTOM_NAME, Component.literal("Keepsake arrows"));
+        left.set(DataComponents.CUSTOM_NAME, Component.literal("Trail quiver"));
+        left.set(MeowFletching.POCKET_ORDER, PocketOrder.FULLEST);
+        Quiver.store(left, List.of(named));
+        Quiver.store(right, List.of(new ItemStack(Items.SPECTRAL_ARROW, 64)));
+        var tiers = List.of(MeowFletching.COPPER_QUIVER, MeowFletching.GOLD_QUIVER, MeowFletching.EMERALD_QUIVER, MeowFletching.ECHO_QUIVER);
+        Item[] tops = {Items.COPPER_INGOT, Items.GOLD_INGOT, Items.EMERALD, Items.ECHO_SHARD};
+        Item[] sides = {Items.COPPER_CHAIN.weathering().unaffected(), Items.ENDER_PEARL, Items.ENDER_PEARL, Items.ENDER_EYE};
+        Item[] bases = {Items.LEATHER, Items.GOLD_INGOT, Items.ENDER_EYE, MeowFletching.ANCIENT_QUIVER_CLASP};
+        for (int i = 0; i < tiers.size(); i++) {
+            var top = new ItemStack(tops[i]);
+            var side = new ItemStack(sides[i]);
+            var base = new ItemStack(bases[i]);
+            var corner = new ItemStack(i >= 2 ? Items.PHANTOM_MEMBRANE : Items.LEATHER);
+            var grid = new java.util.ArrayList<>(List.of(top, top, top, i == 0 ? left : side,
+                i == 0 ? side : left, i == 0 ? right : side, corner, base, corner));
+            var input = CraftingInput.of(3, 3, grid);
+            var recipe = recipes.getRecipeFor(RecipeType.CRAFTING, input, level).orElseThrow().value();
+            var next = recipe.assemble(input);
+            context.assertTrue(next.is(tiers.get(i)), "Craft the next tier in a crafting table");
+            context.assertValueEqual(Quiver.slots(next), 2, "Distinct arrows keep their own pockets");
+            context.assertValueEqual(Quiver.order(next), PocketOrder.FULLEST, "Keep the draw rule");
+            context.assertValueEqual(next.getHoverName().getString(), "Trail quiver", "Keep the custom name");
+            context.assertTrue(ItemStack.matches(Quiver.contents(next).get(0), named), "Keep named ammunition");
+            context.assertValueEqual(Quiver.contents(next).get(1).getCount(), 64, "Keep the second pocket across storage strides");
+            if (i >= 2) {
+                int obsoleteSlot = i == 2 ? 6 : 7;
+                var oldGrid = new java.util.ArrayList<>(grid);
+                oldGrid.set(obsoleteSlot, new ItemStack(i == 2 ? Items.LEATHER : Items.ECHO_SHARD));
+                context.assertFalse(recipe.matches(CraftingInput.of(3, 3, oldGrid), level), "Membrane corners and the master clasp are mandatory");
+            }
+            grid.set(i == 0 ? 3 : 4, new ItemStack(tiers.get(i)));
+            context.assertFalse(recipe.matches(CraftingInput.of(3, 3, grid), level), "Require exactly the previous tier");
+            left = next;
+        }
+        var a = new ItemStack(MeowFletching.QUIVER);
+        var b = new ItemStack(MeowFletching.QUIVER);
+        Quiver.changeLayout(a, 4);
+        Quiver.changeLayout(b, 4);
+        var copper = new ItemStack(Items.COPPER_INGOT);
+        var leather = new ItemStack(Items.LEATHER);
+        var testStack = new ItemStack(Items.ARROW, 4);
+        Quiver.store(a, java.util.Collections.nCopies(4, testStack));
+        Quiver.store(b, List.of(named.copyWithCount(7), new ItemStack(Items.SPECTRAL_ARROW, 8), new ItemStack(MeowFletching.WOODEN, 9)));
+        var chain = new ItemStack(Items.COPPER_CHAIN.weathering().unaffected());
+        var grid = CraftingInput.of(3, 3, List.of(copper, copper, copper, a, chain, b, leather, leather, leather));
+        var copperRecipe = recipes.getRecipeFor(RecipeType.CRAFTING, grid, level).orElseThrow().value();
+        var merged = copperRecipe.assemble(grid);
+        context.assertValueEqual(Quiver.contents(merged).getFirst().getCount(), 16, "Merge partial stacks to give each variant a pocket");
+        Quiver.store(b, List.of(named.copyWithCount(7), new ItemStack(Items.SPECTRAL_ARROW, 8),
+            new ItemStack(MeowFletching.WOODEN, 9), new ItemStack(MeowFletching.FEATHERED, 3)));
+        var crowded = CraftingInput.of(3, 3, List.of(copper, copper, copper, a, chain, b, leather, leather, leather));
+        context.assertFalse(copperRecipe.matches(crowded, level), "Five distinct arrow types cannot fit in four pockets");
+        context.assertValueEqual(Quiver.contents(b).get(3).getCount(), 3, "A failed recipe never changes its ingredients");
+        context.succeed();
+    }
+
+    @GameTest
+    public void tierPocketCapacities(GameTestHelper context) {
+        var player = context.makeMockPlayer(GameType.SURVIVAL);
+        var inventory = player.getInventory();
+        var tiers = List.of(MeowFletching.QUIVER, MeowFletching.COPPER_QUIVER, MeowFletching.GOLD_QUIVER, MeowFletching.EMERALD_QUIVER, MeowFletching.ECHO_QUIVER);
+        int[] limits = {64, 128, 192, 256, 512};
+        for (int tier = 0; tier < tiers.size(); tier++) {
+            var quiver = new ItemStack(tiers.get(tier));
+            int cap = limits[tier];
+            context.assertValueEqual(Quiver.totalCapacity(quiver), cap, "Correct total tier capacity");
+            inventory.setItem(8, quiver);
+            for (int layout : Quiver.LAYOUTS) {
+                Quiver.changeLayout(quiver, layout);
+                var menu = new QuiverMenu(1, inventory, new QuiverMenu.OpeningData(8, layout, cap));
+                for (int i = 0; i < menu.cellCount(); i++) {
+                    menu.setCarried(new ItemStack(Items.ARROW, 64));
+                    menu.clicked(i, 0, ContainerInput.PICKUP, player);
+                }
+                for (int i = 0; i < layout; i++)
+                    context.assertValueEqual(Quiver.contents(quiver).get(i).getCount(), cap / layout, "Every logical pocket fills to capacity");
+                context.assertTrue(Quiver.cells(quiver).stream().allMatch(s -> s.getCount() <= 64), "Saved stacks fit the native slot size");
+                menu.setCarried(ItemStack.EMPTY);
+                menu.quickMoveStack(player, 0);
+                if (cap / layout > 64) {
+                    menu.setCarried(new ItemStack(Items.SPECTRAL_ARROW));
+                    menu.clicked(0, 0, ContainerInput.PICKUP, player);
+                    context.assertTrue(menu.getSlot(0).getItem().isEmpty(), "Other arrow types cannot share a logical pocket");
+                }
+                Quiver.store(quiver, List.of());
+            }
+        }
+        var echo = inventory.getItem(8);
+        Quiver.changeLayout(echo, 1);
+        var ammo = new ItemStack(Items.ARROW, 512);
+        Quiver.store(echo, List.of(ammo));
+        var saved = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, context.getLevel().registryAccess());
+        saved.store("quiver", ItemStack.CODEC, echo);
+        var restored = TagValueInput.create(ProblemReporter.DISCARDING, context.getLevel().registryAccess(), saved.buildResult())
+            .read("quiver", ItemStack.CODEC).orElseThrow();
+        inventory.clearContent();
+        inventory.setItem(8, restored);
+        context.assertValueEqual(Quiver.contents(restored).getFirst().getCount(), 512, "All eight stacks survive saving and loading");
+        var bow = new ItemStack(Items.BOW);
+        player.setItemInHand(InteractionHand.MAIN_HAND, bow);
+        bow.getItem().releaseUsing(bow, context.getLevel(), player, bow.getUseDuration(player) - 20);
+        context.assertValueEqual(Quiver.contents(restored).getFirst().getCount(), 511, "A shot draws one arrow from the 512-arrow pocket");
         context.succeed();
     }
 

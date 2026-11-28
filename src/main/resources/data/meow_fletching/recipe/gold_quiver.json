@@ -1,0 +1,18 @@
+{
+  "type": "meow_fletching:upgrade_quiver",
+  "category": "equipment",
+  "pattern": [
+    "MMM",
+    "TQT",
+    "LML"
+  ],
+  "key": {
+    "M": "minecraft:gold_ingot",
+    "T": "minecraft:ender_pearl",
+    "L": "minecraft:leather",
+    "Q": "meow_fletching:copper_quiver"
+  },
+  "result": {
+    "id": "meow_fletching:gold_quiver"
+  }
+}

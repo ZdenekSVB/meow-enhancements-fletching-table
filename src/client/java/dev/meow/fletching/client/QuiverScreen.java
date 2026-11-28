@@ -9,14 +9,14 @@ import net.minecraft.world.inventory.Slot;
 
 public final class QuiverScreen extends AbstractContainerScreen<QuiverMenu> {
     public QuiverScreen(QuiverMenu menu, Inventory inventory, Component title) {
-        super(menu, inventory, title, 176, 148);
-        inventoryLabelY = 54;
+        super(menu, inventory, title, 176, 148 + menu.extraHeight());
+        inventoryLabelY = 54 + menu.extraHeight();
     }
 
     @Override
     protected void extractSlot(GuiGraphicsExtractor g, Slot slot, int mouseX, int mouseY) {
         super.extractSlot(g, slot, mouseX, mouseY);
-        if (slot.index < menu.pocketCount() && slot.index != menu.selectedPocket()) {
+        if (slot.index < menu.cellCount() && menu.pocketAtCell(slot.index) != menu.selectedPocket()) {
             InventorySlotSprite.shadePocket(g, slot.x - InventorySlotSprite.ITEM_INSET, slot.y - InventorySlotSprite.ITEM_INSET);
         }
     }
@@ -31,8 +31,8 @@ public final class QuiverScreen extends AbstractContainerScreen<QuiverMenu> {
         int selected = menu.selectedPocket();
         for (var slot : menu.slots) {
             int left = x + slot.x, top = y + slot.y;
-            if (slot.index < menu.pocketCount())
-                InventorySlotSprite.drawPocket(g, left - InventorySlotSprite.ITEM_INSET, top - InventorySlotSprite.ITEM_INSET, slot.index == selected);
+            if (slot.index < menu.cellCount())
+                InventorySlotSprite.drawPocket(g, left - InventorySlotSprite.ITEM_INSET, top - InventorySlotSprite.ITEM_INSET, menu.pocketAtCell(slot.index) == selected);
             else
                 InventorySlotSprite.drawInventory(g, left, top, false);
         }

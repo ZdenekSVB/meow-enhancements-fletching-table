@@ -2,13 +2,20 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "pattern": [
-    " LS",
-    "L L",
-    " L "
+    " L ",
+    "SBS",
+    "LLL"
   ],
   "key": {
     "L": "minecraft:leather",
-    "S": "minecraft:string"
+    "S": "minecraft:string",
+    "B": {
+      "fabric:type": "fabric:components",
+      "base": "minecraft:bundle",
+      "components": {
+        "minecraft:bundle_contents": []
+      }
+    }
   },
   "result": {
     "id": "meow_fletching:quiver"

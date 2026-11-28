@@ -1,5 +1,7 @@
 # Archiv Fletching Table
 
+Pro místní vyzkoušení verze **1.7.0** použij [JAR](meow-fletching-table-1.7.0+26.3.jar) nebo [import do Modrinth App](meow-fletching-table-1.7.0+26.3.mrpack). [Recepty čtyř vylepšení](Nahledy/Toulce-1.7.0.png)
+
 Pro místní vyzkoušení verze **1.6.1** je připravený [JAR](meow-fletching-table-1.6.1+26.3.jar) a [import do Modrinth App](meow-fletching-table-1.6.1+26.3.mrpack). [Náhled dvanácti hrotů](Nahledy/Hroty-1.6.1.png)
 
 Vydání 1.6.0 pro Minecraft 26.3 na Fabricu bylo 28. listopadu 2026 odesláno Modrinthu ke schválení s licencí All Rights Reserved a viditelností Unlisted. Přímý odkaz na JAR byl ověřen bez přihlášení proti místnímu SHA-256. [Vydání na Modrinthu](https://modrinth.com/mod/meow-enhancements-fletching-table/version/1.6.0+26.3) · [Stáhnout JAR 1.6.0](https://cdn.modrinth.com/data/122wiXx9/versions/f73EYCJM/meow-fletching-table-1.6.0%2B26.3.jar).
@@ -24,6 +26,7 @@ Ke stránce [galerie na Modrinthu](https://modrinth.com/mod/meow-enhancements-fl
 | [1.6.0-pre.4](meow-fletching-table-1.6.0-pre.4+26.3.jar) | 26.3 | Měděné dříky, blesky podle počasí, redstonový impulz, boční vítr za letu a průraz štítu. |
 | [1.6.0](meow-fletching-table-1.6.0+26.3.jar) | 26.3 | Čtyři materiály hrotů, kostěné a bambusové dříky a užitkové předměty vystřelené z kuše. |
 | [1.6.1](meow-fletching-table-1.6.1+26.3.jar) | 26.3 | Fyzické nabíjení nástrojů do kuše, těžba dopadem, nové ikony hrotů a dvě kreativní záložky. |
+| [1.7.0](meow-fletching-table-1.7.0+26.3.jar) | 26.3 | Pět kapacit toulce, prastará spona od mistra šípaře, odemykání střelby z kuše a vybrané hroty. |
 
 ## Návrat ke starší funkci
 

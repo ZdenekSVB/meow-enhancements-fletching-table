@@ -1,0 +1,78 @@
+import java.awt.image.BufferedImage
+import javax.imageio.ImageIO
+
+// Each tier keeps the leather silhouette and all four fill states of the original quiver.
+def quiverArt = tasks.register('generateQuiverArt') {
+    def base = file('src/main/resources/assets/meow_fletching')
+    def dispatch = file('src/client/resources/assets/meow_fletching/items/quiver.json')
+    def output = layout.buildDirectory.dir('generated/quiver-art')
+    inputs.files(fileTree(base) { include 'textures/item/quiver*.png', 'models/item/quiver*.json' }, dispatch)
+    outputs.dir(output)
+    doLast {
+        def assets = new File(output.get().asFile, 'assets/meow_fletching')
+        ['textures/item', 'models/item', 'items'].each { new File(assets, it).mkdirs() }
+        // Worn bronze frame, a dark opening for the leather strap and a turquoise rivet.
+        def clasp = [
+            '................',
+            '.........###....',
+            '.......##lgk#...',
+            '.....##lggkb##..',
+            '....#lgkk..#gb#.',
+            '...#lgk...#kgb#.',
+            '..#lgk...#ggb#..',
+            '..#gb#..#ltgb#..',
+            '...#gb##gtck#...',
+            '...#ggglgck#....',
+            '..#lgkggbk#.....',
+            '.#lgk.#bb#......',
+            '.#gb#..##.......',
+            '..#b#...........',
+            '...#............',
+            '................'
+        ]
+        def colors = ['#': 0x30282A, k: 0x4C413D, b: 0x705441, g: 0xAD8658,
+                      l: 0xE3BD7E, c: 0x28676A, t: 0x78C7BA]
+        def claspIcon = new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB)
+        clasp.eachWithIndex { row, y ->
+            for (int x = 0; x < row.size(); x++) {
+                def color = colors[row.substring(x, x + 1)]
+                if (color != null) claspIcon.setRGB(x, y, (0xFF000000 | color) as int)
+            }
+        }
+        def claspName = 'ancient_quiver_clasp'
+        ImageIO.write(claspIcon, 'png', new File(assets, "textures/item/${claspName}.png"))
+        new File(assets, "models/item/${claspName}.json").setText(
+            new File(base, 'models/item/quiver.json').getText('UTF-8').replace('item/quiver', 'item/' + claspName), 'UTF-8')
+        new File(assets, "items/${claspName}.json").setText(
+            '{"model":{"type":"minecraft:model","model":"meow_fletching:item/ancient_quiver_clasp"}}' + System.lineSeparator(), 'UTF-8')
+        def buckles = [
+            copper: [128, 0xF2AC80, 0xAC5E41],
+            gold: [192, 0xFFDF67, 0xCD9829],
+            emerald: [256, 0x6FEA9D, 0x249D64],
+            echo: [512, 0x5FC3C5, 0x266D77]
+        ]
+        buckles.each { material, spec ->
+            def name = material + '_quiver'
+            def tierModel = new groovy.json.JsonSlurper().parseText(
+                dispatch.getText('UTF-8').replace('item/quiver', 'item/' + name))
+            tierModel.model.entries[1].threshold = spec[0].intdiv(3) + 1
+            tierModel.model.entries[2].threshold = (2 * spec[0]).intdiv(3) + 1
+            new File(assets, "items/${name}.json").setText(groovy.json.JsonOutput.toJson(tierModel), 'UTF-8')
+            ['', '_one', '_two', '_three'].each { suffix ->
+                def modelPath = "models/item/quiver${suffix}.json"
+                new File(assets, "models/item/${name}${suffix}.json").setText(
+                    new File(base, modelPath).getText('UTF-8').replace('item/quiver', 'item/' + name), 'UTF-8')
+                def icon = ImageIO.read(new File(base, "textures/item/quiver${suffix}.png"))
+                for (int y = 0; y < icon.height; y++) {
+                    for (int x = 0; x < icon.width; x++) {
+                        int color = icon.getRGB(x, y)
+                        if (color == (0xFFE3BD70 as int)) icon.setRGB(x, y, (0xFF000000 | spec[1]) as int)
+                        if (color == (0xFFB28245 as int)) icon.setRGB(x, y, (0xFF000000 | spec[2]) as int)
+                    }
+                }
+                ImageIO.write(icon, 'png', new File(assets, "textures/item/${name}${suffix}.png"))
+            }
+        }
+    }
+}
+tasks.named('processClientResources') { from(quiverArt) }

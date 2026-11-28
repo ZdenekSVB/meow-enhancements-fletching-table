@@ -1,0 +1,19 @@
+{
+  "type": "meow_fletching:upgrade_quiver",
+  "category": "equipment",
+  "pattern": [
+    "MMM",
+    "TQT",
+    "LEL"
+  ],
+  "key": {
+    "M": "minecraft:emerald",
+    "T": "minecraft:ender_pearl",
+    "L": "minecraft:phantom_membrane",
+    "Q": "meow_fletching:gold_quiver",
+    "E": "minecraft:ender_eye"
+  },
+  "result": {
+    "id": "meow_fletching:emerald_quiver"
+  }
+}
