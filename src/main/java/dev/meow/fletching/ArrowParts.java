@@ -34,4 +34,18 @@ public enum ArrowParts {
         if (tip) return feather ? COMPLETE : FLINT;
         return feather ? FEATHER : WOOD;
     }
+
+    public static byte visualId(ItemStack stack) {
+        ArrowParts parts = incomplete(stack);
+        return parts == null ? 0 : (byte) (parts.ordinal() + 1);
+    }
+
+    public static ArrowParts fromVisualId(byte id) {
+        return switch (id) {
+            case 1 -> WOOD;
+            case 2 -> FEATHER;
+            case 3 -> FLINT;
+            default -> null;
+        };
+    }
 }

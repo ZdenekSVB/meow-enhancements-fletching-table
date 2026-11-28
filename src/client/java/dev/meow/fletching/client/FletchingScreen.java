@@ -6,15 +6,11 @@ import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.ingame.HandledScreen;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
 import net.minecraft.screen.slot.Slot;
 import net.minecraft.text.Text;
 
 public final class FletchingScreen extends HandledScreen<FletchingMenu> {
-    private static final Item[] HINTS = {Items.STICK, Items.FLINT, Items.FEATHER};
-    private static final String[] SLOT_HINTS = {"base", "tip", "feather"};
+    private static final String[] TABLE_SLOTS = {"base", "tip", "feather", "output"};
     private ButtonWidget craft;
 
     public FletchingScreen(FletchingMenu handler, PlayerInventory inventory, Text title) {
@@ -41,8 +37,8 @@ public final class FletchingScreen extends HandledScreen<FletchingMenu> {
             : Text.translatable("meow_fletching.make", batch.count(), batch.result().getName()));
         super.render(graphics, mouseX, mouseY, delta);
         drawMouseoverTooltip(graphics, mouseX, mouseY);
-        if (focusedSlot != null && focusedSlot.id < 3 && !focusedSlot.hasStack() && handler.getCursorStack().isEmpty()) {
-            graphics.drawTooltip(textRenderer, Text.translatable("meow_fletching.slot." + SLOT_HINTS[focusedSlot.id]), mouseX, mouseY);
+        if (focusedSlot != null && focusedSlot.id < TABLE_SLOTS.length && !focusedSlot.hasStack() && handler.getCursorStack().isEmpty()) {
+            graphics.drawTooltip(textRenderer, Text.translatable("meow_fletching.slot." + TABLE_SLOTS[focusedSlot.id]), mouseX, mouseY);
         }
     }
 
@@ -52,20 +48,22 @@ public final class FletchingScreen extends HandledScreen<FletchingMenu> {
         graphics.fill(x, y, right, bottom, 0xFF252021);
         graphics.fill(x + 1, y + 1, right - 2, bottom - 2, 0xFFF8F2DF);
         graphics.fill(x + 3, y + 3, right - 3, bottom - 3, 0xFFD7CCB5);
-        graphics.fill(x + 8, y + 22, right - 8, y + 23, 0xFF9F9179);
+        graphics.fill(x + 8, y + 20, right - 8, y + 21, 0xFF9F9179);
         for (Slot slot : handler.slots) {
             int left = x + slot.x, top = y + slot.y;
             graphics.fill(left - 1, top - 1, left + 17, top + 17, 0xFF736A5C);
             graphics.fill(left, top, left + 17, top + 17, 0xFFF6EFDD);
-            graphics.fill(left, top, left + 16, top + 16, 0xFFA89F8F);
-            if (slot.id < 3 && !slot.hasStack()) {
-                graphics.drawItem(new ItemStack(HINTS[slot.id]), left, top);
-                graphics.fill(left, top, left + 16, top + 16, 0xAAAAA192);
+            boolean tableSlot = slot.id < TABLE_SLOTS.length;
+            int fill = tableSlot && slot.hasStack() ? 0xFFC4B9A5 : 0xFFA89F8F;
+            graphics.fill(left, top, left + 16, top + 16, fill);
+            if (tableSlot) {
+                Text label = Text.translatable("meow_fletching.label." + TABLE_SLOTS[slot.id]);
+                graphics.drawText(textRenderer, label, left + 8 - textRenderer.getWidth(label) / 2, top - 12, 0xFF483E32, false);
             }
         }
-        graphics.fill(x + 106, y + 41, x + 127, y + 44, 0xFF756444);
+        graphics.fill(x + 108, y + 45, x + 127, y + 48, 0xFF756444);
         for (int i = 0; i < 5; i++) {
-            graphics.fill(x + 124 + i, y + 37 + i, x + 125 + i, y + 48 - i, 0xFF756444);
+            graphics.fill(x + 124 + i, y + 41 + i, x + 125 + i, y + 52 - i, 0xFF756444);
         }
     }
 }

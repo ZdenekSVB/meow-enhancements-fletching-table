@@ -8,5 +8,14 @@
   "meow_fletching.make": "%s × %s",
   "meow_fletching.slot.base": "Tyčka nebo rozpracované šípy",
   "meow_fletching.slot.tip": "Pazourek nebo pazourkový hrot",
-  "meow_fletching.slot.feather": "Pírko nebo opeření šípu"
+  "meow_fletching.slot.feather": "Pírko nebo opeření šípu",
+  "meow_fletching.label.base": "Základ",
+  "meow_fletching.label.tip": "Hrot",
+  "meow_fletching.label.feather": "Opeření",
+  "meow_fletching.label.output": "Výstup",
+  "meow_fletching.slot.output": "Sem se uloží hotové díly nebo šípy.",
+  "meow_fletching.pack.peeled": "Meow • B – Odkorněný",
+  "meow_fletching.pack.bark": "Meow • C – S kůrou",
+  "meow_fletching.pack.peeled.description": "Světlé dřevo s dlouhou hranou řezu.",
+  "meow_fletching.pack.bark.description": "Tmavší, sukovitý dřík."
 }

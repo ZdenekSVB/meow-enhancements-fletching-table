@@ -8,5 +8,14 @@
   "meow_fletching.make": "%s × %s",
   "meow_fletching.slot.base": "Stick or unfinished arrows",
   "meow_fletching.slot.tip": "Flint or flint arrowhead",
-  "meow_fletching.slot.feather": "Feather or arrow fletching"
+  "meow_fletching.slot.feather": "Feather or arrow fletching",
+  "meow_fletching.label.base": "Base",
+  "meow_fletching.label.tip": "Tip",
+  "meow_fletching.label.feather": "Fletching",
+  "meow_fletching.label.output": "Output",
+  "meow_fletching.slot.output": "Finished parts and arrows appear here.",
+  "meow_fletching.pack.peeled": "Meow • B – Peeled",
+  "meow_fletching.pack.bark": "Meow • C – Bark",
+  "meow_fletching.pack.peeled.description": "Pale wood with long cut facets.",
+  "meow_fletching.pack.bark.description": "A dark shaft with knots in the bark."
 }

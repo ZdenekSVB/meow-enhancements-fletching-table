@@ -26,9 +26,9 @@ public final class FletchingMenu extends ScreenHandler {
     public FletchingMenu(int syncId, PlayerInventory inventory, ScreenHandlerContext context) {
         super(MeowFletching.MENU, syncId);
         this.context = context;
-        tableSlot(BASE, 16, stack -> stack.isOf(Items.STICK) || ArrowParts.incomplete(stack) != null);
-        tableSlot(FLINT, 46, FletchingBatch::isTip);
-        tableSlot(FEATHER, 76, FletchingBatch::isFeather);
+        tableSlot(BASE, 14, stack -> stack.isOf(Items.STICK) || ArrowParts.incomplete(stack) != null);
+        tableSlot(FLINT, 48, FletchingBatch::isTip);
+        tableSlot(FEATHER, 83, FletchingBatch::isFeather);
         tableSlot(OUTPUT, 143, stack -> false);
 
         for (int row = 0; row < 3; row++) {
@@ -42,7 +42,7 @@ public final class FletchingMenu extends ScreenHandler {
     }
 
     private void tableSlot(int index, int x, Predicate<ItemStack> accepts) {
-        addSlot(new Slot(table, index, x, 34) {
+        addSlot(new Slot(table, index, x, 38) {
             @Override public boolean canInsert(ItemStack stack) { return accepts.test(stack); }
         });
     }

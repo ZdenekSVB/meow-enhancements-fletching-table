@@ -5,7 +5,9 @@
   "mixins": [
     "FletchingTableMixin",
     "ArrowFlightMixin",
-    "ArrowImpactMixin"
+    "ArrowImpactMixin",
+    "ArrowAppearanceMixin",
+    "PlayerNockedArrowMixin"
   ],
   "injectors": {
     "defaultRequire": 1

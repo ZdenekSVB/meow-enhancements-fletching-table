@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/bow",
+  "textures": {
+    "layer0": "meow_fletching:item/nocked/wooden_arrow_bow_0"
+  }
+}

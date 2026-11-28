@@ -10,6 +10,7 @@ import net.minecraft.entity.projectile.ArrowEntity;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
+import net.minecraft.nbt.NbtCompound;
 import net.minecraft.item.RangedWeaponItem;
 import net.minecraft.test.GameTest;
 import net.minecraft.test.TestContext;
@@ -98,6 +99,20 @@ public final class FletchingGameTest implements FabricGameTest {
                         "Wrong damage for " + parts.item + " with " + weapon);
                 }
             }
+        }
+        context.complete();
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE)
+    public void projectileAppearanceSurvivesReload(TestContext context) {
+        for (ArrowParts part : ArrowParts.values()) {
+            ArrowEntity arrow = new TestShot(context.getWorld(), part.item, Items.BOW);
+            ArrowParts expected = part == ArrowParts.COMPLETE ? null : part;
+            context.assertTrue(((ArrowAppearance) arrow).meow$visibleArrow() == expected, "New arrow " + part);
+            var saved = arrow.writeNbt(new NbtCompound());
+            var restored = new ArrowEntity(EntityType.ARROW, context.getWorld());
+            restored.readNbt(saved);
+            context.assertTrue(((ArrowAppearance) restored).meow$visibleArrow() == expected, "Restored arrow " + part);
         }
         context.complete();
     }
