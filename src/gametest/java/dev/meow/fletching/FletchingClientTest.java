@@ -1,6 +1,7 @@
 package dev.meow.fletching;
 
 import dev.meow.fletching.client.ArrowVisuals;
+import dev.meow.fletching.client.CrossbowPayloadRenderer;
 import dev.meow.fletching.client.FletchingScreen;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.creativetab.v1.FabricCreativeModeInventoryScreen;
@@ -47,16 +48,45 @@ public final class FletchingClientTest implements FabricClientGameTest {
             choosePriority(context, "Hotbar first");
             world.getServer().waitFor(server -> server.getPlayerList().getPlayers().getFirst()
                 .getAttached(QuiverPriority.PREFERENCE) == QuiverPriority.HOTBAR);
+            int toolId = world.getServer().computeOnServer(server -> {
+                var player = server.getPlayerList().getPlayers().getFirst();
+                var axe = new CrossbowPayload(player.level(), player, new ItemStack(Items.IRON_AXE));
+                axe.setPos(player.position().add(0, 3, 0));
+                axe.setNoGravity(true);
+                axe.setDeltaMovement(0.05, 0, 0);
+                player.level().addFreshEntity(axe);
+                return axe.getId();
+            });
+            context.waitFor(client -> client.level.getEntity(toolId) instanceof CrossbowPayload shot && shot.getItem().is(Items.IRON_AXE));
             context.runOnClient(client -> {
                 var atlas = client.getAtlasManager().getAtlasOrThrow(AtlasIds.ITEMS);
+                var axe = (CrossbowPayload) client.level.getEntity(toolId);
+                var toolRenderer = (CrossbowPayloadRenderer) client.getEntityRenderDispatcher().getRenderer(axe);
+                var toolState = toolRenderer.createRenderState();
+                toolRenderer.extractRenderState(axe, toolState, 0);
+                var axeSprite = toolState.item.pickParticleMaterial(RandomSource.create(1));
+                if (axeSprite == null || !axeSprite.sprite().contents().name().equals(Identifier.parse("minecraft:item/iron_axe")))
+                    throw new AssertionError("The flying tool must use the actual loaded item's model");
                 checkQuiverSprites(client);
                 CreativeModeTabs.tryRebuildTabContents(client.level.enabledFeatures(), false, client.level.registryAccess());
                 var tab = BuiltInRegistries.CREATIVE_MODE_TAB.getValue(MeowFletching.CREATIVE_TAB);
                 var displayed = tab.getDisplayItems().stream().map(ItemStack::getItem).toList();
+                var arrows = BuiltInRegistries.CREATIVE_MODE_TAB.getValue(MeowFletching.ARROWS_TAB).getDisplayItems();
+                if (displayed.stream().anyMatch(item -> ArrowParts.appearance(item) != null)
+                    || arrows.stream().anyMatch(stack -> ArrowParts.appearance(stack.getItem()) == null))
+                    throw new AssertionError("Equipment and arrow tabs overlap");
+                for (var parts : ArrowParts.values()) {
+                    var stack = new ItemStack(parts.item);
+                    var upgrade = ShaftUpgrade.forMaterial(stack);
+                    if (arrows.stream().noneMatch(entry -> ItemStack.matches(entry, stack))
+                        || (upgrade != null && arrows.stream().noneMatch(entry -> entry.is(parts.item) && upgrade.active(entry))))
+                        throw new AssertionError("Arrow tab missing " + parts);
+                }
                 for (var item : BuiltInRegistries.ITEM) {
                     var itemId = BuiltInRegistries.ITEM.getKey(item);
                     if (!itemId.getNamespace().equals(MeowFletching.ID)) continue;
-                    if (!displayed.contains(item)) throw new AssertionError("Missing from archery tab: " + itemId);
+                    if (ArrowParts.appearance(item) == null && !displayed.contains(item))
+                        throw new AssertionError("Missing from equipment tab: " + itemId);
                     if (item != MeowFletching.QUIVER)
                         checkRenderedSprite(client, new ItemStack(item), itemId.withPath(path -> "item/" + path));
                 }
@@ -403,6 +433,14 @@ public final class FletchingClientTest implements FabricClientGameTest {
                 if (screen.getSelectedTab() != tab) throw new AssertionError("Cannot open archery tab");
             });
             context.takeScreenshot("archery-tab");
+            context.runOnClient(client -> {
+                var screen = (FabricCreativeModeInventoryScreen) client.gui.screen();
+                var arrows = BuiltInRegistries.CREATIVE_MODE_TAB.getValue(MeowFletching.ARROWS_TAB);
+                screen.switchToPage(screen.getPage(arrows));
+                screen.setSelectedTab(arrows);
+                if (screen.getSelectedTab() != arrows) throw new AssertionError("Cannot open arrows tab");
+            });
+            context.takeScreenshot("arrows-tab");
         }
     }
 

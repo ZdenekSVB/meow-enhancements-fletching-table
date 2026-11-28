@@ -10,11 +10,13 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.ItemTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrowableItemProjectile;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -30,6 +32,9 @@ import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 
 public final class CrossbowPayload extends ThrowableItemProjectile {
+    private static final TagKey<Item> TOOLS = TagKey.create(Registries.ITEM,
+        Identifier.fromNamespaceAndPath(MeowFletching.ID, "crossbow_tools"));
+    private static final ScopedValue<ItemStack> PAID_CREATIVE_TOOL = ScopedValue.newInstance();
     private static final ResourceKey<EntityType<?>> KEY = ResourceKey.create(Registries.ENTITY_TYPE,
         Identifier.fromNamespaceAndPath(MeowFletching.ID, "crossbow_payload"));
     public static final EntityType<CrossbowPayload> TYPE =
@@ -42,9 +47,14 @@ public final class CrossbowPayload extends ThrowableItemProjectile {
     public CrossbowPayload(Level level, LivingEntity shooter, ItemStack item) { super(TYPE, shooter, level, item); }
     @Override protected Item getDefaultItem() { return Items.STICK; }
 
+    public static boolean isTool(ItemStack stack) { return stack.is(TOOLS); }
+
+    public static boolean isUsingPaidCreativeTool(Player player) {
+        return PAID_CREATIVE_TOOL.isBound() && player.getMainHandItem() == PAID_CREATIVE_TOOL.get();
+    }
+
     public static boolean supports(ItemStack stack) {
-        return stack.is(ItemTags.PICKAXES) || stack.is(ItemTags.SHOVELS) || stack.is(ItemTags.AXES)
-            || stack.is(ItemTags.HOES) || stack.has(DataComponents.DYE) || stack.is(Items.GOLDEN_DANDELION)
+        return isTool(stack) || stack.has(DataComponents.DYE) || stack.is(Items.GOLDEN_DANDELION)
             || stack.is(Items.TRIAL_KEY) || stack.is(Items.OMINOUS_TRIAL_KEY) || stack.is(Items.TORCH)
             || stack.is(Items.REDSTONE_TORCH) || stack.is(ItemTags.SAPLINGS) || stack.is(ItemTags.VILLAGER_PLANTABLE_SEEDS)
             || stack.is(Items.PUMPKIN_SEEDS) || stack.is(Items.MELON_SEEDS) || stack.is(Items.TORCHFLOWER_SEEDS)
@@ -63,7 +73,7 @@ public final class CrossbowPayload extends ThrowableItemProjectile {
             player.setItemInHand(InteractionHand.MAIN_HAND, cargo);
             try {
                 if (hit instanceof BlockHitResult block && mayAct(level, player, block.getBlockPos())) {
-                    useOnBlock(level, player, cargo, block);
+                    applyBlockHit(level, player, cargo, block, recoverable);
                 } else if (hit instanceof EntityHitResult entity && cargo.is(Items.GOLDEN_DANDELION)
                     && entity.getEntity() instanceof Mob mob && mob.isBaby() && mayAct(level, player, mob.blockPosition())) {
                     mob.interact(player, InteractionHand.MAIN_HAND, hit.getLocation().subtract(mob.position()));
@@ -84,6 +94,16 @@ public final class CrossbowPayload extends ThrowableItemProjectile {
         return level.isInWorldBounds(pos) && level.getWorldBorder().isWithinBounds(pos) && level.mayInteract(player, pos);
     }
 
+    private static void applyBlockHit(ServerLevel level, ServerPlayer player, ItemStack cargo, BlockHitResult hit,
+                                      boolean recoverable) {
+        if (recoverable && isTool(cargo) && player.hasInfiniteMaterials()) {
+            // The real tool was removed at loading. Use normal harvesting and wear for this impact only.
+            ScopedValue.where(PAID_CREATIVE_TOOL, cargo).run(() -> useOnBlock(level, player, cargo, hit));
+        } else {
+            useOnBlock(level, player, cargo, hit);
+        }
+    }
+
     private static void useOnBlock(ServerLevel level, ServerPlayer player, ItemStack cargo, BlockHitResult hit) {
         var pos = hit.getBlockPos();
         var state = level.getBlockState(pos);
@@ -102,15 +122,20 @@ public final class CrossbowPayload extends ThrowableItemProjectile {
             return;
         }
         if (cargo.is(Items.GOLDEN_DANDELION)) return;
-        if (!mayAct(level, player, pos.relative(hit.getDirection()))) return;
-        if (cargo.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, hit)).consumesAction()) return;
-        if (state.getDestroySpeed(level, pos) < 0 || !toolMatches(cargo, state)
-            || (state.requiresCorrectToolForDrops() && !cargo.isCorrectToolForDrops(state))) return;
-        player.gameMode.destroyBlock(pos);
+        boolean miningTarget = isTool(cargo) && toolMatches(cargo, state);
+        // Shovels and hoes can make paths and farmland. An axe hitting timber should harvest it.
+        boolean useFirst = !miningTarget || cargo.is(ItemTags.SHOVELS) || cargo.is(ItemTags.HOES);
+        if (useFirst && mayAct(level, player, pos.relative(hit.getDirection()))
+            && cargo.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, hit)).consumesAction()) return;
+        if (miningTarget && state.getDestroySpeed(level, pos) >= 0
+            && (!state.requiresCorrectToolForDrops() || cargo.isCorrectToolForDrops(state))) {
+            player.gameMode.destroyBlock(pos);
+        }
     }
 
     private static boolean toolMatches(ItemStack item, BlockState block) {
-        return (item.is(ItemTags.PICKAXES) && block.is(BlockTags.MINEABLE_WITH_PICKAXE))
+        return item.isCorrectToolForDrops(block)
+            || (item.is(ItemTags.PICKAXES) && block.is(BlockTags.MINEABLE_WITH_PICKAXE))
             || (item.is(ItemTags.SHOVELS) && block.is(BlockTags.MINEABLE_WITH_SHOVEL))
             || (item.is(ItemTags.AXES) && block.is(BlockTags.MINEABLE_WITH_AXE))
             || (item.is(ItemTags.HOES) && block.is(BlockTags.MINEABLE_WITH_HOE));

@@ -5,6 +5,7 @@
   "name": "Meow Fletching Game Tests",
   "environment": "*",
   "entrypoints": {
+    "main": ["dev.meow.fletching.PayloadFixtures"],
     "fabric-gametest": [
       "dev.meow.fletching.FletchingGameTest",
       "dev.meow.fletching.ArrowheadBalanceTest",

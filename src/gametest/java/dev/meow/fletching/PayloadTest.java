@@ -4,6 +4,9 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -14,6 +17,7 @@ import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.AbstractBedBlock;
@@ -72,6 +76,78 @@ public final class PayloadTest {
     }
 
     @GameTest
+    public void physicalAxeSurvival(GameTestHelper test) {
+        physicalAxe(test, GameType.SURVIVAL, InteractionHand.OFF_HAND);
+    }
+
+    @GameTest
+    public void physicalAxeCreative(GameTestHelper test) {
+        physicalAxe(test, GameType.CREATIVE, InteractionHand.MAIN_HAND);
+    }
+
+    private static void physicalAxe(GameTestHelper test, GameType mode, InteractionHand bowHand) {
+        var level = test.getLevel();
+        var player = (ServerPlayer) test.makeMockServerPlayer(mode);
+        var origin = test.absolutePos(new BlockPos(1, 4, 1));
+        var target = origin.south(4);
+        player.setPos(origin.getX() + .5, origin.getY() - 1.1, origin.getZ() + .5);
+        player.setXRot(0);
+        player.setYRot(0);
+        level.setBlockAndUpdate(target, Blocks.OAK_LOG.defaultBlockState());
+        var toolHand = bowHand == InteractionHand.MAIN_HAND ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
+        var bow = new ItemStack(Items.CROSSBOW);
+        var enchantments = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
+        bow.enchant(enchantments.getOrThrow(Enchantments.MULTISHOT), 1);
+        var axe = new ItemStack(Items.IRON_AXE);
+        axe.setDamageValue(17);
+        axe.set(DataComponents.CUSTOM_NAME, Component.literal("Test axe"));
+        axe.enchant(enchantments.getOrThrow(Enchantments.EFFICIENCY), 2);
+        var expected = axe.copy();
+        player.setItemInHand(bowHand, bow);
+        player.setItemInHand(toolHand, axe);
+        var weapon = (CrossbowItem) bow.getItem();
+        weapon.use(level, player, bowHand);
+        weapon.onUseTick(level, player, bow, bow.getUseDuration(player) - CrossbowItem.getChargeDuration(bow, player) - 1);
+        var charged = bow.get(DataComponents.CHARGED_PROJECTILES).items();
+        test.assertTrue(player.getItemInHand(toolHand).isEmpty() && charged.size() == 1
+            && ItemStack.matches(charged.getFirst().create(), expected), "The charge owns the exact tool");
+        player.setItemInHand(toolHand, new ItemStack(Items.APPLE));
+        weapon.performShooting(level, player, bowHand, bow, 3.15f, 0f, null);
+        var shots = level.getEntitiesOfClass(CrossbowPayload.class, player.getBoundingBox().inflate(2));
+        test.assertValueEqual(shots.size(), 1, "One physical tool, even with Multishot");
+        var shot = shots.getFirst();
+        for (int tick = 0; tick < 6 && !shot.isRemoved(); tick++) shot.tick();
+        var drops = level.getEntitiesOfClass(ItemEntity.class, new AABB(target).inflate(1));
+        expected.setDamageValue(18);
+        test.assertTrue(level.getBlockState(target).isAir() && drops.stream().anyMatch(e -> e.getItem().is(Items.OAK_LOG)),
+            "The flying axe harvests the hit log and drops its loot");
+        test.assertTrue(drops.stream().filter(e -> e.getItem().is(Items.IRON_AXE)).count() == 1
+            && drops.stream().anyMatch(e -> ItemStack.matches(e.getItem(), expected)), "One named enchanted axe, one use of wear");
+        test.assertTrue(player.getItemInHand(bowHand) == bow && player.getItemInHand(toolHand).is(Items.APPLE),
+            "The impact preserves both current hands");
+        test.assertTrue(player.hasInfiniteMaterials() == (mode == GameType.CREATIVE), "Game mode restored after impact");
+        test.succeed();
+    }
+
+    @GameTest
+    public void taggedToolsAndOres(GameTestHelper test) {
+        var level = test.getLevel();
+        var player = (ServerPlayer) test.makeMockServerPlayer(GameType.SURVIVAL);
+        var pos = test.absolutePos(new BlockPos(1, 3, 1));
+        var ore = BuiltInRegistries.BLOCK.getValue(PayloadFixtures.ORE);
+        var pick = BuiltInRegistries.ITEM.getValue(PayloadFixtures.PICK);
+        level.setBlockAndUpdate(pos, ore.defaultBlockState());
+        test.assertTrue(CrossbowPayload.supports(new ItemStack(pick)), "A foreign tagged pickaxe loads");
+        hit(test, player, pos, Items.WOODEN_PICKAXE);
+        test.assertTrue(level.getBlockState(pos).is(ore), "The ore keeps its required tier");
+        hit(test, player, pos, pick);
+        var drops = level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(1));
+        test.assertTrue(level.getBlockState(pos).isAir() && drops.stream().anyMatch(e -> e.getItem().is(Items.DIAMOND))
+            && drops.stream().anyMatch(e -> e.getItem().is(pick) && e.getItem().getDamageValue() == 1), "Foreign loot and tool wear");
+        test.succeed();
+    }
+
+    @GameTest
     public void workAtImpact(GameTestHelper test) {
         var level = test.getLevel();
         var player = (ServerPlayer) test.makeMockServerPlayer(GameType.SURVIVAL);
@@ -109,7 +185,7 @@ public final class PayloadTest {
         test.assertTrue(level.getBlockState(pos).is(Blocks.DIRT_PATH), "Shovel makes a path");
         level.setBlockAndUpdate(pos, Blocks.OAK_LOG.defaultBlockState());
         hit(test, player, pos, Items.IRON_AXE);
-        test.assertTrue(level.getBlockState(pos).is(Blocks.STRIPPED_OAK_LOG), "Axe strips logs");
+        test.assertTrue(level.getBlockState(pos).isAir(), "Axe harvests logs");
         level.setBlockAndUpdate(pos, Blocks.DIRT.defaultBlockState());
         hit(test, player, pos, Items.OAK_SAPLING);
         test.assertTrue(level.getBlockState(pos.above()).is(Blocks.OAK_SAPLING), "Sapling planted");

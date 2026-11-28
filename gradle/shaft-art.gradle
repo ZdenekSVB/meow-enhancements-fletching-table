@@ -2,7 +2,7 @@ import java.awt.image.BufferedImage
 import javax.imageio.ImageIO
 import groovy.json.JsonOutput
 
-// Reuse the approved silhouettes for every material.
+// Shaft silhouettes stay consistent when their material changes.
 def shafts = [
     bone: ['685E47', '90836B', 'B9AA8B', 'DBCCAF', 'F3EAD3'],
     bamboo: ['41411C', '5D6328', '888C36', 'B4AF56', 'D6CB78'],
@@ -22,6 +22,7 @@ def shaftArt = tasks.register('generateShaftArt') {
     dependsOn 'generateArrowArt'
     inputs.files(fileTree('src/main/resources/assets/meow_fletching/textures/item'), fileTree('src/client/resources/assets/meow_fletching/textures/entity/projectiles'))
     inputs.dir(assembled)
+    inputs.dir('src/art/arrowheads')
     outputs.dir(target)
     doLast {
         def assets = new File(target.get().asFile, 'assets/meow_fletching')
@@ -85,10 +86,10 @@ def shaftArt = tasks.register('generateShaftArt') {
         metals.each { metal, palette ->
             def colors = [:]
             flint.eachWithIndex { color, i -> colors[rgba(color)] = rgba(palette[i]) }
-            [point: 'flint_point', piercing_point: 'piercing_point', barbed_point: 'barbed_point'].each { part, original ->
+            ['point', 'piercing_point', 'barbed_point'].each { part ->
                 def name = metal + '_' + part
-                recolorHead(file("src/main/resources/assets/meow_fletching/textures/item/${original}.png"),
-                    new File(assets, "textures/item/${name}.png"), colors)
+                java.nio.file.Files.copy(file("src/art/arrowheads/${name}.png").toPath(),
+                    new File(assets, "textures/item/${name}.png").toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
                 writeModel(name, name, 'generated')
             }
             (['wood'] + shafts.keySet().toList()).each { body ->

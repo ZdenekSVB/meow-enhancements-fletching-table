@@ -7,6 +7,15 @@ Nové číslo verze dostává větší herní změna nebo ucelená sada funkcí.
 - Samostatné šipky do kuše. Vrátíme se k nim, až budou mít vlastní herní využití. Luk i kuše zatím sdílejí šípy.
 - Odlišná životnost dřevěných, kostěných a bambusových dříků.
 
+## 1.6.1 · Nástroje z kuše, hroty a kreativní inventář
+
+- Nabití přemístí jeden skutečný nástroj z opačné ruky do kuše v survivalu i kreativu. Kuše uchová jeho jméno, očarování a opotřebení. Multishot stále vystřelí jediný nástroj.
+- Zásah sekerou vytěží zasažený blok kmene. Dřevo i použitá sekera vypadnou na místě. Těžbu, kořist, opotřebení a případné rozbití nástroje vyhodnocuje hra jako při běžné těžbě v survivalu. Platí to i pro skutečný nástroj nabitý v kreativu.
+- Vystřelený nástroj se za letu otáčí ve směru letu a používá vlastní model předmětu včetně vzhledu z resource packů.
+- Kuše přijímá nástroje zařazené do tagů `minecraft:axes`, `minecraft:pickaxes`, `minecraft:shovels` a `minecraft:hoes`. Další těžební nástroje může mod nebo datapack přidat do `meow_fletching:crossbow_tools`. Uplatní se vlastní těžební pravidla nástroje, tagy těžitelných bloků, požadovaný stupeň nástroje i tabulka kořisti bloku.
+- Samostatné ikony hrotů mají ručně kreslené siluety na mřížce 16×16. Základní pazourkový hrot si zachoval vybraný tvar P2. Oba speciální pazourkové hroty zesílily a jsou viditelně štípané. Železo má rovné ostří s tmavým obrysem, diamant kosočtvercový výbrus a netherit rudou runu a vykrojení u násady. [Všech dvanáct ikon](Vydani/Nahledy/Hroty-1.6.1.png)
+- V kreativním inventáři jsou dvě záložky. **Meow – Lučištnické vybavení** obsahuje stůl, toulec, letku, hroty a nákresy. **Meow – Šípy** obsahuje kompletní a rozpracované šípy včetně vylepšených variant.
+
 ## 1.6.0 · Materiály šípů, nákresy a střelba předměty z kuše
 
 Minecraft Java 26.3 · Fabric · 28. 11. 2026

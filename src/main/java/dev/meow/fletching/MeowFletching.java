@@ -69,6 +69,8 @@ public final class MeowFletching implements ModInitializer {
         new QuiverItem(properties("quiver").stacksTo(1).component(POCKET, Quiver.SINGLE).component(DataComponents.CONTAINER, ItemContainerContents.EMPTY)));
     public static final ResourceKey<CreativeModeTab> CREATIVE_TAB = ResourceKey.create(Registries.CREATIVE_MODE_TAB,
         Identifier.fromNamespaceAndPath(ID, "fletching"));
+    public static final ResourceKey<CreativeModeTab> ARROWS_TAB = ResourceKey.create(Registries.CREATIVE_MODE_TAB,
+        Identifier.fromNamespaceAndPath(ID, "arrows"));
     public static final MenuType<FletchingMenu> MENU = Registry.register(
         BuiltInRegistries.MENU, Identifier.fromNamespaceAndPath(ID, "table"),
         new MenuType<>(FletchingMenu::new, FeatureFlags.VANILLA_SET));
@@ -100,6 +102,8 @@ public final class MeowFletching implements ModInitializer {
             .icon(() -> new ItemStack(QUIVER))
             .displayItems((parameters, entries) -> {
                 entries.accept(Items.FLETCHING_TABLE);
+                entries.accept(QUIVER);
+                entries.accept(FLETCHING);
                 for (var material : HeadMaterial.values())
                     for (var shape : HeadShape.values()) entries.accept(material.point(shape));
                 entries.accept(BARBED_PATTERN);
@@ -108,9 +112,17 @@ public final class MeowFletching implements ModInitializer {
                 entries.accept(RIFT_PATTERN);
                 entries.accept(CROSSWIND_PATTERN);
                 entries.accept(PULSE_PATTERN);
-                entries.accept(FLETCHING);
-                for (ArrowParts parts : ArrowParts.values()) entries.accept(parts.item);
-                entries.accept(QUIVER);
+            }).build());
+        Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, ARROWS_TAB, FabricCreativeModeTab.builder()
+            .title(Component.translatable("itemGroup.meow_fletching.arrows"))
+            .icon(() -> new ItemStack(Items.ARROW))
+            .displayItems((parameters, entries) -> {
+                for (var parts : ArrowParts.values()) {
+                    var arrow = new ItemStack(parts.item);
+                    entries.accept(arrow);
+                    var upgrade = ShaftUpgrade.forMaterial(arrow);
+                    if (upgrade != null) entries.accept(upgrade.upgrade(arrow).result());
+                }
             }).build());
         PayloadTypeRegistry.serverboundPlay().register(QuiverPriority.Update.TYPE, QuiverPriority.Update.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(QuiverPriority.Update.TYPE, (packet, context) ->

@@ -23,8 +23,9 @@ abstract class QuiverDrawMixin {
     private static void meow$loadPayload(ItemStack weapon, ItemStack ammo, LivingEntity shooter,
                                          CallbackInfoReturnable<List<ItemStack>> result) {
         if (!weapon.is(Items.CROSSBOW) || !CrossbowPayload.supports(ammo)) return;
-        var loaded = shooter.hasInfiniteMaterials() ? ammo.copyWithCount(1) : ammo.split(1);
-        if (shooter.hasInfiniteMaterials())
+        boolean creativeCopy = shooter.hasInfiniteMaterials() && !CrossbowPayload.isTool(ammo);
+        var loaded = creativeCopy ? ammo.copyWithCount(1) : ammo.split(1);
+        if (creativeCopy)
             loaded.set(net.minecraft.core.component.DataComponents.INTANGIBLE_PROJECTILE, net.minecraft.util.Unit.INSTANCE);
         result.setReturnValue(List.of(loaded));
     }
