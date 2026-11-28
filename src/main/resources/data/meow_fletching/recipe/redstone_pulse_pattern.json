@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "TPT",
+    "CAC",
+    "RRR"
+  ],
+  "key": {
+    "T": "minecraft:redstone_torch",
+    "P": "minecraft:paper",
+    "C": "minecraft:copper_ingot",
+    "A": "#meow_fletching:complete_arrows",
+    "R": "minecraft:redstone_block"
+  },
+  "result": {
+    "id": "meow_fletching:redstone_pulse_pattern"
+  }
+}

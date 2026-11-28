@@ -1,0 +1,21 @@
+{
+  "values": [
+    "minecraft:arrow",
+    "minecraft:tipped_arrow",
+    "minecraft:spectral_arrow",
+    "meow_fletching:piercing_arrow",
+    "meow_fletching:barbed_arrow",
+    "meow_fletching:blaze_arrow",
+    "meow_fletching:blaze_piercing_arrow",
+    "meow_fletching:blaze_barbed_arrow",
+    "meow_fletching:end_arrow",
+    "meow_fletching:end_piercing_arrow",
+    "meow_fletching:end_barbed_arrow",
+    "meow_fletching:breeze_arrow",
+    "meow_fletching:breeze_piercing_arrow",
+    "meow_fletching:breeze_barbed_arrow",
+    "meow_fletching:copper_arrow",
+    "meow_fletching:copper_piercing_arrow",
+    "meow_fletching:copper_barbed_arrow"
+  ]
+}

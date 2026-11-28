@@ -20,6 +20,7 @@
   "meow_fletching.pattern.hint.barbed": "Nákres ozubeného hrotu může prodávat šípař na třetí úrovni.",
   "meow_fletching.pattern.hint.piercing": "Nákres průrazného hrotu hledej v truhlách na základnách nájezdníků.",
   "itemGroup.meow_fletching.fletching": "Meow – Lučištnictví",
+  "tag.item.meow_fletching.complete_arrows": "Kompletní šípy",
   "meow_fletching.settings.open": "Toulce…",
   "meow_fletching.settings.title": "Který toulec použít jako první?",
   "meow_fletching.settings.hint": "Toulec v ruce má přednost. Pokud z něj nelze vystřelit, použije se další podle zvoleného pořadí. Při shodě rozhoduje pořadí slotů.",
@@ -76,7 +77,17 @@
   "item.meow_fletching.breeze_piercing_arrow": "Průrazný šíp z větrné tyče",
   "item.meow_fletching.breeze_unfletched_barbed_arrow": "Neopeřený ozubený šíp z větrné tyče",
   "item.meow_fletching.breeze_barbed_arrow": "Ozubený šíp z větrné tyče",
-  "meow_fletching.slot.lapis": "Lazurit pro vylepšení dříku",
+  "item.meow_fletching.copper_shaft": "Dřík z hromosvodu",
+  "item.meow_fletching.copper_fletched_shaft": "Opeřený dřík z hromosvodu",
+  "item.meow_fletching.copper_unfletched_arrow": "Neopeřený šíp z hromosvodu",
+  "item.meow_fletching.copper_arrow": "Šíp z hromosvodu",
+  "item.meow_fletching.copper_unfletched_piercing_arrow": "Neopeřený průrazný šíp z hromosvodu",
+  "item.meow_fletching.copper_piercing_arrow": "Průrazný šíp z hromosvodu",
+  "item.meow_fletching.copper_unfletched_barbed_arrow": "Neopeřený ozubený šíp z hromosvodu",
+  "item.meow_fletching.copper_barbed_arrow": "Ozubený šíp z hromosvodu",
   "meow_fletching.upgrade.crosswind": "Boční vítr",
-  "item.meow_fletching.crosswind_pattern": "Nákres dříku – Boční vítr"
+  "item.meow_fletching.crosswind_pattern": "Nákres dříku – Boční vítr",
+  "meow_fletching.upgrade.redstone_pulse": "Redstonový impulz",
+  "meow_fletching.upgrade.cost.redstone": "3 redstony + 2 úrovně",
+  "item.meow_fletching.redstone_pulse_pattern": "Nákres dříku – Redstonový impulz"
 }

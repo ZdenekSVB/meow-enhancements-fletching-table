@@ -12,6 +12,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.item.component.ItemContainerContents;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.fabricmc.fabric.api.loot.v3.LootTableEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
@@ -50,6 +51,7 @@ public final class MeowFletching implements ModInitializer {
     public static final Item PIERCING_PATTERN = part("piercing_pattern");
     public static final Item EMBER_PATTERN = part("ember_trail_pattern");
     public static final Item CROSSWIND_PATTERN = part("crosswind_pattern");
+    public static final Item PULSE_PATTERN = part("redstone_pulse_pattern");
     public static final Item RIFT_PATTERN = part("rift_strike_pattern");
     public static final DataComponentType<net.minecraft.util.Unit> ATTUNED = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE,
         Identifier.fromNamespaceAndPath(ID, "attuned_shaft"), DataComponentType.<net.minecraft.util.Unit>builder()
@@ -90,6 +92,8 @@ public final class MeowFletching implements ModInitializer {
     public void onInitialize() {
         BlueprintShelf.initialize();
         BlazeEmbers.initialize();
+        RedstonePulse.initialize();
+        ServerLivingEntityEvents.AFTER_DAMAGE.register(PiercingArrows::afterDamage);
         Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, CREATIVE_TAB, FabricCreativeModeTab.builder()
             .title(Component.translatable("itemGroup.meow_fletching.fletching"))
             .icon(() -> new ItemStack(QUIVER))
@@ -103,6 +107,7 @@ public final class MeowFletching implements ModInitializer {
                 entries.accept(EMBER_PATTERN);
                 entries.accept(RIFT_PATTERN);
                 entries.accept(CROSSWIND_PATTERN);
+                entries.accept(PULSE_PATTERN);
                 entries.accept(FLETCHING);
                 for (ArrowParts parts : ArrowParts.values()) entries.accept(parts.item);
                 entries.accept(QUIVER);

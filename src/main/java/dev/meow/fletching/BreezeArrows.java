@@ -2,7 +2,6 @@ package dev.meow.fletching;
 
 import dev.meow.fletching.mixin.WindChargeAccess;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityTypes;
@@ -42,21 +41,20 @@ public final class BreezeArrows {
             if (target instanceof Player player && (player.getAbilities().flying
                 || owner instanceof Player shooter && !shooter.canHarmPlayer(player))) continue;
             var center = target.getBoundingBox().getCenter();
-            double fraction = center.subtract(from).dot(segment) / lengthSqr;
-            if (fraction < 0 || fraction > 1) continue;
+            double fraction = Mth.clamp(center.subtract(from).dot(segment) / lengthSqr, 0.0, 1.0);
             var nearest = from.add(segment.scale(fraction));
             var outward = center.subtract(nearest);
             double distance = outward.length();
-            if (distance < 1.0e-4 || distance >= RADIUS) continue;
+            if (distance >= RADIUS) continue;
             if (level.clip(new ClipContext(nearest, center, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, arrow))
                 .getType() != HitResult.Type.MISS) continue;
             double strength = 0.75 * (1 - distance / RADIUS)
                 * (1 - Mth.clamp(target.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE), 0, 1));
             if (strength <= 0) continue;
             pushed.add(target.getId());
-            target.push(outward.scale(strength / distance));
+            var direction = distance < 1.0e-4 ? segment.normalize() : outward.scale(1.0 / distance);
+            target.push(direction.scale(strength));
             target.syncVelocity = true;
-            level.sendParticles(ParticleTypes.SMALL_GUST, nearest.x, nearest.y, nearest.z, 1, 0, 0, 0, 0);
         }
     }
 }

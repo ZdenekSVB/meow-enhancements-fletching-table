@@ -81,6 +81,61 @@ public final class BreezeArrowTest {
         test.succeed();
     }
 
+    @GameTest
+    public void crosswindFollowsTheArrowEveryTick(GameTestHelper test) {
+        var level = test.getLevel();
+        var origin = Vec3.atCenterOf(test.absolutePos(new BlockPos(1, 33, 1)));
+        var ammo = ShaftUpgrade.CROSSWIND.upgrade(new ItemStack(ArrowParts.BREEZE_COMPLETE.item)).result();
+        var arrow = shoot(level, ammo, origin);
+        arrow.setDeltaMovement(0.25, 0, 0);
+        var target = cow(level, origin.add(0.6, -0.6, 1.1));
+        // Let this mob simulate its normal movement between pushes.
+        target.setNoAi(false);
+        for (int tick = 0; tick < 2; tick++) {
+            double before = target.getDeltaMovement().z;
+            double z = target.getZ();
+            arrow.tick();
+            test.assertTrue(target.getDeltaMovement().z > before, "Nearby mob is pushed away on flight tick " + tick);
+            target.tick();
+            test.assertTrue(target.getZ() > z, "The mob moves outward on flight tick " + tick);
+        }
+        target.setPos(origin.add(0, 0, 5));
+        target.setDeltaMovement(Vec3.ZERO);
+        arrow.tick();
+        test.assertTrue(target.getDeltaMovement().equals(Vec3.ZERO), "No further push outside the moving wind");
+        arrow.discard();
+        target.discard();
+        test.succeed();
+    }
+
+    @GameTest
+    public void crosswindHalvesDrop(GameTestHelper test) {
+        var level = test.getLevel();
+        var origin = Vec3.atCenterOf(test.absolutePos(new BlockPos(1, 42, 1)));
+        for (var parts : new ArrowParts[]{ArrowParts.BREEZE_WOOD, ArrowParts.BREEZE_COMPLETE}) {
+            var ammo = new ItemStack(parts.item);
+            var plain = shoot(level, ammo, origin);
+            var upgraded = shoot(level, ShaftUpgrade.CROSSWIND.upgrade(ammo).result(), origin.add(0, 0, 6));
+            plain.setNoGravity(false);
+            upgraded.setNoGravity(false);
+            plain.setDeltaMovement(0.8, 0, 0);
+            upgraded.setDeltaMovement(0.8, 0, 0);
+            for (int tick = 0; tick < 12; tick++) {
+                plain.tick();
+                upgraded.tick();
+            }
+            double plainDrop = origin.y - plain.getY();
+            double upgradedDrop = origin.y - upgraded.getY();
+            com.mojang.logging.LogUtils.getLogger().info("Breeze arrow drop [{}] after 12 ticks: basic {}, crosswind {}", parts, plainDrop, upgradedDrop);
+            test.assertTrue(plainDrop > 1 && Math.abs(upgradedDrop - plainDrop * 0.5) < 0.00001,
+                "Actual drop after 12 ticks: " + plainDrop + " basic, " + upgradedDrop + " upgraded");
+            test.assertTrue(Math.abs(plain.getX() - upgraded.getX()) < 0.00001, "Horizontal travel stays the same");
+            plain.discard();
+            upgraded.discard();
+        }
+        test.succeed();
+    }
+
     private static Cow cow(ServerLevel level, Vec3 feet) {
         var cow = new Cow(EntityTypes.COW, level);
         cow.setPos(feet);

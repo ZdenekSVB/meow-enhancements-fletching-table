@@ -6,6 +6,7 @@ import groovy.json.JsonOutput
 def shafts = [
     blaze: ['713114', '9F4012', 'D37319', 'F3AC33', 'FFE77A'],
     breeze: ['2F527F', '3E5E87', '576C9D', '7A82C4', 'BFAFC9'],
+    copper: ['79422F', '9A5038', 'B26247', 'D67B5B', 'E3826C'],
     end:   ['595367', '80788A', 'ACA9B7', 'D9D9DE', 'FFF9ED']
 ]
 def wood = ['382819', '52391E', '795329', '9D7339', 'B99050']
@@ -74,6 +75,8 @@ def shaftArt = tasks.register('generateShaftArt') {
         ]
         def ink = [o: '55402E', s: '977451', l: 'C7A777', p: 'EAD9AF']
         def seals = [
+            redstone_pulse: [outline: '762B27', mid: 'C63C2B', light: 'FF7150', rows: [
+                '........', '..####..', '..#++#..', '..#mm#..', '###mm###', '#++##++#', '###..###', '........']],
             crosswind: [outline: '2F527F', mid: '7A82C4', light: 'BFAFC9', rows: [
                 '....##..', '...#++#.', '....#m#.', '.####m..',
                 '#++mm...', '.###.##.', '...#+m#.', '....##..']],

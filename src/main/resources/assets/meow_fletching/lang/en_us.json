@@ -20,6 +20,7 @@
   "meow_fletching.pattern.hint.barbed": "A journeyman fletcher may sell the barbed arrowhead pattern.",
   "meow_fletching.pattern.hint.piercing": "Look for the piercing arrowhead pattern in pillager outpost chests.",
   "itemGroup.meow_fletching.fletching": "Meow – Archery",
+  "tag.item.meow_fletching.complete_arrows": "Complete Arrows",
   "meow_fletching.settings.open": "Quivers…",
   "meow_fletching.settings.title": "Which quiver should fire first?",
   "meow_fletching.settings.hint": "A held quiver takes priority. If it cannot supply an arrow, the next quiver follows your preference. Ties follow inventory slot order.",
@@ -76,7 +77,17 @@
   "item.meow_fletching.breeze_piercing_arrow": "Breeze Piercing Arrow",
   "item.meow_fletching.breeze_unfletched_barbed_arrow": "Breeze Unfletched Barbed Arrow",
   "item.meow_fletching.breeze_barbed_arrow": "Breeze Barbed Arrow",
-  "meow_fletching.slot.lapis": "Lapis lazuli for shaft upgrades",
+  "item.meow_fletching.copper_shaft": "Copper Shaft",
+  "item.meow_fletching.copper_fletched_shaft": "Copper Fletched Shaft",
+  "item.meow_fletching.copper_unfletched_arrow": "Copper Unfletched Arrow",
+  "item.meow_fletching.copper_arrow": "Copper Arrow",
+  "item.meow_fletching.copper_unfletched_piercing_arrow": "Copper Unfletched Piercing Arrow",
+  "item.meow_fletching.copper_piercing_arrow": "Copper Piercing Arrow",
+  "item.meow_fletching.copper_unfletched_barbed_arrow": "Copper Unfletched Barbed Arrow",
+  "item.meow_fletching.copper_barbed_arrow": "Copper Barbed Arrow",
   "meow_fletching.upgrade.crosswind": "Crosswind",
-  "item.meow_fletching.crosswind_pattern": "Shaft Blueprint – Crosswind"
+  "item.meow_fletching.crosswind_pattern": "Shaft Blueprint – Crosswind",
+  "meow_fletching.upgrade.redstone_pulse": "Redstone Pulse",
+  "meow_fletching.upgrade.cost.redstone": "3 redstone + 2 levels",
+  "item.meow_fletching.redstone_pulse_pattern": "Shaft Blueprint – Redstone Pulse"
 }

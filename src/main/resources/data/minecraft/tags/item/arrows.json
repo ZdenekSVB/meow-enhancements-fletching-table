@@ -15,6 +15,10 @@
     "meow_fletching:breeze_shaft", "meow_fletching:breeze_fletched_shaft",
     "meow_fletching:breeze_unfletched_arrow", "meow_fletching:breeze_arrow",
     "meow_fletching:breeze_unfletched_piercing_arrow", "meow_fletching:breeze_piercing_arrow",
-    "meow_fletching:breeze_unfletched_barbed_arrow", "meow_fletching:breeze_barbed_arrow"
+    "meow_fletching:breeze_unfletched_barbed_arrow", "meow_fletching:breeze_barbed_arrow",
+    "meow_fletching:copper_shaft", "meow_fletching:copper_fletched_shaft",
+    "meow_fletching:copper_unfletched_arrow", "meow_fletching:copper_arrow",
+    "meow_fletching:copper_unfletched_piercing_arrow", "meow_fletching:copper_piercing_arrow",
+    "meow_fletching:copper_unfletched_barbed_arrow", "meow_fletching:copper_barbed_arrow"
   ]
 }

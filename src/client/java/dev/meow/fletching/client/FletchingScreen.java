@@ -217,8 +217,8 @@ public final class FletchingScreen extends AbstractContainerScreen<FletchingMenu
             int i = hoveredSlot.index;
             if (i >= FletchingMenu.FIRST_PATTERN_SLOT)
                 graphics.setTooltipForNextFrame(font, BlueprintShelf.pattern(i - FletchingMenu.FIRST_PATTERN_SLOT).getDefaultInstance().getHoverName(), mouseX, mouseY);
-            else if (i == FletchingMenu.LAPIS_SLOT)
-                graphics.setTooltipForNextFrame(font, label("slot.lapis"), mouseX, mouseY);
+            else if (i == FletchingMenu.UPGRADE_SLOT && hoveredSlot.isActive())
+                graphics.setTooltipForNextFrame(font, menu.upgradeOption().ingredient.getDefaultInstance().getHoverName(), mouseX, mouseY);
             else if (i < TABLE_SLOTS.length || i == FletchingMenu.HOLDER)
                 graphics.setTooltipForNextFrame(font, label(i == FletchingMenu.HOLDER ? "quiver.insert" : "slot." + TABLE_SLOTS[i]), mouseX, mouseY);
         }
@@ -250,15 +250,15 @@ public final class FletchingScreen extends AbstractContainerScreen<FletchingMenu
             }
             return;
         }
-        var lapis = menu.getSlot(FletchingMenu.LAPIS_SLOT);
-        if (lapis.isActive() && !lapis.hasItem()) {
-            graphics.fakeItem(new ItemStack(Items.LAPIS_LAZULI), x + lapis.x, y + lapis.y);
-            graphics.fill(x + lapis.x, y + lapis.y, x + lapis.x + 16, y + lapis.y + 16, 0xBFADA28F);
+        var ingredient = menu.getSlot(FletchingMenu.UPGRADE_SLOT);
+        if (ingredient.isActive() && !ingredient.hasItem()) {
+            graphics.fakeItem(new ItemStack(menu.upgradeOption().ingredient), x + ingredient.x, y + ingredient.y);
+            graphics.fill(x + ingredient.x, y + ingredient.y, x + ingredient.x + 16, y + ingredient.y + 16, 0xBFADA28F);
         }
         var upgrade = menu.upgradeOption();
         if (!menu.quiversTab() && upgrade != null) {
             graphics.text(font, label(upgrade.label), x + 10, y + 66, 0xFF514539, false);
-            graphics.text(font, label(menu.supports(upgrade) ? "upgrade.cost" : "upgrade.locked"), x + 10, y + 77, 0xFF5C4C36, false);
+            graphics.text(font, label(menu.supports(upgrade) ? (upgrade.ingredient == Items.REDSTONE ? "upgrade.cost.redstone" : "upgrade.cost") : "upgrade.locked"), x + 10, y + 77, 0xFF5C4C36, false);
         }
         if (menu.quiversTab() && !Quiver.isQuiver(menu.quiver())) {
             graphics.text(font, label("quiver.insert"), x + 42, y + 30, 0xFF554936, false);

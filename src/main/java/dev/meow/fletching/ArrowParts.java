@@ -1,5 +1,7 @@
 package dev.meow.fletching;
 
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.level.block.LightningRodBlock;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -37,16 +39,25 @@ public enum ArrowParts {
     BREEZE_UNFLETCHED_PIERCING(Body.BREEZE, UNFLETCHED_PIERCING, "breeze_unfletched_piercing_arrow"),
     BREEZE_PIERCING(Body.BREEZE, PIERCING, "breeze_piercing_arrow"),
     BREEZE_UNFLETCHED_BARBED(Body.BREEZE, UNFLETCHED_BARBED, "breeze_unfletched_barbed_arrow"),
-    BREEZE_BARBED(Body.BREEZE, BARBED, "breeze_barbed_arrow");
+    BREEZE_BARBED(Body.BREEZE, BARBED, "breeze_barbed_arrow"),
+    COPPER_WOOD(Body.COPPER, WOOD, "copper_shaft"),
+    COPPER_FEATHER(Body.COPPER, FEATHER, "copper_fletched_shaft"),
+    COPPER_FLINT(Body.COPPER, FLINT, "copper_unfletched_arrow"),
+    COPPER_COMPLETE(Body.COPPER, COMPLETE, "copper_arrow"),
+    COPPER_UNFLETCHED_PIERCING(Body.COPPER, UNFLETCHED_PIERCING, "copper_unfletched_piercing_arrow"),
+    COPPER_PIERCING(Body.COPPER, PIERCING, "copper_piercing_arrow"),
+    COPPER_UNFLETCHED_BARBED(Body.COPPER, UNFLETCHED_BARBED, "copper_unfletched_barbed_arrow"),
+    COPPER_BARBED(Body.COPPER, BARBED, "copper_barbed_arrow");
 
     public enum Body {
-        WOOD, BLAZE, END, BREEZE;
+        WOOD, BLAZE, END, BREEZE, COPPER;
 
         public static Body fromRaw(Item item) {
             if (item == Items.STICK) return WOOD;
             if (item == Items.BLAZE_ROD) return BLAZE;
             if (item == Items.END_ROD) return END;
             if (item == Items.BREEZE_ROD) return BREEZE;
+            if (item instanceof BlockItem rod && rod.getBlock() instanceof LightningRodBlock) return COPPER;
             return null;
         }
     }

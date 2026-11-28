@@ -5,11 +5,20 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.Slot;
 
 public final class QuiverScreen extends AbstractContainerScreen<QuiverMenu> {
     public QuiverScreen(QuiverMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title, 176, 148);
         inventoryLabelY = 54;
+    }
+
+    @Override
+    protected void extractSlot(GuiGraphicsExtractor g, Slot slot, int mouseX, int mouseY) {
+        super.extractSlot(g, slot, mouseX, mouseY);
+        if (slot.index < menu.pocketCount() && slot.index != menu.selectedPocket()) {
+            InventorySlotSprite.shadePocket(g, slot.x - InventorySlotSprite.ITEM_INSET, slot.y - InventorySlotSprite.ITEM_INSET);
+        }
     }
 
     @Override

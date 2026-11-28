@@ -27,6 +27,7 @@ public record QuiverPreview(Quiver.Preview contents) implements ClientTooltipCom
                 g.fakeItem(stack, itemX, itemY);
                 g.itemDecorations(font, stack, itemX, itemY);
             }
+            if (i != contents.selected()) InventorySlotSprite.shadePocket(g, left, y);
         }
     }
 }

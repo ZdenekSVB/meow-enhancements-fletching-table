@@ -8,7 +8,8 @@
     "fabric-gametest": [
       "dev.meow.fletching.FletchingGameTest",
       "dev.meow.fletching.ArrowheadBalanceTest",
-      "dev.meow.fletching.BreezeArrowTest"
+      "dev.meow.fletching.BreezeArrowTest",
+      "dev.meow.fletching.CopperArrowTest"
     ],
     "fabric-client-gametest": [
       "dev.meow.fletching.FletchingClientTest"

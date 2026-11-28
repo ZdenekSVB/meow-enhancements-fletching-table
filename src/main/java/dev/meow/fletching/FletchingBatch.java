@@ -4,7 +4,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
-public record FletchingBatch(int bases, int tips, int feathers, ItemStack output, int levels, int lapis) {
+public record FletchingBatch(int bases, int tips, int feathers, ItemStack output, int levels, int ingredients) {
     public static final int PIECES = 4;
 
     private FletchingBatch(int bases, int tips, int feathers, Item product, int count) {

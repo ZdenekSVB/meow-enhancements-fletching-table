@@ -28,6 +28,12 @@ abstract class ArrowImpactMixin {
     @Unique private double meow$traveled;
     @Unique private IntOpenHashSet meow$pushed;
 
+    @Inject(method = "tick", at = @At("HEAD"))
+    private void meow$resetCrosswindTargets(CallbackInfo ci) {
+        // Piercing can split one tick into multiple movement segments.
+        if (meow$pushed != null) meow$pushed.clear();
+    }
+
     @Inject(method = "tick", at = @At("TAIL"))
     private void meow$dropSlowEndArrow(CallbackInfo ci) {
         var arrow = (AbstractArrow) (Object) this;

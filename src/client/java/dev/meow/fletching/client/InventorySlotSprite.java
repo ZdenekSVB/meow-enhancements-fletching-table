@@ -15,6 +15,10 @@ final class InventorySlotSprite {
         g.blitSprite(RenderPipelines.GUI_TEXTURED, selected ? SELECTED : POCKET, left, top, POCKET_SIZE, POCKET_SIZE);
     }
 
+    static void shadePocket(GuiGraphicsExtractor g, int left, int top) {
+        g.blitSprite(RenderPipelines.GUI_TEXTURED, POCKET, left, top, POCKET_SIZE, POCKET_SIZE, 0x64000000);
+    }
+
     static void drawInventory(GuiGraphicsExtractor g, int x, int y, boolean occupiedWorkSlot) {
         g.fill(x - 1, y - 1, x + 17, y + 17, 0xFF736A5C);
         g.fill(x, y, x + 17, y + 17, 0xFFF6EFDD);

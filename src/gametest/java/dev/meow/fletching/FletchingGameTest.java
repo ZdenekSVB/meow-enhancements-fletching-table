@@ -86,7 +86,8 @@ public final class FletchingGameTest {
             menu.clickMenuButton(player, ARROWS_TAB);
             context.assertTrue(menu.clickMenuButton(player, id), "Stored scroll unlocks the head");
             checkCraft(context, menu, player, null, 0, Items.FLINT, 1, null, 0, shape.point(), 4);
-            for (var rod : new Item[]{Items.STICK, Items.BLAZE_ROD, Items.END_ROD, Items.BREEZE_ROD}) {
+            for (var rod : new Item[]{Items.STICK, Items.BLAZE_ROD, Items.END_ROD, Items.BREEZE_ROD,
+                    Items.LIGHTNING_ROD.weathering().unaffected(), Items.LIGHTNING_ROD.waxed().oxidized()}) {
                 var body = ArrowParts.Body.fromRaw(rod);
                 var full = ArrowParts.of(body, shape.point(), true);
                 checkCraft(context, menu, player, rod, 1, Items.FLINT, 1, Items.FEATHER, 1, full.item, 6);
@@ -198,10 +199,10 @@ public final class FletchingGameTest {
         var menu = new FletchingMenu(1, player.getInventory());
         var lapis = new ItemStack(Items.LAPIS_LAZULI, 3);
         context.assertFalse(menu.getSlot(TIP).mayPlace(lapis), "Lapis does not fit the arrowhead slot");
-        context.assertFalse(menu.getSlot(LAPIS_SLOT).isActive(), "No material hides the lapis slot");
+        context.assertFalse(menu.getSlot(UPGRADE_SLOT).isActive(), "No material hides the lapis slot");
         menu.getSlot(4).set(lapis);
         menu.quickMoveStack(player, 4);
-        context.assertFalse(menu.getSlot(LAPIS_SLOT).hasItem(), "Shift-click cannot fill the hidden slot");
+        context.assertFalse(menu.getSlot(UPGRADE_SLOT).hasItem(), "Shift-click cannot fill the hidden slot");
         menu.getSlot(SHAFT).set(new ItemStack(Items.BREEZE_ROD));
         menu.getSlot(TIP).set(new ItemStack(Items.FLINT));
         menu.getSlot(FEATHER).set(new ItemStack(Items.FEATHER));
@@ -214,34 +215,37 @@ public final class FletchingGameTest {
                 case EMBER_TRAIL -> Items.BLAZE_ROD;
                 case RIFT_STRIKE -> Items.END_ROD;
                 case CROSSWIND -> Items.BREEZE_ROD;
+                case REDSTONE_PULSE -> Items.LIGHTNING_ROD.weathering().unaffected();
             };
             menu.getSlot(SHAFT).set(new ItemStack(rod));
             player.giveExperienceLevels(2);
             menu.broadcastChanges();
-            context.assertFalse(menu.getSlot(LAPIS_SLOT).isActive(), "Only the matching blueprint reveals the slot");
+            context.assertFalse(menu.getSlot(UPGRADE_SLOT).isActive(), "Only the matching blueprint reveals the slot");
             menu.getSlot(FIRST_PATTERN_SLOT + upgrade.shelfSlot).set(new ItemStack(BlueprintShelf.pattern(upgrade.shelfSlot)));
-            context.assertTrue(menu.getSlot(LAPIS_SLOT).isActive(), "Material and blueprint reveal the slot");
-            menu.getSlot(4).set(new ItemStack(Items.LAPIS_LAZULI, 3));
+            context.assertTrue(menu.getSlot(UPGRADE_SLOT).isActive(), "Material and blueprint reveal the slot");
+            var wrong = upgrade.ingredient == Items.REDSTONE ? Items.LAPIS_LAZULI : Items.REDSTONE;
+            context.assertFalse(menu.getSlot(UPGRADE_SLOT).mayPlace(new ItemStack(wrong)), "Slot rejects the other catalyst");
+            menu.getSlot(4).set(new ItemStack(upgrade.ingredient, 3));
             menu.quickMoveStack(player, 4);
-            context.assertValueEqual(menu.getSlot(LAPIS_SLOT).getItem().getCount(), 3, "Shift-click moves lapis above the arrow");
-            int beforeRefund = player.getInventory().countItem(Items.LAPIS_LAZULI);
+            context.assertValueEqual(menu.getSlot(UPGRADE_SLOT).getItem().getCount(), 3, "Shift-click moves catalyst above the arrow");
+            int beforeRefund = player.getInventory().countItem(upgrade.ingredient);
             menu.getSlot(FIRST_PATTERN_SLOT + upgrade.shelfSlot).set(ItemStack.EMPTY);
             menu.broadcastChanges();
-            context.assertFalse(menu.getSlot(LAPIS_SLOT).isActive() || menu.getSlot(LAPIS_SLOT).hasItem(), "Removing the scroll hides and empties the slot");
-            context.assertValueEqual(player.getInventory().countItem(Items.LAPIS_LAZULI), beforeRefund + 3, "Unused lapis returned once");
+            context.assertFalse(menu.getSlot(UPGRADE_SLOT).isActive() || menu.getSlot(UPGRADE_SLOT).hasItem(), "Removing the scroll hides and empties the slot");
+            context.assertValueEqual(player.getInventory().countItem(upgrade.ingredient), beforeRefund + 3, "Unused catalyst returned once");
             menu.getSlot(FIRST_PATTERN_SLOT + upgrade.shelfSlot).set(new ItemStack(BlueprintShelf.pattern(upgrade.shelfSlot)));
-            menu.getSlot(LAPIS_SLOT).set(new ItemStack(Items.LAPIS_LAZULI, 3));
+            menu.getSlot(UPGRADE_SLOT).set(new ItemStack(upgrade.ingredient, 3));
             player.giveExperienceLevels(-2);
             menu.broadcastChanges();
             context.assertFalse(menu.getSlot(OUTPUT).hasItem(), "Levels are required");
             player.giveExperienceLevels(2);
-            menu.getSlot(LAPIS_SLOT).set(new ItemStack(Items.LAPIS_LAZULI, 2));
-            context.assertFalse(menu.getSlot(OUTPUT).hasItem(), "Three lapis are required");
-            menu.getSlot(LAPIS_SLOT).set(new ItemStack(Items.LAPIS_LAZULI, 3));
+            menu.getSlot(UPGRADE_SLOT).set(new ItemStack(upgrade.ingredient, 2));
+            context.assertFalse(menu.getSlot(OUTPUT).hasItem(), "Three catalyst are required");
+            menu.getSlot(UPGRADE_SLOT).set(new ItemStack(upgrade.ingredient, 3));
             menu.clicked(OUTPUT, 0, ContainerInput.PICKUP, player);
             var enchanted = menu.getCarried().copy();
             context.assertTrue(enchanted.getCount() == 4 && enchanted.hasFoil() && upgrade.active(enchanted), "One rod gives four attuned shafts");
-            context.assertTrue(player.experienceLevel == 0 && !menu.getSlot(LAPIS_SLOT).hasItem() && !menu.getSlot(SHAFT).hasItem(), "A completed batch takes payment once");
+            context.assertTrue(player.experienceLevel == 0 && !menu.getSlot(UPGRADE_SLOT).hasItem() && !menu.getSlot(SHAFT).hasItem(), "A completed batch takes payment once");
             menu.setCarried(ItemStack.EMPTY);
             menu.getSlot(SHAFT).set(enchanted);
             menu.getSlot(TIP).set(new ItemStack(Items.FLINT));
@@ -251,7 +255,7 @@ public final class FletchingGameTest {
             context.assertTrue(full.getCount() == 4 && full.hasFoil() && upgrade.active(full), "Finishing an arrow preserves its upgrade");
             menu.setCarried(ItemStack.EMPTY);
             menu.getSlot(SHAFT).set(full);
-            context.assertFalse(menu.getSlot(LAPIS_SLOT).isActive(), "An attuned arrow hides the lapis slot");
+            context.assertFalse(menu.getSlot(UPGRADE_SLOT).isActive(), "An attuned arrow hides the lapis slot");
             context.assertFalse(menu.getSlot(OUTPUT).hasItem(), "Cannot pay twice for the same upgrade");
         }
         context.succeed();
@@ -555,11 +559,12 @@ public final class FletchingGameTest {
             if (loot.getRandomItems(params, seed * 0x9E3779B97F4A7C15L).stream().anyMatch(stack -> stack.is(MeowFletching.PIERCING_PATTERN))) drops++;
         }
         context.assertTrue(drops > 0 && drops < 48, "Outpost chest pattern rolls: " + drops + "/48");
-        for (var upgrade : ShaftUpgrade.values()) {
+        for (var upgrade : List.of(ShaftUpgrade.EMBER_TRAIL, ShaftUpgrade.RIFT_STRIKE, ShaftUpgrade.CROSSWIND)) {
             var key = switch (upgrade) {
                 case EMBER_TRAIL -> net.minecraft.world.level.storage.loot.BuiltInLootTables.NETHER_BRIDGE;
                 case RIFT_STRIKE -> net.minecraft.world.level.storage.loot.BuiltInLootTables.END_CITY_TREASURE;
                 case CROSSWIND -> net.minecraft.world.level.storage.loot.BuiltInLootTables.TRIAL_CHAMBERS_ENTRANCE;
+                default -> throw new AssertionError(upgrade);
             };
             var table = level.getServer().reloadableRegistries().getLootTable(key);
             int found = 0;
@@ -619,8 +624,10 @@ public final class FletchingGameTest {
         var quiver = new ItemStack(MeowFletching.QUIVER);
         player.getInventory().setItem(5, quiver);
         for (var weapon : new Item[]{Items.BOW, Items.CROSSBOW}) {
-            for (var parts : new ArrowParts[]{ArrowParts.END_PIERCING, ArrowParts.BLAZE_BARBED, ArrowParts.BREEZE_COMPLETE}) {
-                Quiver.store(quiver, List.of(new ItemStack(parts.item, 4)));
+            for (var parts : new ArrowParts[]{ArrowParts.END_PIERCING, ArrowParts.BLAZE_BARBED, ArrowParts.BREEZE_COMPLETE, ArrowParts.COPPER_COMPLETE}) {
+                var ammo = new ItemStack(parts.item, 4);
+                if (parts == ArrowParts.BREEZE_COMPLETE) ammo = ShaftUpgrade.CROSSWIND.upgrade(ammo).result();
+                Quiver.store(quiver, List.of(ammo));
                 var stack = new ItemStack(weapon);
                 player.setItemInHand(InteractionHand.MAIN_HAND, stack);
                 weapon.use(level, player, InteractionHand.MAIN_HAND);
@@ -631,6 +638,11 @@ public final class FletchingGameTest {
                 var arrows = level.getEntitiesOfClass(Arrow.class, player.getBoundingBox().inflate(3),
                     shot -> shot.getOwner() == player && shot.getPickupItemStackOrigin().is(parts.item));
                 context.assertValueEqual(arrows.size(), 1, "Weapon spawns the selected elemental arrow");
+                if (parts == ArrowParts.BREEZE_COMPLETE) {
+                    var shot = arrows.getFirst();
+                    context.assertTrue(ShaftUpgrade.CROSSWIND.active(shot.getPickupItemStackOrigin())
+                        && Math.abs(shot.getGravity() - 0.025) < 0.000001, "Crosswind survives drawing from a quiver with " + weapon);
+                }
                 context.assertValueEqual(Quiver.contents(quiver).getFirst().getCount(), 3, "Consumes one arrow");
                 arrows.getFirst().discard();
                 player.stopUsingItem();
