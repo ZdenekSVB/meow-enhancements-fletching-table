@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "meow_fletching",
+  "version": "${version}",
+  "name": "Meow Enhancements — Fletching Table",
+  "description": "Assemble arrows and finish incomplete batches at the fletching table.",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["dev.meow.fletching.MeowFletching"],
+    "client": ["dev.meow.fletching.client.MeowFletchingClient"]
+  },
+  "mixins": ["meow_fletching.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.16.14",
+    "minecraft": "1.21.1",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}

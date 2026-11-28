@@ -1,0 +1,47 @@
+plugins {
+    id 'fabric-loom' version '1.9.2'
+}
+
+version = '1.0.0+1.21.1'
+group = 'dev.meow.fletching'
+
+loom {
+    splitEnvironmentSourceSets()
+    mods {
+        meow_fletching {
+            sourceSet sourceSets.main
+            sourceSet sourceSets.client
+        }
+        meow_fletching_test {
+            sourceSet sourceSets.test
+        }
+    }
+    runs {
+        gameTest {
+            server()
+            source sourceSets.test
+            runDir 'build/gametest'
+            vmArg '-Dfabric-api.gametest'
+            vmArg "-Dfabric-api.gametest.report-file=${layout.buildDirectory.file('gametest-results.xml').get().asFile}"
+        }
+    }
+}
+
+dependencies {
+    minecraft 'com.mojang:minecraft:1.21.1'
+    mappings 'net.fabricmc:yarn:1.21.1+build.3:v2'
+    modImplementation 'net.fabricmc:fabric-loader:0.16.14'
+    modImplementation 'net.fabricmc.fabric-api:fabric-api:0.116.7+1.21.1'
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(21)
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+processResources {
+    inputs.property 'version', project.version
+    filesMatching('fabric.mod.json') { expand(version: project.version) }
+}

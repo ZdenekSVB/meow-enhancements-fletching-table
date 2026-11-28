@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "meow_fletching_test",
+  "version": "1.0.0",
+  "name": "Fletching Game Tests",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-gametest": [
+      "dev.meow.fletching.FletchingGameTest"
+    ]
+  }
+}

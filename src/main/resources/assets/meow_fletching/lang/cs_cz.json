@@ -1,0 +1,12 @@
+{
+  "item.meow_fletching.wooden_arrow": "Dřík šípu",
+  "item.meow_fletching.feathered_wooden_arrow": "Opeřený dřevěný šíp",
+  "item.meow_fletching.unfletched_flint_arrow": "Neopeřený pazourkový šíp",
+  "item.meow_fletching.flint_point": "Pazourkový hrot",
+  "item.meow_fletching.fletching": "Opeření šípu",
+  "meow_fletching.work": "Vlož suroviny nebo díly",
+  "meow_fletching.make": "%s × %s",
+  "meow_fletching.slot.base": "Tyčka nebo rozpracované šípy",
+  "meow_fletching.slot.tip": "Pazourek nebo pazourkový hrot",
+  "meow_fletching.slot.feather": "Pírko nebo opeření šípu"
+}

@@ -1,0 +1,12 @@
+{
+  "item.meow_fletching.wooden_arrow": "Arrow Shaft",
+  "item.meow_fletching.feathered_wooden_arrow": "Fletched Wooden Arrow",
+  "item.meow_fletching.unfletched_flint_arrow": "Unfletched Flint Arrow",
+  "item.meow_fletching.flint_point": "Flint Arrowhead",
+  "item.meow_fletching.fletching": "Arrow Fletching",
+  "meow_fletching.work": "Add materials or parts",
+  "meow_fletching.make": "%s × %s",
+  "meow_fletching.slot.base": "Stick or unfinished arrows",
+  "meow_fletching.slot.tip": "Flint or flint arrowhead",
+  "meow_fletching.slot.feather": "Feather or arrow fletching"
+}

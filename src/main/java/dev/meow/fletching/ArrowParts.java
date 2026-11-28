@@ -1,0 +1,37 @@
+package dev.meow.fletching;
+
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+
+public enum ArrowParts {
+    WOOD(false, false, MeowFletching.WOODEN),
+    FEATHER(false, true, MeowFletching.FEATHERED),
+    FLINT(true, false, MeowFletching.FLINT),
+    COMPLETE(true, true, Items.ARROW);
+
+    public static final float UNFLETCHED_SPEED = 0.75f;
+
+    public final boolean tipped;
+    public final boolean feathered;
+    public final Item item;
+
+    ArrowParts(boolean tipped, boolean feathered, Item item) {
+        this.tipped = tipped;
+        this.feathered = feathered;
+        this.item = item;
+    }
+
+    // Ordinary, tipped and spectral arrows use the original projectile behaviour.
+    public static ArrowParts incomplete(ItemStack stack) {
+        if (stack.isOf(WOOD.item)) return WOOD;
+        if (stack.isOf(FEATHER.item)) return FEATHER;
+        if (stack.isOf(FLINT.item)) return FLINT;
+        return null;
+    }
+
+    public static ArrowParts of(boolean tip, boolean feather) {
+        if (tip) return feather ? COMPLETE : FLINT;
+        return feather ? FEATHER : WOOD;
+    }
+}
