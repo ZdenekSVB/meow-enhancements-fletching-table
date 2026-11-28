@@ -1,0 +1,54 @@
+import groovy.json.JsonOutput
+import java.awt.image.BufferedImage
+import javax.imageio.ImageIO
+
+// The template describes the empty body. The caller provides the offset of that body
+// in each loaded sprite so the fletching always stays outside the dye masks.
+ext.quiverPaintLayers = { File assets, String name, BufferedImage icon, BufferedImage body, List offset ->
+    def mask = [
+        '................', '................', '..........bbbb..', '.........uuuubb.',
+        '.......ssuuuuub.', '.....sssuuuuuub.', '....sssbuuuuuub.', '...ss.bbbbbuuu..',
+        '..ss..bbbbubb...', '.ss..llbbbbb....', '.ss.llllllb.....', '..sslllllb......',
+        '...bllllb.......', '...blllb........', '....bbb.........', '................'
+    ]
+    def parts = [u: 'upper', l: 'lower', s: 'strap', b: 'bands']
+    def fixed = [0xE3BD70, 0xB28245, 0xB5977C, 0x937059, 0x694C3E] as Set
+    def images = [:]
+    (['trim'] + parts.values() + parts.values().collect { it + '_tint' }).each {
+        images[it] = new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB)
+    }
+    for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) {
+        int px = icon.getRGB(x, y)
+        if ((px >>> 24) == 0) continue
+        int bx = x - offset[0], by = y - offset[1]
+        def part = null
+        if (bx >= 0 && by >= 0 && bx < 16 && by < 16 && px == body.getRGB(bx, by) && !fixed.contains(px & 0xffffff)) {
+            part = parts[mask[by].substring(bx, bx + 1)]
+            if (part == null) throw new GradleException("Missing quiver panel at ${name} (${bx}, ${by})")
+        }
+        images[part ?: 'trim'].setRGB(x, y, px)
+        if (part != null) {
+            int shade = Math.min(255, ((px >> 16 & 255) * 13).intdiv(10))
+            images[part + '_tint'].setRGB(x, y, (0xff000000 | shade * 0x010101) as int)
+        }
+    }
+    def modelId = { String layer -> "meow_fletching:item/quiver_paint/${name}_${layer}".toString() }
+    def model = { String layer -> [type: 'minecraft:model', model: modelId(layer)] }
+    images.each { layer, img ->
+        def path = "item/quiver_paint/${name}_${layer}"
+        def texture = new File(assets, "textures/${path}.png")
+        def geometry = new File(assets, "models/${path}.json")
+        texture.parentFile.mkdirs()
+        geometry.parentFile.mkdirs()
+        ImageIO.write(img, 'png', texture)
+        geometry.setText(JsonOutput.toJson([parent: 'minecraft:item/generated', textures: [layer0: modelId(layer)]]), 'UTF-8')
+    }
+    def layers = [model('trim')]
+    parts.values().each { part ->
+        def tinted = model(part + '_tint')
+        tinted.tints = [[type: 'meow_fletching:quiver_part', part: part]]
+        layers << [type: 'minecraft:condition', property: 'meow_fletching:quiver_part', part: part,
+                   on_true: tinted, on_false: model(part)]
+    }
+    return [type: 'minecraft:composite', models: layers]
+}

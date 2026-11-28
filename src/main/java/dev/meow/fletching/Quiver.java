@@ -12,8 +12,13 @@ import net.minecraft.world.item.component.ItemContainerContents;
 
 public final class Quiver {
     public static final int SINGLE = -1;
-    public static final int POCKETS = 4;
-    public static final List<Integer> LAYOUTS = List.of(1, 2, 4);
+    public static final int POCKETS = 8;
+    public static final List<Integer> LAYOUTS = List.of(1, 2, 4, 8);
+    private static final List<Integer> BASIC_LAYOUTS = List.of(1, 2, 4);
+
+    public static List<Integer> layouts(ItemStack stack) {
+        return totalCapacity(stack) >= 256 ? LAYOUTS : BASIC_LAYOUTS;
+    }
     private Quiver() {}
 
     public static boolean isQuiver(ItemStack stack) { return stack.getItem() instanceof QuiverItem; }
@@ -23,7 +28,8 @@ public final class Quiver {
         int legacy = stack.getOrDefault(MeowFletching.POCKET, SINGLE) == SINGLE ? 1 : 3;
         int saved = stack.getOrDefault(MeowFletching.COMPARTMENTS, legacy);
         // The former three-pocket layout gains an empty fourth pocket in place.
-        return saved == 3 ? POCKETS : Math.clamp(saved, 1, POCKETS);
+        if (saved >= 8 && layouts(stack).contains(8)) return 8;
+        return saved >= 3 ? 4 : Math.max(1, saved);
     }
 
     private static int manualPocket(ItemStack stack) {
@@ -79,7 +85,7 @@ public final class Quiver {
     }
 
     public static NonNullList<ItemStack> contents(ItemStack stack) {
-        var items = NonNullList.withSize(POCKETS, ItemStack.EMPTY);
+        var items = NonNullList.withSize(Math.max(4, slots(stack)), ItemStack.EMPTY);
         var cells = cells(stack);
         int stride = cellsPerPocket(capacity(stack));
         for (int i = 0; i < cells.size(); i++) {
@@ -111,8 +117,8 @@ public final class Quiver {
 
     // A rejected layout never mutates the quiver or its ammunition.
     public static NonNullList<ItemStack> repack(ItemStack quiver, int size) {
-        if (!LAYOUTS.contains(size)) return null;
-        var packed = NonNullList.withSize(POCKETS, ItemStack.EMPTY);
+        if (!layouts(quiver).contains(size)) return null;
+        var packed = NonNullList.withSize(size, ItemStack.EMPTY);
         for (ItemStack stack : contents(quiver)) {
             if (!insertInto(packed, size, totalCapacity(quiver) / size, stack)) return null;
         }

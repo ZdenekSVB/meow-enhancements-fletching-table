@@ -53,7 +53,7 @@ public record QuiverUpgradeRecipe(ShapedRecipe shape) implements CraftingRecipe 
         var original = Quiver.contents(primary);
         var extra = Quiver.contents(secondary);
         int originalLayout = Quiver.slots(primary);
-        var retained = NonNullList.withSize(Quiver.POCKETS, ItemStack.EMPTY);
+        var retained = NonNullList.withSize(originalLayout, ItemStack.EMPTY);
         for (int i = 0; i < originalLayout; i++) retained.set(i, original.get(i));
         if (insertAll(retained, originalLayout, Quiver.totalCapacity(result) / originalLayout, extra)) {
             Quiver.store(result, retained);
@@ -62,9 +62,9 @@ public record QuiverUpgradeRecipe(ShapedRecipe shape) implements CraftingRecipe 
 
         // Two quivers may fit only after merging matching half-full pockets.
         var selected = original.get(Quiver.selection(primary));
-        for (int layout : Quiver.LAYOUTS) {
+        for (int layout : Quiver.layouts(result)) {
             if (layout < originalLayout) continue;
-            var pockets = NonNullList.withSize(Quiver.POCKETS, ItemStack.EMPTY);
+            var pockets = NonNullList.withSize(layout, ItemStack.EMPTY);
             int capacity = Quiver.totalCapacity(result) / layout;
             if (!insertAll(pockets, layout, capacity, original) || !insertAll(pockets, layout, capacity, extra)) continue;
             result.set(MeowFletching.COMPARTMENTS, layout);

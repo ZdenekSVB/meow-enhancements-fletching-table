@@ -21,7 +21,9 @@ With the matching blueprint stored, spend **two XP levels and three lapis** to u
 
 ## Pack your quiver
 
-Craft a quiver from **four leather, two string and an empty bundle** at a crafting table. Put the bundle in the center with string on either side. Place one leather above it and fill the bottom row with leather. Open the quiver in your hand to load arrows. Use the fletching table to divide any quiver into **one, two or four equal pockets**. Leather holds 64 arrows, copper 128, gold 192, emerald 256 and echo 512. Choose a pocket manually with **Alt + scroll**, draw from the first occupied pocket, or let the fullest pocket feed the next shot.
+Craft a quiver from **four leather, two string and an empty bundle** at a crafting table. Put the bundle in the center with string on either side. Place one leather above it and fill the bottom row with leather. Open the quiver in your hand to load arrows. Use the fletching table to divide any quiver into **one, two or four equal pockets**. Emerald and echo quivers can also use **8 × 32** and **8 × 64** respectively. Leather holds 64 arrows, copper 128, gold 192, emerald 256 and echo 512. Choose a pocket manually with **Alt + scroll**, draw from the first occupied pocket, or let the fullest pocket feed the next shot.
+
+Dye up to four parts in a single craft. Place dye above the quiver for the upper panel, below for the lower panel, to its left for the shoulder strap and to its right for the bands. Leave a position empty to keep its color. Repeat a dye for a richer shade or use a different dye to blend that section. The clasp keeps its material color.
 
 Upgrade quivers at a crafting table. Copper combines two leather quivers, and each later tier uses the previous one. Your arrows and draw setting carry over. For the echo tier, trade with a **master fletcher** for an **Ancient Quiver Clasp**. Every master fletcher stocks the clasp alongside their usual trades, with a base price of 24 emeralds.
 

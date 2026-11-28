@@ -65,6 +65,9 @@ public final class MeowFletching implements ModInitializer {
     public static final DataComponentType<PocketOrder> POCKET_ORDER = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE,
         Identifier.fromNamespaceAndPath(ID, "pocket_order"), DataComponentType.<PocketOrder>builder()
             .persistent(PocketOrder.CODEC).networkSynchronized(ByteBufCodecs.fromCodec(PocketOrder.CODEC)).build());
+    public static final DataComponentType<QuiverPaint> QUIVER_PAINT = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE,
+        Identifier.fromNamespaceAndPath(ID, "quiver_paint"), DataComponentType.<QuiverPaint>builder()
+            .persistent(QuiverPaint.CODEC).networkSynchronized(ByteBufCodecs.fromCodec(QuiverPaint.CODEC)).build());
     public static final Item ANCIENT_QUIVER_CLASP = part("ancient_quiver_clasp");
     public static final QuiverItem QUIVER = quiver("quiver", 64);
     public static final QuiverItem COPPER_QUIVER = quiver("copper_quiver", 128);
@@ -102,6 +105,7 @@ public final class MeowFletching implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, Identifier.fromNamespaceAndPath(ID, "dye_quiver"), QuiverDyeRecipe.SERIALIZER);
         Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, Identifier.fromNamespaceAndPath(ID, "upgrade_quiver"),
             QuiverUpgradeRecipe.SERIALIZER);
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {

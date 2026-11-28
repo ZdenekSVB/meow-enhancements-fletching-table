@@ -166,6 +166,35 @@ public final class FletchingClientTest implements FabricClientGameTest {
                 var player = server.getPlayerList().getPlayers().getFirst();
                 var level = player.level();
                 var pos = player.blockPosition().relative(Direction.NORTH);
+                level.setBlockAndUpdate(pos, Blocks.CRAFTING_TABLE.defaultBlockState());
+                level.getBlockState(pos).useWithoutItem(level, player, new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false));
+                var grid = ((net.minecraft.world.inventory.CraftingMenu) player.containerMenu).getInputGridSlots();
+                grid.get(4).set(new ItemStack(MeowFletching.GOLD_QUIVER));
+                grid.get(1).set(new ItemStack(Items.DYE.green()));
+                grid.get(7).set(new ItemStack(Items.DYE.blue()));
+                grid.get(3).set(new ItemStack(Items.DYE.yellow()));
+                grid.get(5).set(new ItemStack(Items.DYE.red()));
+                player.containerMenu.broadcastChanges();
+            });
+            context.waitFor(client -> client.player.containerMenu instanceof net.minecraft.world.inventory.CraftingMenu menu
+                && menu.getResultSlot().getItem().has(MeowFletching.QUIVER_PAINT));
+            context.getInput().setCursorPos(0, 0);
+            context.waitTicks(5);
+            context.takeScreenshot("quiver-four-dyes");
+            world.getServer().runOnServer(server -> {
+                var player = server.getPlayerList().getPlayers().getFirst();
+                var menu = (net.minecraft.world.inventory.CraftingMenu) player.containerMenu;
+                menu.clicked(0, 0, ContainerInput.PICKUP, player);
+                if (!menu.getCarried().has(MeowFletching.QUIVER_PAINT) || menu.getInputGridSlots().stream().anyMatch(slot -> slot.hasItem()))
+                    throw new AssertionError("Taking the painted quiver consumes each ingredient once");
+                menu.setCarried(ItemStack.EMPTY);
+            });
+            context.runOnClient(client -> client.player.closeContainer());
+            world.getServer().waitFor(server -> !(server.getPlayerList().getPlayers().getFirst().containerMenu instanceof net.minecraft.world.inventory.CraftingMenu));
+            world.getServer().runOnServer(server -> {
+                var player = server.getPlayerList().getPlayers().getFirst();
+                var level = player.level();
+                var pos = player.blockPosition().relative(Direction.NORTH);
                 level.setBlockAndUpdate(pos, Blocks.FLETCHING_TABLE.defaultBlockState());
                 level.getBlockState(pos).useWithoutItem(level, player, new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false));
             });
@@ -201,6 +230,11 @@ public final class FletchingClientTest implements FabricClientGameTest {
             });
             context.waitFor(client -> client.gui.screen().children().stream()
                 .anyMatch(w -> w instanceof net.minecraft.client.gui.components.Button b && b.visible && b.getMessage().getString().equals("1 × 512")));
+            context.clickScreenButton("8 × 64");
+            world.getServer().waitFor(server -> Quiver.slots(((FletchingMenu) server.getPlayerList().getPlayers().getFirst().containerMenu).quiver()) == 8);
+            context.waitFor(client -> Quiver.slots(((FletchingMenu) client.player.containerMenu).quiver()) == 8);
+            context.getInput().setCursorPos(0, 0);
+            context.takeScreenshot("quiver-eight-pockets");
             context.clickScreenButton("4 × 128");
             world.getServer().waitFor(server -> Quiver.slots(((FletchingMenu) server.getPlayerList().getPlayers().getFirst().containerMenu).quiver()) == 4);
             world.getServer().runOnServer(server -> {
@@ -544,7 +578,7 @@ public final class FletchingClientTest implements FabricClientGameTest {
                 checkRenderedSprite(client, quiver, Identifier.fromNamespaceAndPath(MeowFletching.ID, "item/" + id.getPath() + suffixes[i]));
             }
         }
-        for (int slots : Quiver.LAYOUTS) {
+        for (int slots : Quiver.layouts(new ItemStack(MeowFletching.QUIVER))) {
             var quiver = new ItemStack(MeowFletching.QUIVER);
             Quiver.changeLayout(quiver, slots);
             for (int total : new int[]{0, 1, 21, 22, 42, 43, 64, 42, 1, 0}) {

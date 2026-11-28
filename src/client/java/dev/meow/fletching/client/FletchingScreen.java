@@ -73,8 +73,14 @@ public final class FletchingScreen extends AbstractContainerScreen<FletchingMenu
                 int fill = selected ? 0xFFF2D7A1 : active && isHoveredOrFocused() ? 0xFFE2D7BF : 0xFFCDC3AD;
                 g.fill(x, y, x + width, y + height, edge);
                 g.fill(x + 1, y + 1, x + width - 1, y + height - (selected ? 2 : 1), fill);
-                g.text(font, getMessage(), x + (width - font.width(getMessage())) / 2, y + 4,
-                    active || selected ? 0xFF382D20 : 0xFF776F61, false);
+                int textWidth = font.width(getMessage());
+                float scale = Math.min(1f, (width - 4f) / Math.max(1, textWidth));
+                var pose = g.pose();
+                pose.pushMatrix();
+                pose.translate(x + width / 2f, y + (height - font.lineHeight * scale) / 2f);
+                pose.scale(scale);
+                g.text(font, getMessage(), -textWidth / 2, 0, active || selected ? 0xFF382D20 : 0xFF776F61, false);
+                pose.popMatrix();
                 if (isFocused()) g.outline(x + 1, y + 1, width - 2, height - 2, 0xFF705632);
             }
         });
@@ -192,7 +198,8 @@ public final class FletchingScreen extends AbstractContainerScreen<FletchingMenu
             button.visible = menu.shapingHead();
         }
         boolean visible = menu.quiversTab() && Quiver.isQuiver(menu.quiver());
-        for (Button button : layouts) button.visible = visible;
+        var choices = Quiver.layouts(menu.quiver());
+        for (int i = 0; i < layouts.length; i++) layouts[i].visible = visible && i < choices.size();
         for (Button choice : orders) choice.visible = visible && Quiver.slots(menu.quiver()) > 1;
         if (!visible) return;
         int count = Quiver.slots(menu.quiver());
@@ -202,7 +209,10 @@ public final class FletchingScreen extends AbstractContainerScreen<FletchingMenu
         shownCapacity = capacity;
         shownSlots = count;
         shownContents = contents;
-        for (int i = 0; i < layouts.length; i++) {
+        int stride = choices.size() == 4 ? 41 : 54;
+        for (int i = 0; i < choices.size(); i++) {
+            layouts[i].setX(leftPos + 8 + stride * i);
+            layouts[i].setWidth(choices.size() == 4 ? 37 : 52);
             int target = Quiver.LAYOUTS.get(i);
             layouts[i].setMessage(Component.literal(target + " × " + (capacity / target)));
             boolean current = count == target;
@@ -274,13 +284,23 @@ public final class FletchingScreen extends AbstractContainerScreen<FletchingMenu
         }
         if (menu.quiversTab()) {
             var preview = new QuiverPreview(Quiver.Preview.of(menu.quiver()));
-            preview.draw(graphics, font, x + 73, y + 22);
+            if (Quiver.slots(menu.quiver()) == 8) {
+                var pose = graphics.pose();
+                pose.pushMatrix();
+                pose.translate(x + 40, y + 26);
+                pose.scale(2f / 3f);
+                preview.draw(graphics, font, 0, 0);
+                pose.popMatrix();
+            } else {
+                preview.draw(graphics, font, x + 73, y + 22);
+            }
             if (Quiver.slots(menu.quiver()) > 1) {
                 var title = label("quiver.order.title");
                 graphics.text(font, title, x + 8, y + 66, 0xFF5C4C36, false);
                 graphics.fill(x + 12 + font.width(title), y + 70, x + 168, y + 71, 0xFFB6A98F);
             }
         }
+        if (menu.quiversTab() && Quiver.slots(menu.quiver()) == 8) return;
         int arrowX = x + (menu.quiversTab() ? 42 : 108);
         int arrowY = y + (menu.quiversTab() ? 29 : 49);
         graphics.fill(arrowX, arrowY + 4, arrowX + 19, arrowY + 7, 0xFF756444);

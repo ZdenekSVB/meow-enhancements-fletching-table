@@ -368,7 +368,7 @@ public final class FletchingGameTest {
     public void portableQuiver(GameTestHelper context) {
         var player = context.makeMockPlayer(GameType.SURVIVAL);
         var inventory = player.getInventory();
-        for (int count : Quiver.LAYOUTS) {
+        for (int count : Quiver.layouts(new ItemStack(MeowFletching.QUIVER))) {
             var quiver = new ItemStack(MeowFletching.QUIVER);
             Quiver.changeLayout(quiver, count);
             int slot = count == 2 ? net.minecraft.world.entity.player.Inventory.SLOT_OFFHAND : inventory.getSelectedSlot();
@@ -526,7 +526,8 @@ public final class FletchingGameTest {
             int cap = limits[tier];
             context.assertValueEqual(Quiver.totalCapacity(quiver), cap, "Correct total tier capacity");
             inventory.setItem(8, quiver);
-            for (int layout : Quiver.LAYOUTS) {
+            if (tier < 3) context.assertFalse(Quiver.changeLayout(quiver, 8), "Eight pockets require emerald or echo");
+            for (int layout : Quiver.layouts(quiver)) {
                 Quiver.changeLayout(quiver, layout);
                 var menu = new QuiverMenu(1, inventory, new QuiverMenu.OpeningData(8, layout, cap));
                 for (int i = 0; i < menu.cellCount(); i++) {
@@ -561,6 +562,64 @@ public final class FletchingGameTest {
         player.setItemInHand(InteractionHand.MAIN_HAND, bow);
         bow.getItem().releaseUsing(bow, context.getLevel(), player, bow.getUseDuration(player) - 20);
         context.assertValueEqual(Quiver.contents(restored).getFirst().getCount(), 511, "A shot draws one arrow from the 512-arrow pocket");
+        context.succeed();
+    }
+
+    @GameTest
+    public void directionalQuiverDyes(GameTestHelper context) {
+        var level = context.getLevel();
+        var recipes = level.getServer().getRecipeManager();
+        var quiver = new ItemStack(MeowFletching.EMERALD_QUIVER);
+        Quiver.changeLayout(quiver, 8);
+        quiver.set(MeowFletching.POCKET, 7);
+        quiver.set(DataComponents.CUSTOM_NAME, Component.literal("Meadow quiver"));
+        var contents = Quiver.contents(quiver);
+        contents.set(7, new ItemStack(Items.SPECTRAL_ARROW, 32));
+        Quiver.store(quiver, contents);
+        var empty = ItemStack.EMPTY;
+        var red = new ItemStack(Items.DYE.red());
+        var green = new ItemStack(Items.DYE.green());
+        var blue = new ItemStack(Items.DYE.blue());
+        var yellow = new ItemStack(Items.DYE.yellow());
+        var grid = CraftingInput.of(3, 3, List.of(empty, green, empty, yellow, quiver, red, empty, blue, empty));
+        var recipe = recipes.getRecipeFor(RecipeType.CRAFTING, grid, level).orElseThrow().value();
+        var result = recipe.assemble(grid);
+        var paint = result.get(MeowFletching.QUIVER_PAINT);
+        var expected = QuiverPaint.EMPTY.apply(QuiverPaint.Part.UPPER, net.minecraft.world.item.DyeColor.GREEN)
+            .apply(QuiverPaint.Part.LOWER, net.minecraft.world.item.DyeColor.BLUE)
+            .apply(QuiverPaint.Part.STRAP, net.minecraft.world.item.DyeColor.YELLOW)
+            .apply(QuiverPaint.Part.BANDS, net.minecraft.world.item.DyeColor.RED);
+        context.assertValueEqual(paint, expected, "All four cardinal directions dye the intended parts");
+        context.assertTrue(!quiver.has(MeowFletching.QUIVER_PAINT) && result.getHoverName().equals(quiver.getHoverName()), "Preview preserves input and custom name");
+        context.assertValueEqual(Quiver.selection(result), 7, "Painting keeps the eighth pocket selected");
+        context.assertValueEqual(Quiver.contents(result).get(7).getCount(), 32, "Painting keeps the arrows");
+        var coat = CraftingInput.of(2, 1, List.of(result, red));
+        var twice = recipe.assemble(coat).get(MeowFletching.QUIVER_PAINT);
+        context.assertTrue(!twice.equals(paint), "Another coat of red deepens the color");
+        for (var part : List.of(QuiverPaint.Part.UPPER, QuiverPaint.Part.LOWER, QuiverPaint.Part.STRAP))
+            context.assertValueEqual(twice.colors().get(part), paint.colors().get(part), "Other parts retain their exact colors");
+        context.assertFalse(recipe.matches(CraftingInput.of(2, 2, List.of(result, empty, empty, blue)), level), "Ignore diagonal dye recipes");
+        context.assertFalse(recipe.matches(CraftingInput.of(2, 2, List.of(result, red, blue, new ItemStack(Items.STICK))), level), "Do not consume unrelated items");
+        context.assertFalse(recipe.matches(CraftingInput.of(2, 1, List.of(result, quiver)), level), "Two quivers cannot share a dye recipe");
+        var shard = new ItemStack(Items.ECHO_SHARD);
+        var eye = new ItemStack(Items.ENDER_EYE);
+        var membrane = new ItemStack(Items.PHANTOM_MEMBRANE);
+        var upgrade = CraftingInput.of(3, 3, List.of(shard, shard, shard, eye, result, eye, membrane,
+            new ItemStack(MeowFletching.ANCIENT_QUIVER_CLASP), membrane));
+        var echo = recipes.getRecipeFor(RecipeType.CRAFTING, upgrade, level).orElseThrow().value().assemble(upgrade);
+        var saved = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, level.registryAccess());
+        saved.store("dyed", ItemStack.CODEC, echo);
+        var restored = TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), saved.buildResult()).read("dyed", ItemStack.CODEC).orElseThrow();
+        context.assertTrue(restored.is(MeowFletching.ECHO_QUIVER) && paint.equals(restored.get(MeowFletching.QUIVER_PAINT)), "Colors survive upgrading and saving");
+        context.assertValueEqual(Quiver.capacity(restored), 64, "The echo tier retains eight pockets");
+        var player = context.makeMockPlayer(GameType.SURVIVAL);
+        player.getInventory().setItem(8, restored);
+        var bow = new ItemStack(Items.BOW);
+        player.setItemInHand(InteractionHand.MAIN_HAND, bow);
+        bow.getItem().releaseUsing(bow, level, player, bow.getUseDuration(player) - 20);
+        context.assertValueEqual(Quiver.contents(restored).get(7).getCount(), 31, "Fire from pocket eight");
+        Quiver.cycle(restored, true);
+        context.assertValueEqual(Quiver.selection(restored), 0, "Cycling from pocket eight reaches pocket one");
         context.succeed();
     }
 

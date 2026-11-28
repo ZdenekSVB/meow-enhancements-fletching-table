@@ -2,7 +2,11 @@
 
 Nové číslo verze dostává větší herní změna nebo ucelená sada funkcí. Drobné úpravy textů a vzhledu sbíráme do příštího vydání.
 
-## Připravované změny
+## 1.8.0 · Čtyřbarevné toulce a osm přihrádek
+
+- Na pracovním stole můžeš obarvit až čtyři části toulce současně. Barvivo nahoře patří hornímu dílu, dole spodnímu, vlevo ramennímu popruhu a vpravo páskům. Kovová přezka nebo kožené zapínání si ponechává barvu materiálu.
+- První nátěr je tlumenější. Přidáním stejného barviva dosáhneš sytějšího odstínu, jiná barva se přimíchá do vybrané části. Barvy se uchovají s obsahem toulce i při vylepšení na další tier.
+- Smaragdový toulec lze na střeleckém stole rozdělit na 8 × 32 a toulec ozvěn na 8 × 64 šípů. Výběr přihrádky i automatické pořadí platí pro všech osm.
 
 - Základní kožený toulec má matnější kůži a zapínání na kožený řemínek. Zlatý toulec se pozná podle světlé kovové přezky i v malém inventářovém slotu.
 

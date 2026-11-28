@@ -42,6 +42,9 @@ public final class MeowFletchingClient implements ClientModInitializer {
             CrossbowPayloadRenderer::new);
         RangeSelectItemModelProperties.ID_MAPPER.put(
             Identifier.fromNamespaceAndPath(MeowFletching.ID, "quiver_arrow_count"), QuiverArrowCount.CODEC);
+        var paintId = Identifier.fromNamespaceAndPath(MeowFletching.ID, "quiver_part");
+        net.minecraft.client.color.item.ItemTintSources.ID_MAPPER.put(paintId, QuiverPartColor.CODEC);
+        net.minecraft.client.renderer.item.properties.conditional.ConditionalItemModelProperties.ID_MAPPER.put(paintId, QuiverPartColor.CODEC);
         QuiverSettings.initialize();
         KeyMappingHelper.registerKeyMapping(CYCLE);
         ClientHotbarScrollEvents.ALLOW.register((inventory, current, next, horizontal, vertical) -> {
