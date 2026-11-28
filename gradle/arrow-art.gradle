@@ -1,0 +1,75 @@
+import java.awt.image.BufferedImage
+import javax.imageio.ImageIO
+
+// Build the ordinary arrow from exactly the same shaft, head and vanes as the incomplete arrows.
+def arrowSets = [
+    ['src/main/resources', 'src/client/resources', ''],
+    ['src/client/resources/resourcepacks/peeled', 'src/client/resources/resourcepacks/peeled', 'resourcepacks/peeled'],
+    ['src/client/resources/resourcepacks/bark', 'src/client/resources/resourcepacks/bark', 'resourcepacks/bark']
+]
+def generatedArt = layout.buildDirectory.dir('generated/arrow-art')
+def makeArrowArt = tasks.register('generateArrowArt') {
+    inputs.files(arrowSets.collectMany { itemRoot, entityRoot, pack ->
+        ["${itemRoot}/assets/meow_fletching/textures/item", "${entityRoot}/assets/meow_fletching/textures/entity/projectiles"].collect {
+            dir -> fileTree(dir) { include '*arrow.png' }
+        }
+    })
+    outputs.dir(generatedArt)
+    doLast {
+        arrowSets.each { itemRoot, entityRoot, pack ->
+            def root = new File(generatedArt.get().asFile, pack)
+            [[itemRoot, 'item', 'minecraft'], [entityRoot, 'entity/projectiles', 'meow_fletching']].each { source, kind, namespace ->
+                def sourceDir = file("${source}/assets/meow_fletching/textures/${kind}")
+                def (shaft, tip, feather) = ['wooden_arrow', 'unfletched_flint_arrow', 'feathered_wooden_arrow'].collect {
+                    ImageIO.read(new File(sourceDir, it + '.png'))
+                }
+                def arrow = new BufferedImage(shaft.width, shaft.height, BufferedImage.TYPE_INT_ARGB)
+                for (int y = 0; y < shaft.height; y++) {
+                    for (int x = 0; x < shaft.width; x++) {
+                        int base = shaft.getRGB(x, y), front = tip.getRGB(x, y), back = feather.getRGB(x, y)
+                        if (front != base && back != base && back != front)
+                            throw new GradleException("Overlapping arrow parts in ${sourceDir} at ${x},${y}")
+                        arrow.setRGB(x, y, front != base ? front : back)
+                    }
+                }
+                def output = new File(root, "assets/${namespace}/textures/${kind}/arrow.png")
+                output.parentFile.mkdirs()
+                ImageIO.write(arrow, 'png', output)
+            }
+        }
+
+        // Single-colour, recessed guides for empty inputs, independent of the item artwork.
+        def guides = [
+            tip: [
+                '........#...', '.......##...', '......###...', '.....####...',
+                '....#####...', '...######...', '..######....', '.#######....',
+                '..####......', '...##.......', '..##........', '............'
+            ],
+            shaft: [
+                '............', '.........##.', '........##..', '.......##...',
+                '......##....', '.....##.....', '....##......', '...##.......',
+                '..##........', '.##.........', '##..........', '............'
+            ],
+            feather: [
+                '........##..', '.......####.', '.....#####..', '....#####...',
+                '...###.###..', '..#######...', '..##.###....', '.######.....',
+                '.####.......', '..##........', '.##.........', '.#..........'
+            ]
+        ]
+        def gui = new File(generatedArt.get().asFile, 'assets/meow_fletching/textures/gui/sprites/container/fletching')
+        gui.mkdirs()
+        guides.each { name, rows ->
+            def sprite = new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB)
+            rows.eachWithIndex { row, y ->
+                row.eachWithIndex { pixel, x ->
+                    if (pixel == '#') {
+                        sprite.setRGB(x + 2, y + 3, 0xFFBFB5A5 as int)
+                        sprite.setRGB(x + 2, y + 2, 0xFF887F70 as int)
+                    }
+                }
+            }
+            ImageIO.write(sprite, 'png', new File(gui, name + '.png'))
+        }
+    }
+}
+tasks.named('processClientResources') { from(makeArrowArt) }

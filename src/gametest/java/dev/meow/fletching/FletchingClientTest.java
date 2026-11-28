@@ -4,11 +4,21 @@ import dev.meow.fletching.client.ArrowVisuals;
 import dev.meow.fletching.client.FletchingScreen;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
-import net.minecraft.client.renderer.texture.TextureAtlas;
+import dev.meow.fletching.test.mixin.TestArrowRendererAccessor;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.entity.TippableArrowRenderer;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.data.AtlasIds;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.projectile.arrow.Arrow;
+import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.component.ChargedProjectiles;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
@@ -23,22 +33,56 @@ public final class FletchingClientTest implements FabricClientGameTest {
             if ((SDLVideo.SDL_GetWindowFlags(client.getWindow().handle()) & SDLVideo.SDL_WINDOW_HIDDEN) == 0)
                 throw new AssertionError("Test window must be hidden");
             if (!"null".equals(System.getenv("ALSOFT_DRIVERS"))) throw new AssertionError("Expected silent audio");
-            var atlas = client.getAtlasManager().getAtlasOrThrow(TextureAtlas.LOCATION_ITEMS);
-            for (ArrowParts parts : new ArrowParts[]{ArrowParts.WOOD, ArrowParts.FEATHER, ArrowParts.FLINT}) {
-                var crossbow = new ItemStack(Items.CROSSBOW);
-                crossbow.set(DataComponents.CHARGED_PROJECTILES, ChargedProjectiles.of(new ItemStack(parts.item).asTemplate()));
-                var id = ArrowVisuals.nockedModel(crossbow, null);
-                if (id == null) throw new AssertionError("Missing charged crossbow model for " + parts);
-                for (String pose : new String[]{"crossbow", "bow_0", "bow_1", "bow_2"}) {
-                    var spriteId = id.withPath(id.getPath().replaceFirst("crossbow$", pose));
-                    var sprite = atlas.getSprite(spriteId);
-                    if (!sprite.contents().name().equals(spriteId)) throw new AssertionError("Missing sprite " + spriteId);
-                }
-                if (client.getResourceManager().getResource(ArrowVisuals.projectile(parts)).isEmpty())
-                    throw new AssertionError("Missing projectile texture " + parts);
-            }
         });
         try (var world = context.worldBuilder().create()) {
+            context.waitFor(client -> client.player != null && client.level != null);
+            context.runOnClient(client -> {
+                var atlas = client.getAtlasManager().getAtlasOrThrow(AtlasIds.ITEMS);
+                for (ArrowParts parts : ArrowParts.values()) {
+                    var crossbow = new ItemStack(Items.CROSSBOW);
+                    crossbow.set(DataComponents.CHARGED_PROJECTILES, ChargedProjectiles.of(new ItemStackTemplate(parts.item)));
+                    var id = ArrowVisuals.nockedModel(crossbow, null);
+                    if (id == null) throw new AssertionError("Missing charged crossbow model for " + parts);
+                    checkRenderedSprite(client, crossbow, id);
+                    for (String pose : new String[]{"crossbow", "bow_0", "bow_1", "bow_2"}) {
+                        var spriteId = id.withPath(id.getPath().replaceFirst("crossbow$", pose));
+                        var sprite = atlas.getSprite(spriteId);
+                        if (!sprite.contents().name().equals(spriteId)) throw new AssertionError("Missing sprite " + spriteId);
+                    }
+                    if (client.getResourceManager().getResource(ArrowVisuals.projectile(parts)).isEmpty())
+                        throw new AssertionError("Missing projectile texture " + parts);
+                }
+            });
+            for (ArrowParts parts : ArrowParts.values()) {
+                int entityId = world.getServer().computeOnServer(server -> {
+                    var player = server.getPlayerList().getPlayers().getFirst();
+                    var level = player.level();
+                    var arrow = new Arrow(level, player.getX(), player.getY() + 3, player.getZ(),
+                        new ItemStack(parts.item), new ItemStack(Items.BOW));
+                    arrow.setNoGravity(true);
+                    level.addFreshEntity(arrow);
+                    return arrow.getId();
+                });
+                context.waitFor(client -> client.level.getEntity(entityId) instanceof Arrow arrow
+                    && ((ArrowAppearance) arrow).meow$visibleArrow() == parts);
+                context.runOnClient(client -> {
+                    Arrow arrow = (Arrow) client.level.getEntity(entityId);
+                    var renderer = (TippableArrowRenderer) client.getEntityRenderDispatcher().getRenderer(arrow);
+                    var state = renderer.createRenderState();
+                    renderer.extractRenderState(arrow, state, 1);
+                    if (!ArrowVisuals.projectile(parts).equals(((TestArrowRendererAccessor) renderer).meow$texture(state)))
+                        throw new AssertionError("Incorrect rendered projectile for " + parts);
+                    var bow = new ItemStack(Items.BOW);
+                    client.player.setItemInHand(InteractionHand.MAIN_HAND, bow);
+                    client.player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(parts.item));
+                    client.player.startUsingItem(InteractionHand.MAIN_HAND);
+                    var bowId = ArrowVisuals.nockedModel(bow, client.player);
+                    if (bowId == null || !bowId.getPath().endsWith("_bow_0"))
+                        throw new AssertionError("Missing drawn bow for " + parts);
+                    checkRenderedSprite(client, bow, bowId);
+                    client.player.stopUsingItem();
+                });
+            }
             world.getServer().runOnServer(server -> {
                 var player = server.getPlayerList().getPlayers().getFirst();
                 var level = player.level();
@@ -47,6 +91,32 @@ public final class FletchingClientTest implements FabricClientGameTest {
                 level.getBlockState(pos).useWithoutItem(level, player, new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false));
             });
             context.waitForScreen(FletchingScreen.class);
+            context.takeScreenshot("fletching-empty");
+            world.getServer().runOnServer(server -> {
+                var menu = server.getPlayerList().getPlayers().getFirst().containerMenu;
+                menu.getSlot(FletchingMenu.TIP).set(new ItemStack(Items.FLINT));
+                menu.getSlot(FletchingMenu.SHAFT).set(new ItemStack(Items.STICK));
+                menu.getSlot(FletchingMenu.FEATHER).set(new ItemStack(Items.FEATHER));
+                menu.broadcastChanges();
+            });
+            context.waitFor(client -> client.player.containerMenu.getSlot(FletchingMenu.OUTPUT).getItem().getCount() == 6);
+            context.takeScreenshot("fletching-ready");
+            context.runOnClient(client -> client.gameMode.handleContainerInput(client.player.containerMenu.containerId,
+                FletchingMenu.OUTPUT, 0, ContainerInput.PICKUP, client.player));
+            world.getServer().waitFor(server -> {
+                var menu = server.getPlayerList().getPlayers().getFirst().containerMenu;
+                return menu.getCarried().getItem() == Items.ARROW && menu.getCarried().getCount() == 6
+                    && !menu.getSlot(FletchingMenu.OUTPUT).hasItem();
+            });
         }
+    }
+
+    private static void checkRenderedSprite(Minecraft client, ItemStack stack, Identifier expected) {
+        var state = new ItemStackRenderState();
+        client.getItemModelResolver().updateForTopItem(state, stack, ItemDisplayContext.FIRST_PERSON_RIGHT_HAND,
+            client.level, client.player, 0);
+        var material = state.pickParticleMaterial(RandomSource.create(1));
+        if (material == null || !material.sprite().contents().name().equals(expected))
+            throw new AssertionError("Expected rendered sprite " + expected + ", got " + material);
     }
 }

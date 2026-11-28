@@ -1,22 +1,33 @@
 package dev.meow.fletching;
 
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.player.Inventory;
+import java.util.function.Predicate;
+import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Prediction;
 import net.minecraft.world.SimpleContainer;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerLevelAccess;
+import net.minecraft.world.inventory.ResultContainer;
 import net.minecraft.world.inventory.Slot;
-import net.minecraft.sounds.SoundSource;
-import net.minecraft.sounds.SoundEvents;
-import java.util.function.Predicate;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
 
 public final class FletchingMenu extends AbstractContainerMenu {
-    private static final int BASE = 0, FLINT = 1, FEATHER = 2, OUTPUT = 3;
+    static final int TIP = 0, SHAFT = 1, FEATHER = 2, OUTPUT = 3;
     private static final int PLAYER_START = 4, HOTBAR_START = 31, PLAYER_END = 40;
-    private final SimpleContainer table = new SimpleContainer(4);
+    private final SimpleContainer inputs = new SimpleContainer(3) {
+        @Override
+        public void setChanged() {
+            super.setChanged();
+            FletchingBatch batch = recipe();
+            result.setItem(0, batch == null ? ItemStack.EMPTY : batch.result());
+        }
+    };
+    private final ResultContainer result = new ResultContainer();
     private final ContainerLevelAccess context;
 
     public FletchingMenu(int syncId, Inventory inventory) {
@@ -26,55 +37,38 @@ public final class FletchingMenu extends AbstractContainerMenu {
     public FletchingMenu(int syncId, Inventory inventory, ContainerLevelAccess context) {
         super(MeowFletching.MENU, syncId);
         this.context = context;
-        tableSlot(BASE, 14, stack -> (stack.getItem() == Items.STICK) || ArrowParts.incomplete(stack) != null);
-        tableSlot(FLINT, 48, FletchingBatch::isTip);
-        tableSlot(FEATHER, 83, FletchingBatch::isFeather);
-        tableSlot(OUTPUT, 143, stack -> false);
+        inputSlot(TIP, 14, "tip", FletchingBatch::isTip);
+        inputSlot(SHAFT, 48, "shaft", stack -> stack.getItem() == Items.STICK || ArrowParts.incomplete(stack) != null);
+        inputSlot(FEATHER, 82, "feather", FletchingBatch::isFeather);
+        addSlot(new Slot(result, 0, 143, 33) {
+            @Override public boolean mayPlace(ItemStack stack) { return false; }
+            @Override public boolean isFake() { return true; }
 
-        for (int row = 0; row < 3; row++) {
-            for (int column = 0; column < 9; column++) {
-                addSlot(new Slot(inventory, column + row * 9 + 9, 8 + column * 18, 102 + row * 18));
+            @Override
+            public void onTake(Player player, ItemStack stack) {
+                FletchingBatch batch = recipe();
+                if (batch == null) return;
+                inputs.removeItem(TIP, batch.tips());
+                inputs.removeItem(SHAFT, batch.bases());
+                inputs.removeItem(FEATHER, batch.feathers());
+                batch.result().onCraftedBy(player, batch.count());
+                context.execute((world, pos) -> world.playSound(null, pos, SoundEvents.VILLAGER_WORK_FLETCHER,
+                    SoundSource.BLOCKS, 0.6f, 1.0f));
             }
-        }
-        for (int column = 0; column < 9; column++) {
-            addSlot(new Slot(inventory, column, 8 + column * 18, 160));
-        }
+        });
+        addStandardInventorySlots(inventory, 8, 84);
     }
 
-    private void tableSlot(int index, int x, Predicate<ItemStack> accepts) {
-        addSlot(new Slot(table, index, x, 38) {
+    private void inputSlot(int index, int x, String silhouette, Predicate<ItemStack> accepts) {
+        Identifier icon = Identifier.fromNamespaceAndPath(MeowFletching.ID, "container/fletching/" + silhouette);
+        addSlot(new Slot(inputs, index, x, 33) {
             @Override public boolean mayPlace(ItemStack stack) { return accepts.test(stack); }
+            @Override public Identifier getNoItemIcon() { return icon; }
         });
     }
 
-    public FletchingBatch recipe() {
-        return FletchingBatch.match(table.getItem(BASE), table.getItem(FLINT), table.getItem(FEATHER));
-    }
-
-    public boolean hasOutputSpace(FletchingBatch recipe) {
-        if (recipe == null) return false;
-        ItemStack output = table.getItem(OUTPUT);
-        ItemStack result = recipe.result();
-        return output.isEmpty() || (ItemStack.isSameItemSameComponents(output, result)
-            && output.getCount() + result.getCount() <= result.getMaxStackSize());
-    }
-
-    @Override
-    public boolean clickMenuButton(Player player, int id) {
-        if (id != 0 || !stillValid(player)) return false;
-        FletchingBatch batch = recipe();
-        if (!hasOutputSpace(batch)) return false;
-        table.removeItem(BASE, batch.bases());
-        table.removeItem(FLINT, batch.tips());
-        table.removeItem(FEATHER, batch.feathers());
-        ItemStack output = table.getItem(OUTPUT);
-        if (output.isEmpty()) table.setItem(OUTPUT, batch.result());
-        else output.grow(batch.count());
-        table.setChanged();
-        broadcastChanges();
-        context.execute((world, pos) -> world.playSound(null, pos, SoundEvents.VILLAGER_WORK_FLETCHER,
-            SoundSource.BLOCKS, 0.6f, 1.0f));
-        return true;
+    private FletchingBatch recipe() {
+        return FletchingBatch.match(inputs.getItem(SHAFT), inputs.getItem(TIP), inputs.getItem(FEATHER));
     }
 
     @Override
@@ -87,17 +81,24 @@ public final class FletchingMenu extends AbstractContainerMenu {
         if (index < PLAYER_START) {
             moved = moveItemStackTo(stack, PLAYER_START, PLAYER_END, index == OUTPUT);
         } else {
-            moved = moveItemStackTo(stack, BASE, OUTPUT, false);
+            moved = moveItemStackTo(stack, TIP, OUTPUT, false);
             if (!moved) {
                 moved = index < HOTBAR_START ? moveItemStackTo(stack, HOTBAR_START, PLAYER_END, false)
                     : moveItemStackTo(stack, PLAYER_START, HOTBAR_START, false);
             }
         }
         if (!moved) return ItemStack.EMPTY;
-        if (stack.isEmpty()) slot.set(ItemStack.EMPTY);
+        if (stack.isEmpty()) slot.setByPlayer(ItemStack.EMPTY);
         else slot.setChanged();
         slot.onTake(player, stack);
+        // A vanilla crafting table drops the rest of a paid batch if only part fits.
+        if (index == OUTPUT && !stack.isEmpty()) player.drop(stack, false, Prediction.PREDICTED);
         return original;
+    }
+
+    @Override
+    public boolean canTakeItemForPickAll(ItemStack stack, Slot slot) {
+        return slot.container != result && super.canTakeItemForPickAll(stack, slot);
     }
 
     @Override
@@ -108,6 +109,7 @@ public final class FletchingMenu extends AbstractContainerMenu {
     @Override
     public void removed(Player player) {
         super.removed(player);
-        context.execute((world, pos) -> clearContainer(player, table));
+        context.execute((world, pos) -> clearContainer(player, inputs));
+        result.clearContent();
     }
 }

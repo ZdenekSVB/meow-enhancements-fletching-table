@@ -14,7 +14,7 @@ import java.util.EnumMap;
 
 public final class ArrowVisuals {
     enum Pose { BOW_0, BOW_1, BOW_2, CROSSBOW }
-    static final ArrowParts[] VARIANTS = {ArrowParts.WOOD, ArrowParts.FEATHER, ArrowParts.FLINT};
+    static final ArrowParts[] VARIANTS = ArrowParts.values();
     private static final EnumMap<ArrowParts, Identifier[]> MODELS = new EnumMap<>(ArrowParts.class);
     private static final EnumMap<ArrowParts, Identifier> PROJECTILES = new EnumMap<>(ArrowParts.class);
 
@@ -40,17 +40,17 @@ public final class ArrowVisuals {
     public static Identifier nockedModel(ItemStack stack, LivingEntity holder) {
         ArrowParts parts;
         Pose pose;
-        if ((stack.getItem() == Items.BOW) && holder != null && holder.getUseItem() == stack) {
+        if (stack.getItem() == Items.BOW && holder != null && holder.getUseItem() == stack) {
             parts = holder instanceof RemotePlayer
                 ? ((ArrowAppearance) holder).meow$visibleArrow()
-                : ArrowParts.incomplete(holder.getProjectile(stack));
+                : ArrowParts.appearance(holder.getProjectile(stack).getItem());
             int ticks = holder.getTicksUsingItem();
             pose = ticks >= 18 ? Pose.BOW_2 : ticks >= 13 ? Pose.BOW_1 : Pose.BOW_0;
-        } else if ((stack.getItem() == Items.CROSSBOW)) {
+        } else if (stack.getItem() == Items.CROSSBOW) {
             var chamber = stack.get(DataComponents.CHARGED_PROJECTILES);
             if (chamber == null || chamber.isEmpty()) return null;
             if (chamber.contains(Items.FIREWORK_ROCKET)) return null;
-            parts = ArrowParts.incomplete(chamber.items().getFirst().item().value());
+            parts = ArrowParts.appearance(chamber.items().getFirst().item().value());
             pose = Pose.CROSSBOW;
         } else return null;
         return parts == null ? null : model(parts, pose);

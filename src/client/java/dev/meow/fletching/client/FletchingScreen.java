@@ -1,39 +1,22 @@
 package dev.meow.fletching.client;
 
-import dev.meow.fletching.FletchingBatch;
 import dev.meow.fletching.FletchingMenu;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.network.chat.Component;
 
 public final class FletchingScreen extends AbstractContainerScreen<FletchingMenu> {
-    private static final String[] TABLE_SLOTS = {"base", "tip", "feather", "output"};
-    private Button craft;
+    private static final String[] TABLE_SLOTS = {"tip", "base", "feather", "output"};
 
     public FletchingScreen(FletchingMenu handler, Inventory inventory, Component title) {
-        super(handler, inventory, title, 176, 184);
-        inventoryLabelY = 90;
-    }
-
-    @Override
-    protected void init() {
-        super.init();
-        craft = addRenderableWidget(Button.builder(Component.translatable("meow_fletching.work"), button -> {
-            if (minecraft.gameMode != null) {
-                minecraft.gameMode.handleInventoryButtonClick(menu.containerId, 0);
-            }
-        }).bounds(leftPos + 8, topPos + 62, 160, 20).build());
+        super(handler, inventory, title, 176, 166);
+        inventoryLabelY = 72;
     }
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
-        FletchingBatch batch = menu.recipe();
-        craft.active = menu.hasOutputSpace(batch);
-        craft.setMessage(batch == null ? Component.translatable("meow_fletching.work")
-            : Component.translatable("meow_fletching.make", batch.count(), batch.result().getHoverName()));
         super.extractRenderState(graphics, mouseX, mouseY, delta);
 
         if (hoveredSlot != null && hoveredSlot.index < TABLE_SLOTS.length && !hoveredSlot.hasItem() && menu.getCarried().isEmpty()) {
@@ -57,14 +40,10 @@ public final class FletchingScreen extends AbstractContainerScreen<FletchingMenu
             boolean tableSlot = slot.index < TABLE_SLOTS.length;
             int fill = tableSlot && slot.hasItem() ? 0xFFC4B9A5 : 0xFFA89F8F;
             graphics.fill(left, top, left + 16, top + 16, fill);
-            if (tableSlot) {
-                Component label = Component.translatable("meow_fletching.label." + TABLE_SLOTS[slot.index]);
-                graphics.text(font, label, left + 8 - font.width(label) / 2, top - 12, 0xFF483E32, false);
-            }
         }
-        graphics.fill(x + 108, y + 45, x + 127, y + 48, 0xFF756444);
+        graphics.fill(x + 108, y + 40, x + 127, y + 43, 0xFF756444);
         for (int i = 0; i < 5; i++) {
-            graphics.fill(x + 124 + i, y + 41 + i, x + 125 + i, y + 52 - i, 0xFF756444);
+            graphics.fill(x + 124 + i, y + 36 + i, x + 125 + i, y + 47 - i, 0xFF756444);
         }
     }
 }

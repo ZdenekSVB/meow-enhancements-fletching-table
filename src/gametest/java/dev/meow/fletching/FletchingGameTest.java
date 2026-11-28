@@ -2,12 +2,14 @@ package dev.meow.fletching;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.cow.Cow;
 import net.minecraft.world.entity.projectile.arrow.Arrow;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.inventory.ContainerInput;
+import static dev.meow.fletching.FletchingMenu.*;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.util.ProblemReporter;
@@ -38,29 +40,46 @@ public final class FletchingGameTest {
         checkCraft(context, menu, player, MeowFletching.WOODEN, 1, MeowFletching.FLINT_POINT, 1,
             MeowFletching.FLETCHING, 1, Items.ARROW, 1);
         checkCraft(context, menu, player, MeowFletching.WOODEN, 4, Items.FLINT, 1, MeowFletching.FLETCHING, 4, Items.ARROW, 4);
-        menu.getSlot(0).set(new ItemStack(MeowFletching.FEATHERED, 3));
-        menu.getSlot(1).set(new ItemStack(Items.FLINT));
-        context.assertFalse(menu.clickMenuButton(player, 0), "Three arrows cannot consume one whole flint");
-        context.assertValueEqual(menu.getSlot(0).getItem().getCount(), 3, "Rejected batch keeps every input");
-        menu.getSlot(0).set(new ItemStack(MeowFletching.FEATHERED, 4));
-        menu.getSlot(3).set(new ItemStack(Items.ARROW, 61));
-        context.assertFalse(menu.clickMenuButton(player, 0), "Insufficient output space must preserve inputs");
-        context.assertValueEqual(menu.getSlot(1).getItem().getCount(), 1, "Rejected batch keeps its flint");
+        menu.getSlot(SHAFT).set(new ItemStack(MeowFletching.FEATHERED, 3));
+        menu.getSlot(TIP).set(new ItemStack(Items.FLINT));
+        context.assertFalse(menu.getSlot(OUTPUT).hasItem(), "Three arrows cannot use one whole flint");
+        menu.getSlot(SHAFT).set(new ItemStack(MeowFletching.FEATHERED, 4));
+        menu.setCarried(new ItemStack(Items.ARROW, 61));
+        menu.clicked(OUTPUT, 0, ContainerInput.PICKUP, player);
+        context.assertValueEqual(menu.getCarried().getCount(), 61, "An oversized batch cannot fit on the cursor");
+        context.assertValueEqual(menu.getSlot(TIP).getItem().getCount(), 1, "A failed pickup keeps the flint");
+        menu.setCarried(ItemStack.EMPTY);
+        menu.clicked(OUTPUT, 1, ContainerInput.PICKUP, player);
+        context.assertValueEqual(menu.getCarried().getCount(), 4, "Right click takes the full batch");
+        menu.setCarried(ItemStack.EMPTY);
+        menu.getSlot(SHAFT).set(new ItemStack(Items.STICK, 3));
+        menu.clicked(OUTPUT, 0, ContainerInput.QUICK_MOVE, player);
+        context.assertValueEqual(player.getInventory().countItem(MeowFletching.WOODEN), 12, "Shift-click crafts repeat batches");
+        context.assertFalse(menu.getSlot(OUTPUT).hasItem(), "Shift-click clears exhausted preview");
+        menu.getSlot(SHAFT).set(new ItemStack(Items.STICK));
+        for (int i = 4; i < 40; i++) menu.getSlot(i).set(new ItemStack(Items.STONE, 64));
+        menu.clicked(OUTPUT, 0, ContainerInput.QUICK_MOVE, player);
+        context.assertValueEqual(menu.getSlot(SHAFT).getItem().getCount(), 1, "Full inventory keeps ingredients");
         context.succeed();
     }
 
     private static void checkCraft(GameTestHelper context, FletchingMenu menu, net.minecraft.world.entity.player.Player player,
                                    Item base, int bases, Item tip, int tips, Item feather, int feathers,
                                    Item product, int count) {
-        menu.getSlot(0).set(base == null ? ItemStack.EMPTY : new ItemStack(base, bases));
-        menu.getSlot(1).set(tip == null ? ItemStack.EMPTY : new ItemStack(tip, tips));
-        menu.getSlot(2).set(feather == null ? ItemStack.EMPTY : new ItemStack(feather, feathers));
-        menu.getSlot(3).set(ItemStack.EMPTY);
-        context.assertTrue(menu.clickMenuButton(player, 0), "Recipe should craft " + product);
-        ItemStack output = menu.getSlot(3).getItem();
-        context.assertTrue((output.getItem() == product) && output.getCount() == count, "Wrong yield for " + product);
-        for (int i = 0; i < 3; i++) context.assertTrue(menu.getSlot(i).getItem().isEmpty(), "Unpaid input " + i);
-        context.assertFalse(menu.clickMenuButton(player, 0), "Replayed craft must not duplicate the output");
+        menu.getSlot(SHAFT).set(base == null ? ItemStack.EMPTY : new ItemStack(base, bases));
+        menu.getSlot(TIP).set(tip == null ? ItemStack.EMPTY : new ItemStack(tip, tips));
+        menu.getSlot(FEATHER).set(feather == null ? ItemStack.EMPTY : new ItemStack(feather, feathers));
+        ItemStack preview = menu.getSlot(OUTPUT).getItem();
+        context.assertTrue(preview.getItem() == product && preview.getCount() == count, "Wrong preview for " + product);
+        context.assertValueEqual(menu.getSlot(SHAFT).getItem().getCount(), bases, "Preview preserves shafts");
+        context.assertValueEqual(menu.getSlot(TIP).getItem().getCount(), tips, "Preview preserves tips");
+        context.assertValueEqual(menu.getSlot(FEATHER).getItem().getCount(), feathers, "Preview preserves feathers");
+        menu.clicked(OUTPUT, 0, ContainerInput.PICKUP, player);
+        context.assertTrue(menu.getCarried().getItem() == product && menu.getCarried().getCount() == count, "Wrong crafted output");
+        menu.setCarried(ItemStack.EMPTY);
+        for (int i = 0; i <= OUTPUT; i++) context.assertFalse(menu.getSlot(i).hasItem(), "Slot should be empty " + i);
+        menu.clicked(OUTPUT, 0, ContainerInput.PICKUP, player);
+        context.assertTrue(menu.getCarried().isEmpty(), "Repeated pickup cannot duplicate output");
     }
 
     @GameTest
@@ -72,10 +91,11 @@ public final class FletchingGameTest {
         context.useBlock(pos, player);
         context.assertTrue(player.containerMenu instanceof FletchingMenu, "Use should open the fletching table");
         var menu = (FletchingMenu) player.containerMenu;
-        menu.getSlot(0).set(new ItemStack(Items.STICK));
-        context.assertTrue(menu.clickMenuButton(player, 0), "Table should create shafts");
+        menu.getSlot(SHAFT).set(new ItemStack(Items.STICK, 2));
+        menu.clicked(OUTPUT, 0, ContainerInput.SWAP, player);
         player.closeContainer();
-        context.assertTrue(player.getInventory().countItem(MeowFletching.WOODEN) == 4, "Closing must return paid output");
+        context.assertValueEqual(player.getInventory().countItem(MeowFletching.WOODEN), 4, "Hotbar swap pays for one batch");
+        context.assertValueEqual(player.getInventory().countItem(Items.STICK), 1, "Closing returns unused input, not the preview");
         context.succeed();
     }
 
@@ -108,13 +128,12 @@ public final class FletchingGameTest {
     public void projectileAppearanceSurvivesReload(GameTestHelper context) {
         for (ArrowParts part : ArrowParts.values()) {
             Arrow arrow = new TestShot(context.getLevel(), part.item, Items.BOW);
-            ArrowParts expected = part == ArrowParts.COMPLETE ? null : part;
-            context.assertTrue(((ArrowAppearance) arrow).meow$visibleArrow() == expected, "New arrow " + part);
+            context.assertTrue(((ArrowAppearance) arrow).meow$visibleArrow() == part, "New arrow " + part);
             var saved = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, context.getLevel().registryAccess());
             arrow.saveWithoutId(saved);
-            var restored = new Arrow(EntityType.ARROW, context.getLevel());
+            var restored = new Arrow(EntityTypes.ARROW, context.getLevel());
             restored.load(TagValueInput.create(ProblemReporter.DISCARDING, context.getLevel().registryAccess(), saved.buildResult()));
-            context.assertTrue(((ArrowAppearance) restored).meow$visibleArrow() == expected, "Restored arrow " + part);
+            context.assertTrue(((ArrowAppearance) restored).meow$visibleArrow() == part, "Restored arrow " + part);
         }
         context.succeed();
     }
@@ -133,7 +152,7 @@ public final class FletchingGameTest {
         float hit(Level world, float speed, boolean critical) {
             sample(speed, 0);
             setCritArrow(critical);
-            LivingEntity target = new Cow(EntityType.COW, world);
+            LivingEntity target = new Cow(EntityTypes.COW, world);
             target.getAttribute(Attributes.MAX_HEALTH).setBaseValue(100);
             target.setHealth(100);
             float health = target.getHealth();

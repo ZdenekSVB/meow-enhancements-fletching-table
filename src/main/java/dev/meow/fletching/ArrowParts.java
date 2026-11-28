@@ -39,8 +39,12 @@ public enum ArrowParts {
         return feather ? FEATHER : WOOD;
     }
 
+    public static ArrowParts appearance(Item item) {
+        return item == Items.ARROW ? COMPLETE : incomplete(item);
+    }
+
     public static byte visualId(ItemStack stack) {
-        ArrowParts parts = incomplete(stack);
+        ArrowParts parts = appearance(stack.getItem());
         return parts == null ? 0 : (byte) (parts.ordinal() + 1);
     }
 
@@ -49,6 +53,7 @@ public enum ArrowParts {
             case 1 -> WOOD;
             case 2 -> FEATHER;
             case 3 -> FLINT;
+            case 4 -> COMPLETE;
             default -> null;
         };
     }
