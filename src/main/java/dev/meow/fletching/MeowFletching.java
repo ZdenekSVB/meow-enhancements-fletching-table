@@ -11,11 +11,16 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.item.component.ItemContainerContents;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
+import net.fabricmc.fabric.api.loot.v3.LootTableEvents;
 import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.DispenserBlock;
+import net.minecraft.world.level.storage.loot.BuiltInLootTables;
+import net.minecraft.world.level.storage.loot.LootPool;
+import net.minecraft.world.level.storage.loot.entries.LootItem;
+import net.minecraft.world.level.storage.loot.predicates.LootItemRandomChanceCondition;
 import net.minecraft.world.item.ArrowItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.CreativeModeTabs;
@@ -41,6 +46,13 @@ public final class MeowFletching implements ModInitializer {
     public static final ArrowItem UNFLETCHED_PIERCING = arrow("unfletched_piercing_arrow");
     public static final ArrowItem UNFLETCHED_BARBED = arrow("unfletched_barbed_arrow");
     public static final Item FLETCHING = part("fletching");
+    public static final Item BARBED_PATTERN = part("barbed_pattern");
+    public static final Item PIERCING_PATTERN = part("piercing_pattern");
+    public static final Item EMBER_PATTERN = part("ember_trail_pattern");
+    public static final Item RIFT_PATTERN = part("rift_strike_pattern");
+    public static final DataComponentType<net.minecraft.util.Unit> ATTUNED = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE,
+        Identifier.fromNamespaceAndPath(ID, "attuned_shaft"), DataComponentType.<net.minecraft.util.Unit>builder()
+            .persistent(net.minecraft.util.Unit.CODEC).networkSynchronized(StreamCodec.unit(net.minecraft.util.Unit.INSTANCE)).build());
     public static final DataComponentType<Integer> POCKET = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE,
         Identifier.fromNamespaceAndPath(ID, "quiver_pocket"), DataComponentType.<Integer>builder()
             .persistent(Codec.intRange(Quiver.SINGLE, Quiver.POCKETS - 1)).networkSynchronized(ByteBufCodecs.VAR_INT).build());
@@ -65,7 +77,7 @@ public final class MeowFletching implements ModInitializer {
         return new Item.Properties().setId(ResourceKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(ID, name)));
     }
 
-    private static ArrowItem arrow(String name) {
+    static ArrowItem arrow(String name) {
         return Registry.register(BuiltInRegistries.ITEM, Identifier.fromNamespaceAndPath(ID, name), new ArrowItem(properties(name)));
     }
 
@@ -75,6 +87,8 @@ public final class MeowFletching implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        BlueprintShelf.initialize();
+        BlazeEmbers.initialize();
         Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, CREATIVE_TAB, FabricCreativeModeTab.builder()
             .title(Component.translatable("itemGroup.meow_fletching.fletching"))
             .icon(() -> new ItemStack(QUIVER))
@@ -83,6 +97,10 @@ public final class MeowFletching implements ModInitializer {
                 entries.accept(FLINT_POINT);
                 entries.accept(PIERCING_POINT);
                 entries.accept(BARBED_POINT);
+                entries.accept(BARBED_PATTERN);
+                entries.accept(PIERCING_PATTERN);
+                entries.accept(EMBER_PATTERN);
+                entries.accept(RIFT_PATTERN);
                 entries.accept(FLETCHING);
                 for (ArrowParts parts : ArrowParts.values()) entries.accept(parts.item);
                 entries.accept(QUIVER);
@@ -94,9 +112,20 @@ public final class MeowFletching implements ModInitializer {
         ServerPlayNetworking.registerGlobalReceiver(CycleQuiverPayload.TYPE, (packet, context) -> Quiver.cycle(context.player()));
         PayloadTypeRegistry.serverboundPlay().register(CycleQuiverSlotPayload.TYPE, CycleQuiverSlotPayload.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(CycleQuiverSlotPayload.TYPE, (packet, context) -> packet.apply(context.player()));
-        for (ArrowItem arrow : new ArrowItem[]{WOODEN, FEATHERED, FLINT, UNFLETCHED_PIERCING, UNFLETCHED_BARBED, PIERCING, BARBED}) {
-            DispenserBlock.registerProjectileBehavior(arrow);
+        for (ArrowParts parts : ArrowParts.values()) {
+            if (parts.item != Items.ARROW) DispenserBlock.registerProjectileBehavior(parts.item);
         }
+        LootTableEvents.MODIFY.register((key, table, source, registries) -> {
+            if (key.equals(BuiltInLootTables.NETHER_BRIDGE) || key.equals(BuiltInLootTables.END_CITY_TREASURE)) {
+                var pattern = key.equals(BuiltInLootTables.NETHER_BRIDGE) ? EMBER_PATTERN : RIFT_PATTERN;
+                table.withPool(LootPool.lootPool().when(LootItemRandomChanceCondition.randomChance(0.30f))
+                    .add(LootItem.lootTableItem(pattern)));
+            }
+            if (key.equals(BuiltInLootTables.PILLAGER_OUTPOST)) {
+                table.withPool(LootPool.lootPool().when(LootItemRandomChanceCondition.randomChance(0.35f))
+                    .add(LootItem.lootTableItem(PIERCING_PATTERN)));
+            }
+        });
         CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.COMBAT).register(entries ->
             entries.insertAfter(Items.ARROW, WOODEN, FEATHERED, FLINT, UNFLETCHED_PIERCING, UNFLETCHED_BARBED, PIERCING, BARBED, QUIVER));
         CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.INGREDIENTS).register(entries ->

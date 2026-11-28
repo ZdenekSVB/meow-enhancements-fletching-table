@@ -13,17 +13,55 @@ public enum ArrowParts {
     UNFLETCHED_PIERCING(MeowFletching.PIERCING_POINT, false, MeowFletching.UNFLETCHED_PIERCING),
     PIERCING(MeowFletching.PIERCING_POINT, true, MeowFletching.PIERCING),
     UNFLETCHED_BARBED(MeowFletching.BARBED_POINT, false, MeowFletching.UNFLETCHED_BARBED),
-    BARBED(MeowFletching.BARBED_POINT, true, MeowFletching.BARBED);
+    BARBED(MeowFletching.BARBED_POINT, true, MeowFletching.BARBED),
+    BLAZE_WOOD(Body.BLAZE, WOOD, "blaze_shaft"),
+    BLAZE_FEATHER(Body.BLAZE, FEATHER, "blaze_fletched_shaft"),
+    BLAZE_FLINT(Body.BLAZE, FLINT, "blaze_unfletched_arrow"),
+    BLAZE_COMPLETE(Body.BLAZE, COMPLETE, "blaze_arrow"),
+    BLAZE_UNFLETCHED_PIERCING(Body.BLAZE, UNFLETCHED_PIERCING, "blaze_unfletched_piercing_arrow"),
+    BLAZE_PIERCING(Body.BLAZE, PIERCING, "blaze_piercing_arrow"),
+    BLAZE_UNFLETCHED_BARBED(Body.BLAZE, UNFLETCHED_BARBED, "blaze_unfletched_barbed_arrow"),
+    BLAZE_BARBED(Body.BLAZE, BARBED, "blaze_barbed_arrow"),
+    END_WOOD(Body.END, WOOD, "end_shaft"),
+    END_FEATHER(Body.END, FEATHER, "end_fletched_shaft"),
+    END_FLINT(Body.END, FLINT, "end_unfletched_arrow"),
+    END_COMPLETE(Body.END, COMPLETE, "end_arrow"),
+    END_UNFLETCHED_PIERCING(Body.END, UNFLETCHED_PIERCING, "end_unfletched_piercing_arrow"),
+    END_PIERCING(Body.END, PIERCING, "end_piercing_arrow"),
+    END_UNFLETCHED_BARBED(Body.END, UNFLETCHED_BARBED, "end_unfletched_barbed_arrow"),
+    END_BARBED(Body.END, BARBED, "end_barbed_arrow");
+
+    public enum Body {
+        WOOD, BLAZE, END;
+
+        public static Body fromRaw(Item item) {
+            if (item == Items.STICK) return WOOD;
+            if (item == Items.BLAZE_ROD) return BLAZE;
+            if (item == Items.END_ROD) return END;
+            return null;
+        }
+    }
 
     public static final float UNFLETCHED_SPEED = 0.75f;
+    public static final double END_DROP_SPEED = 0.20;
     private static final ArrowParts[] VARIANTS = values();
 
     public final Item tip;
     public final boolean tipped;
     public final boolean feathered;
     public final Item item;
+    public final Body body;
 
     ArrowParts(Item tip, boolean feathered, Item item) {
+        this(Body.WOOD, tip, feathered, item);
+    }
+
+    ArrowParts(Body body, ArrowParts template, String name) {
+        this(body, template.tip, template.feathered, MeowFletching.arrow(name));
+    }
+
+    ArrowParts(Body body, Item tip, boolean feathered, Item item) {
+        this.body = body;
         this.tip = tip;
         this.tipped = tip != Items.AIR;
         this.feathered = feathered;
@@ -36,8 +74,12 @@ public enum ArrowParts {
     }
 
     public static ArrowParts of(Item tip, boolean feathered) {
+        return of(Body.WOOD, tip, feathered);
+    }
+
+    public static ArrowParts of(Body body, Item tip, boolean feathered) {
         for (ArrowParts parts : VARIANTS)
-            if (parts.tip == tip && parts.feathered == feathered) return parts;
+            if (parts.body == body && parts.tip == tip && parts.feathered == feathered) return parts;
         throw new IllegalArgumentException("Unknown arrow tip: " + tip);
     }
 

@@ -1,0 +1,108 @@
+import java.awt.image.BufferedImage
+import javax.imageio.ImageIO
+import groovy.json.JsonOutput
+
+// Keep the approved silhouettes for every head and vane. Only the five shaft colours change.
+def shafts = [
+    blaze: ['713114', '9F4012', 'D37319', 'F3AC33', 'FFE77A'],
+    end:   ['595367', '80788A', 'ACA9B7', 'D9D9DE', 'FFF9ED']
+]
+def wood = ['382819', '52391E', '795329', '9D7339', 'B99050']
+def parts = [shaft: 'wooden_arrow', fletched_shaft: 'feathered_wooden_arrow', unfletched_arrow: 'unfletched_flint_arrow',
+    arrow: 'arrow', unfletched_piercing_arrow: 'unfletched_piercing_arrow', piercing_arrow: 'piercing_arrow',
+    unfletched_barbed_arrow: 'unfletched_barbed_arrow', barbed_arrow: 'barbed_arrow']
+
+def assembled = layout.buildDirectory.dir('generated/arrow-art')
+def target = layout.buildDirectory.dir('generated/shaft-art')
+def shaftArt = tasks.register('generateShaftArt') {
+    dependsOn 'generateArrowArt'
+    inputs.files(fileTree('src/main/resources/assets/meow_fletching/textures/item'), fileTree('src/client/resources/assets/meow_fletching/textures/entity/projectiles'))
+    inputs.dir(assembled)
+    outputs.dir(target)
+    doLast {
+        def assets = new File(target.get().asFile, 'assets/meow_fletching')
+        def writeModel = { String name, String sprite, String parent ->
+            def texture = 'meow_fletching:item/' + sprite
+            def files = [
+                ("items/${name}.json"): [model: [type: 'minecraft:model', model: texture]],
+                ("models/item/${sprite}.json"): [parent: 'minecraft:item/' + parent, textures: [layer0: texture]]
+            ]
+            files.each { path, json ->
+                def out = new File(assets, path)
+                out.parentFile.mkdirs()
+                out.setText(JsonOutput.toJson(json), 'UTF-8')
+            }
+        }
+        def rgba = { String hex -> (0xFF000000L | Long.parseLong(hex, 16)) as int }
+        shafts.each { material, palette ->
+            def colors = [:]
+            wood.eachWithIndex { hex, i -> colors[rgba(hex)] = rgba(palette[i]) }
+            parts.each { suffix, original ->
+                String name = material + '_' + suffix
+                ['item', 'entity/projectiles'].each { kind ->
+                    String resource = kind == 'item' ? 'main' : 'client'
+                    def src = original == 'arrow'
+                        ? new File(assembled.get().asFile, "assets/${kind == 'item' ? 'minecraft' : 'meow_fletching'}/textures/${kind}/arrow.png")
+                        : file("src/${resource}/resources/assets/meow_fletching/textures/${kind}/${original}.png")
+                    def image = ImageIO.read(src)
+                    def recolored = new BufferedImage(image.width, image.height, BufferedImage.TYPE_INT_ARGB)
+                    for (int y = 0; y < image.height; y++) {
+                        for (int x = 0; x < image.width; x++) {
+                            int pixel = image.getRGB(x, y)
+                            recolored.setRGB(x, y, colors.getOrDefault(pixel, pixel))
+                        }
+                    }
+                    def out = new File(assets, "textures/${kind}/${name}.png")
+                    out.parentFile.mkdirs()
+                    ImageIO.write(recolored, 'png', out)
+                }
+                writeModel(name, name, 'generated')
+                ['bow_0', 'bow_1', 'bow_2', 'crossbow'].each { pose ->
+                    def model = "nocked/${name}_${pose}"
+                    writeModel('item/' + model, model, pose == 'crossbow' ? 'crossbow' : 'bow')
+                }
+            }
+        }
+
+        // The scrolls show their purpose as a split shield or a cut heart, in eight pixels.
+        def scroll = [
+            '................', '....ooooooo.....', '...oslllllso....', '...olppppplso...',
+            '...oppppppplso..', '...opppppppppo..', '...opppppppppo..', '...opppppppppo..',
+            '...opppppppppo..', '...opppppppppo..', '...opppppppppo..', '...opppppppppo..',
+            '..osllllllllso..', '..olppppppplso..', '...oooooooooo...', '................'
+        ]
+        def ink = [o: '55402E', s: '977451', l: 'C7A777', p: 'EAD9AF']
+        def seals = [
+            ember_trail: [outline: '874122', mid: 'D16A28', light: 'FFD271', rows: [
+                '....#...', '...#m...', '..#m#.#.', '..#mm#m.', '.#m+m#m.', '.#m++m#.', '..#++#..', '...##...']],
+            rift_strike: [outline: '513B65', mid: '896A9D', light: 'D6BDE4', rows: [
+                '..####..', '.#m++m#.', '#m#..#m#', '#+#..#+#', '#m#..#m#', '.#m++m#.', '..##/#..', '.../:...']],
+            piercing: [outline: '353C46', mid: '707F87', light: 'B1BEC2', rows: [
+                '#######/', '#++mmm/#', '#+mmm/:#', '#mmm/:m#',
+                '#mm/:mm#', '.#/:mm#.', '..:mm#..', '...##...']],
+            barbed: [outline: '572B31', mid: '994A4D', light: 'CB7771', rows: [
+                '.##..##.', '#++##m/#', '#+mmm/:#', '#mmm/:m#',
+                '.#m/:m#.', '.. /:#..', '...##...', '........']]
+        ]
+        seals.each { shape, seal ->
+            def icon = new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB)
+            scroll.eachWithIndex { line, y ->
+                for (int x = 0; x < line.size(); x++) {
+                    def px = ink[line.substring(x, x + 1)]
+                    if (px) icon.setRGB(x, y, rgba(px))
+                }
+            }
+            def colors = ['#': seal.outline, 'm': seal.mid, '+': seal.light, '/': 'F7E6BC', ':': seal.outline]
+            seal.rows.eachWithIndex { row, y ->
+                for (int x = 0; x < row.size(); x++) {
+                    def pigment = colors[row.substring(x, x + 1)]
+                    if (pigment) icon.setRGB(4 + x, 4 + y, rgba(pigment))
+                }
+            }
+            def name = shape + '_pattern'
+            ImageIO.write(icon, 'png', new File(assets, "textures/item/${name}.png"))
+            writeModel(name, name, 'generated')
+        }
+    }
+}
+tasks.named('processClientResources') { from(shaftArt) }

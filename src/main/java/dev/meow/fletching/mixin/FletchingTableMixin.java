@@ -25,6 +25,7 @@ abstract class FletchingTableMixin {
         if (!state.is(Blocks.FLETCHING_TABLE)) return;
         BlockPos pos = hit.getBlockPos();
         if (!world.isClientSide()) {
+            dev.meow.fletching.BlueprintShelf.refundLegacyPatterns(player);
             player.openMenu(new SimpleMenuProvider(
                 (id, inventory, user) -> new FletchingMenu(id, inventory, ContainerLevelAccess.create(world, pos)),
                 state.getBlock().getName()));

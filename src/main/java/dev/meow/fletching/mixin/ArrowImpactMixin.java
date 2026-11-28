@@ -2,13 +2,79 @@ package dev.meow.fletching.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import dev.meow.fletching.ArrowParts;
+import dev.meow.fletching.ArrowAppearance;
+import dev.meow.fletching.BlazeEmbers;
+import dev.meow.fletching.ShaftUpgrade;
+import net.minecraft.world.phys.EntityHitResult;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 
 @Mixin(AbstractArrow.class)
 abstract class ArrowImpactMixin {
+    @Shadow protected abstract boolean isInGround();
+    @Unique private double meow$traveled;
+
+    @Inject(method = "tick", at = @At("TAIL"))
+    private void meow$dropSlowEndArrow(CallbackInfo ci) {
+        var arrow = (AbstractArrow) (Object) this;
+        if (!(arrow.level() instanceof ServerLevel level) || !(arrow instanceof ArrowAppearance appearance)
+            || arrow.isRemoved() || isInGround()) return;
+        var parts = appearance.meow$visibleArrow();
+        if (parts == null || parts.body != ArrowParts.Body.END
+            || arrow.getDeltaMovement().lengthSqr() >= ArrowParts.END_DROP_SPEED * ArrowParts.END_DROP_SPEED) return;
+        if (arrow.pickup == AbstractArrow.Pickup.ALLOWED)
+            arrow.spawnAtLocation(level, arrow.getPickupItemStackOrigin().copyWithCount(1));
+        arrow.discard();
+    }
+
+    @Unique private boolean meow$isBlaze() {
+        if (!((Object) this instanceof ArrowAppearance arrow)) return false;
+        var parts = arrow.meow$visibleArrow();
+        return parts != null && parts.body == ArrowParts.Body.BLAZE;
+    }
+
+    @ModifyExpressionValue(method = "onHitEntity", at = @At(value = "INVOKE",
+        target = "Lnet/minecraft/world/entity/projectile/arrow/AbstractArrow;isOnFire()Z"))
+    private boolean meow$igniteTarget(boolean burning) {
+        return burning || (meow$isBlaze() && !((AbstractArrow) (Object) this).isInWater());
+    }
+
+    @WrapOperation(method = "stepMoveAndHit", at = @At(value = "INVOKE",
+        target = "Lnet/minecraft/world/entity/projectile/arrow/AbstractArrow;applyEffectsFromBlocks(Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;)V"))
+    private void meow$shedEmbers(AbstractArrow arrow, Vec3 from, Vec3 to, Operation<Void> original) {
+        original.call(arrow, from, to);
+        if (arrow.level() instanceof ServerLevel level && ShaftUpgrade.EMBER_TRAIL.active(arrow.getPickupItemStackOrigin()))
+            meow$traveled = BlazeEmbers.trail(level, arrow, from, to, meow$traveled);
+    }
+
+    // Vanilla already returns the stack on a failed, slow ricochet. Handle only terminal successful hits.
+    @Inject(method = "onHitEntity", at = {
+        @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/projectile/arrow/AbstractArrow;discard()V", ordinal = 0),
+        @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/projectile/arrow/AbstractArrow;discard()V", ordinal = 1)})
+    private void meow$returnAttunedArrow(EntityHitResult hit, CallbackInfo ci) {
+        var arrow = (AbstractArrow) (Object) this;
+        var stack = arrow.getPickupItemStackOrigin();
+        if (arrow.pickup == AbstractArrow.Pickup.ALLOWED && stack.has(dev.meow.fletching.MeowFletching.ATTUNED)
+            && arrow.level() instanceof ServerLevel level) arrow.spawnAtLocation(level, stack.copyWithCount(1));
+    }
+
+    @Inject(method = "onHitBlock", at = @At("TAIL"))
+    private void meow$igniteBlock(BlockHitResult hit, CallbackInfo ci) {
+        var arrow = (AbstractArrow) (Object) this;
+        if (meow$isBlaze() && arrow.level() instanceof ServerLevel level && !arrow.isInWater())
+            BlazeEmbers.ignite(level, arrow, hit);
+    }
     // Vanilla scales impact by speed. Normalize our launch penalty before vanilla rounds and rolls a crit.
     @ModifyExpressionValue(method = "onHitEntity", at = @At(value = "INVOKE",
         target = "Lnet/minecraft/world/phys/Vec3;length()D", ordinal = 0))

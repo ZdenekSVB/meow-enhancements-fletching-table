@@ -3,6 +3,14 @@
   "values": [
     "meow_fletching:wooden_arrow", "meow_fletching:feathered_wooden_arrow", "meow_fletching:unfletched_flint_arrow",
     "meow_fletching:piercing_arrow", "meow_fletching:barbed_arrow",
-    "meow_fletching:unfletched_piercing_arrow", "meow_fletching:unfletched_barbed_arrow"
+    "meow_fletching:unfletched_piercing_arrow", "meow_fletching:unfletched_barbed_arrow",
+    "meow_fletching:blaze_shaft", "meow_fletching:blaze_fletched_shaft",
+    "meow_fletching:blaze_unfletched_arrow", "meow_fletching:blaze_arrow",
+    "meow_fletching:blaze_unfletched_piercing_arrow", "meow_fletching:blaze_piercing_arrow",
+    "meow_fletching:blaze_unfletched_barbed_arrow", "meow_fletching:blaze_barbed_arrow",
+    "meow_fletching:end_shaft", "meow_fletching:end_fletched_shaft",
+    "meow_fletching:end_unfletched_arrow", "meow_fletching:end_arrow",
+    "meow_fletching:end_unfletched_piercing_arrow", "meow_fletching:end_piercing_arrow",
+    "meow_fletching:end_unfletched_barbed_arrow", "meow_fletching:end_barbed_arrow"
   ]
 }

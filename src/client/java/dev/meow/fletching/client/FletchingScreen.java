@@ -1,6 +1,9 @@
 package dev.meow.fletching.client;
 
 import dev.meow.fletching.FletchingMenu;
+import dev.meow.fletching.HeadShape;
+import dev.meow.fletching.BlueprintShelf;
+import dev.meow.fletching.ShaftUpgrade;
 import dev.meow.fletching.MeowFletching;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -11,9 +14,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.entity.player.Inventory;
@@ -22,11 +23,10 @@ import net.minecraft.world.inventory.Slot;
 public final class FletchingScreen extends AbstractContainerScreen<FletchingMenu> {
     private static final String[] TABLE_SLOTS = {"tip", "base", "feather", "output"};
     private static final int ICON_TAB_WIDTH = 24;
-    private static final Identifier ORDER_EMPTY = Identifier.fromNamespaceAndPath(MeowFletching.ID, "container/quiver/order_empty");
-    private static final Identifier ORDER_CHOSEN = Identifier.fromNamespaceAndPath(MeowFletching.ID, "container/quiver/order_chosen");
     private final Button[] layouts = new Button[Quiver.LAYOUTS.size()];
-    private final Button[] tabs = new Button[2];
+    private final Button[] tabs = new Button[3];
     private final Button[] orders = new Button[PocketOrder.values().length];
+    private final Button[] heads = new Button[HeadShape.values().length];
     private ItemContainerContents shownContents;
     private int shownSlots;
     private final Tooltip unloadTip = Tooltip.create(label("quiver.unload"));
@@ -42,10 +42,12 @@ public final class FletchingScreen extends AbstractContainerScreen<FletchingMenu
     protected void init() {
         super.init();
         Component ammo = label("tab.ammo"), quiver = label("tab.quiver");
-        int desired = 28 + Math.max(font.width(ammo), font.width(quiver));
+        var blueprints = label("tab.blueprints");
+        int desired = 28 + Math.max(font.width(blueprints), Math.max(font.width(ammo), font.width(quiver)));
         int tabWidth = desired <= leftPos ? desired : ICON_TAB_WIDTH;
         addTab(4, tabWidth, ammo, new ItemStack(Items.BOW), FletchingMenu.ARROWS_TAB);
         addTab(33, tabWidth, quiver, new ItemStack(MeowFletching.QUIVER), FletchingMenu.QUIVERS_TAB);
+        addTab(62, tabWidth, blueprints, new ItemStack(MeowFletching.PIERCING_PATTERN), FletchingMenu.BLUEPRINTS_TAB);
         for (int i = 0; i < layouts.length; i++) {
             int count = Quiver.LAYOUTS.get(i);
             int id = FletchingMenu.FIRST_LAYOUT + count - 1;
@@ -54,6 +56,7 @@ public final class FletchingScreen extends AbstractContainerScreen<FletchingMenu
                 () -> Quiver.slots(menu.quiver()) == count);
         }
         addOrderChoices();
+        for (HeadShape shape : HeadShape.values()) addHeadChoice(shape);
         shownSlots = 0;
         updateLayoutButtons();
     }
@@ -69,8 +72,8 @@ public final class FletchingScreen extends AbstractContainerScreen<FletchingMenu
                 int edge = selected ? 0xFF785225 : active ? 0xFF88785C : 0xFFABA18F;
                 int fill = selected ? 0xFFF2D7A1 : active && isHoveredOrFocused() ? 0xFFE2D7BF : 0xFFCDC3AD;
                 g.fill(x, y, x + width, y + height, edge);
-                g.fill(x + 1, y + 1, x + width - 1, y + height - (selected ? 3 : 1), fill);
-                g.text(font, getMessage(), x + (width - font.width(getMessage())) / 2, y + 4,
+                g.fill(x + 1, y + 1, x + width - 1, y + height - (selected ? 2 : 1), fill);
+                g.text(font, label, x + (width - font.width(label)) / 2, y + 4,
                     active || selected ? 0xFF382D20 : 0xFF776F61, false);
                 if (isFocused()) g.outline(x + 1, y + 1, width - 2, height - 2, 0xFF705632);
             }
@@ -96,16 +99,14 @@ public final class FletchingScreen extends AbstractContainerScreen<FletchingMenu
                 protected void extractContents(GuiGraphicsExtractor g, int mx, int my, float delta) {
                     boolean chosen = Quiver.order(menu.quiver()) == mode;
                     int left = getX(), top = getY(), right = left + width - 1;
-                    int contentX = left + (width - 1 - 11 - font.width(name)) / 2;
                     if (chosen) {
                         g.fill(left, top, right, top + height, 0xFF49301F);
                         g.fill(left + 1, top + 1, right - 1, top + height - 1, 0xFF704B2E);
                     } else if (isHoveredOrFocused()) {
                         g.fill(left, top, right, top + height, 0xFFE9DFC9);
                     }
-                    g.blitSprite(RenderPipelines.GUI_TEXTURED, chosen ? ORDER_CHOSEN : ORDER_EMPTY,
-                        contentX, top + 2, 9, 9);
-                    g.text(font, name, contentX + 11, top + 3, chosen ? 0xFFFFF3D6 : 0xFF514539, false);
+                    g.text(font, name, left + (width - 1 - font.width(name)) / 2, top + 3,
+                        chosen ? 0xFFFFF3D6 : 0xFF514539, false);
                     if (isFocused()) g.outline(left + 1, top + 1, width - 3, height - 2,
                         chosen ? 0xFFECC889 : 0xFF847153);
                 }
@@ -116,12 +117,37 @@ public final class FletchingScreen extends AbstractContainerScreen<FletchingMenu
         }
     }
 
+    private void addHeadChoice(HeadShape shape) {
+        var stack = new ItemStack(shape.point());
+        var button = new Button(leftPos + 8 + 23 * shape.ordinal(), topPos + 23, 21, 19, stack.getHoverName(),
+            b -> select(FletchingMenu.FIRST_SHAPE + shape.ordinal()), narration -> narration.get()) {
+            @Override protected void extractContents(GuiGraphicsExtractor g, int mx, int my, float delta) {
+                int x = getX(), y = getY();
+                boolean selected = menu.selectedShape() == shape;
+                g.fill(x, y, x + width, y + height, selected ? 0xFF704B2E : 0xFF9F9179);
+                g.fill(x + 1, y + 1, x + width - 1, y + height - (selected ? 3 : 1),
+                    selected ? 0xFFF2D7A1 : isHoveredOrFocused() ? 0xFFE9DFC9 : 0xFFCDC3AD);
+                g.fakeItem(stack, x + 2, y + 1);
+                if (!active) {
+                    g.fill(x + 1, y + 1, x + width - 1, y + height - 1, 0x889B917E);
+                    g.outline(x + 13, y + 9, 5, 6, 0xFF493628);
+                    g.fill(x + 12, y + 12, x + 19, y + 17, 0xFF614B37);
+                    g.fill(x + 15, y + 13, x + 16, y + 15, 0xFFECD6A4);
+                }
+                if (isFocused()) g.outline(x + 1, y + 1, width - 2, height - 2, 0xFF705632);
+            }
+        };
+        button.setTooltip(Tooltip.create(button.getMessage()));
+        heads[shape.ordinal()] = addRenderableWidget(button);
+    }
+
     private void addTab(int yOffset, int tabWidth, Component name, ItemStack icon, int id) {
-        tabs[id] = addRenderableWidget(new Button(leftPos - tabWidth, topPos + yOffset, tabWidth, 27, name,
+        int index = id == FletchingMenu.BLUEPRINTS_TAB ? 2 : id;
+        tabs[index] = addRenderableWidget(new Button(leftPos - tabWidth, topPos + yOffset, tabWidth, 27, name,
             button -> select(id), supplier -> supplier.get()) {
             @Override
             protected void extractContents(GuiGraphicsExtractor g, int mx, int my, float delta) {
-                boolean selected = menu.quiversTab() == (id == FletchingMenu.QUIVERS_TAB);
+                boolean selected = menu.activeTab() == id;
                 int x = getX() + (selected ? 0 : 2), y = getY(), right = leftPos + (selected ? 3 : 0);
                 int paper = selected ? 0xFFD7CCB5 : isHoveredOrFocused() ? 0xFFCCBFA5 : 0xFFB4A88F;
                 g.fill(x + 3, y, right, y + height, 0xFF4D4438);
@@ -135,7 +161,7 @@ public final class FletchingScreen extends AbstractContainerScreen<FletchingMenu
                 if (isFocused()) g.outline(x + 3, y + 3, right - x - 5, height - 6, 0xFF705632);
             }
         });
-        if (tabWidth == ICON_TAB_WIDTH) tabs[id].setTooltip(Tooltip.create(name));
+        if (tabWidth == ICON_TAB_WIDTH) tabs[index].setTooltip(Tooltip.create(name));
     }
 
     @Override
@@ -152,6 +178,15 @@ public final class FletchingScreen extends AbstractContainerScreen<FletchingMenu
     }
 
     private void updateLayoutButtons() {
+        for (HeadShape shape : HeadShape.values()) {
+            var button = heads[shape.ordinal()];
+            boolean known = menu.supports(shape);
+            if (button.active != known) {
+                button.active = known;
+                button.setTooltip(Tooltip.create(known ? button.getMessage() : label("pattern.hint." + shape.name().toLowerCase(java.util.Locale.ROOT))));
+            }
+            button.visible = menu.shapingFlint();
+        }
         boolean visible = menu.quiversTab() && Quiver.isQuiver(menu.quiver());
         for (Button button : layouts) button.visible = visible;
         for (Button choice : orders) choice.visible = visible && Quiver.slots(menu.quiver()) > 1;
@@ -181,7 +216,9 @@ public final class FletchingScreen extends AbstractContainerScreen<FletchingMenu
         super.extractRenderState(graphics, mouseX, mouseY, delta);
         if (hoveredSlot != null && !hoveredSlot.hasItem() && menu.getCarried().isEmpty()) {
             int i = hoveredSlot.index;
-            if (i < TABLE_SLOTS.length || i == FletchingMenu.HOLDER)
+            if (i >= FletchingMenu.FIRST_PATTERN_SLOT)
+                graphics.setTooltipForNextFrame(font, BlueprintShelf.pattern(i - FletchingMenu.FIRST_PATTERN_SLOT).getDefaultInstance().getHoverName(), mouseX, mouseY);
+            else if (i < TABLE_SLOTS.length || i == FletchingMenu.HOLDER)
                 graphics.setTooltipForNextFrame(font, label(i == FletchingMenu.HOLDER ? "quiver.insert" : "slot." + TABLE_SLOTS[i]), mouseX, mouseY);
         }
     }
@@ -201,6 +238,22 @@ public final class FletchingScreen extends AbstractContainerScreen<FletchingMenu
             InventorySlotSprite.drawInventory(graphics, left, top, workSlot && slot.hasItem());
         }
         graphics.fill(x + 8, y + 20, right - 8, y + 21, 0xFF9F9179);
+        if (menu.activeTab() == FletchingMenu.BLUEPRINTS_TAB) {
+            graphics.text(font, label("shelf.title"), x + 12, y + 27, 0xFF514539, false);
+            for (int i = 0; i < BlueprintShelf.SIZE; i++) {
+                var slot = menu.getSlot(FletchingMenu.FIRST_PATTERN_SLOT + i);
+                if (!slot.hasItem()) {
+                    graphics.fakeItem(new ItemStack(BlueprintShelf.pattern(i)), x + slot.x, y + slot.y);
+                    graphics.fill(x + slot.x, y + slot.y, x + slot.x + 16, y + slot.y + 16, 0xBFADA28F);
+                }
+            }
+            return;
+        }
+        var upgrade = menu.upgradeOption();
+        if (!menu.quiversTab() && upgrade != null && (menu.getSlot(0).getItem().isEmpty() || menu.getSlot(0).getItem().is(Items.LAPIS_LAZULI))) {
+            graphics.text(font, label(upgrade == ShaftUpgrade.EMBER_TRAIL ? "upgrade.ember" : "upgrade.rift"), x + 10, y + 66, 0xFF514539, false);
+            graphics.text(font, label(menu.supports(upgrade) ? "upgrade.cost" : "upgrade.locked"), x + 10, y + 77, 0xFF5C4C36, false);
+        }
         if (menu.quiversTab() && !Quiver.isQuiver(menu.quiver())) {
             graphics.text(font, label("quiver.insert"), x + 42, y + 30, 0xFF554936, false);
             return;
@@ -215,7 +268,7 @@ public final class FletchingScreen extends AbstractContainerScreen<FletchingMenu
             }
         }
         int arrowX = x + (menu.quiversTab() ? 42 : 108);
-        int arrowY = y + (menu.quiversTab() ? 29 : 40);
+        int arrowY = y + (menu.quiversTab() ? 29 : 49);
         graphics.fill(arrowX, arrowY + 4, arrowX + 19, arrowY + 7, 0xFF756444);
         for (int i = 0; i < 5; i++) graphics.fill(arrowX + 16 + i, arrowY + i, arrowX + 17 + i, arrowY + 11 - i, 0xFF756444);
     }

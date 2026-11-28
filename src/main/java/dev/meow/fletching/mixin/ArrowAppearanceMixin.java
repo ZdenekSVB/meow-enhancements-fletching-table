@@ -28,6 +28,8 @@ abstract class ArrowAppearanceMixin implements ArrowAppearance {
         var arrow = (Arrow) (Object) this;
         if (!arrow.level().isClientSide()) {
             arrow.getEntityData().set(MEOW_PARTS, ArrowParts.visualId(arrow.getPickupItemStackOrigin()));
+            var parts = meow$visibleArrow();
+            if (parts != null && parts.body == ArrowParts.Body.END) arrow.setNoGravity(true);
         }
     }
 

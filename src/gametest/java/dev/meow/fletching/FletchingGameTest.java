@@ -72,9 +72,32 @@ public final class FletchingGameTest {
     public void specializedArrows(GameTestHelper context) {
         var player = context.makeMockPlayer(GameType.SURVIVAL);
         var menu = new FletchingMenu(1, player.getInventory());
-        checkCraft(context, menu, player, null, 0, Items.IRON_INGOT, 1, null, 0, MeowFletching.PIERCING_POINT, 4);
-        checkCraft(context, menu, player, null, 0, MeowFletching.FLINT_POINT, 1, null, 0, MeowFletching.BARBED_POINT, 1);
-        checkCraft(context, menu, player, Items.STICK, 1, Items.IRON_INGOT, 1, Items.FEATHER, 1, MeowFletching.PIERCING, 6);
+        menu.getSlot(TIP).set(new ItemStack(Items.FLINT));
+        context.assertFalse(menu.getSlot(TIP).mayPlace(new ItemStack(Items.IRON_INGOT)), "Iron no longer selects a shape");
+        for (var shape : new HeadShape[]{HeadShape.PIERCING, HeadShape.BARBED}) {
+            int id = FIRST_SHAPE + shape.ordinal();
+            context.assertFalse(menu.clickMenuButton(player, id), "Unknown shape is locked on server");
+            var pattern = shape == HeadShape.BARBED ? MeowFletching.BARBED_PATTERN : MeowFletching.PIERCING_PATTERN;
+            menu.clickMenuButton(player, BLUEPRINTS_TAB);
+            menu.setCarried(new ItemStack(pattern, 2));
+            menu.clicked(FIRST_PATTERN_SLOT + (shape == HeadShape.BARBED ? 0 : 1), 0, ContainerInput.PICKUP, player);
+            context.assertValueEqual(menu.getCarried().getCount(), 1, "Only one scroll is filed");
+            menu.setCarried(ItemStack.EMPTY);
+            menu.clickMenuButton(player, ARROWS_TAB);
+            context.assertTrue(menu.clickMenuButton(player, id), "Stored scroll unlocks the head");
+            checkCraft(context, menu, player, null, 0, Items.FLINT, 1, null, 0, shape.point(), 4);
+            for (var rod : new Item[]{Items.STICK, Items.BLAZE_ROD, Items.END_ROD}) {
+                var body = ArrowParts.Body.fromRaw(rod);
+                var full = ArrowParts.of(body, shape.point(), true);
+                checkCraft(context, menu, player, rod, 1, Items.FLINT, 1, Items.FEATHER, 1, full.item, 6);
+                var shaft = ArrowParts.of(body, Items.AIR, false);
+                var bare = ArrowParts.of(body, shape.point(), false);
+                checkCraft(context, menu, player, rod, 1, null, 0, null, 0, shaft.item, 4);
+                checkCraft(context, menu, player, shaft.item, 1, shape.point(), 1, null, 0, bare.item, 1);
+                checkCraft(context, menu, player, bare.item, 4, null, 0, Items.FEATHER, 1, full.item, 4);
+            }
+            menu.getSlot(TIP).set(new ItemStack(Items.FLINT));
+        }
         for (var parts : new ArrowParts[]{ArrowParts.PIERCING, ArrowParts.BARBED}) {
             var bare = ArrowParts.of(parts.tip, false);
             checkCraft(context, menu, player, Items.STICK, 1, parts.tip, 4, null, 0, bare.item, 4);
@@ -125,6 +148,131 @@ public final class FletchingGameTest {
     }
 
     @GameTest
+    public void sharedBlueprintShelf(GameTestHelper context) {
+        var level = context.getLevel();
+        var pos = context.absolutePos(new BlockPos(1, 1, 1));
+        level.setBlockAndUpdate(pos, Blocks.FLETCHING_TABLE.defaultBlockState());
+        level.setBlockAndUpdate(pos.above(), Blocks.FLETCHING_TABLE.defaultBlockState());
+        var a = context.makeMockPlayer(GameType.SURVIVAL);
+        var b = context.makeMockPlayer(GameType.SURVIVAL);
+        var access = net.minecraft.world.inventory.ContainerLevelAccess.create(level, pos);
+        var storage = new FletchingMenu(1, a.getInventory(), access);
+        var work = new FletchingMenu(2, b.getInventory(), access);
+        var other = new FletchingMenu(3, b.getInventory(), net.minecraft.world.inventory.ContainerLevelAccess.create(level, pos.above()));
+        storage.clickMenuButton(a, BLUEPRINTS_TAB);
+        var scroll = new ItemStack(MeowFletching.PIERCING_PATTERN, 2);
+        scroll.set(DataComponents.CUSTOM_NAME, Component.literal("Shared scroll"));
+        storage.getSlot(4).set(scroll.copy());
+        storage.quickMoveStack(a, 4);
+        context.assertValueEqual(storage.getSlot(4).getItem().getCount(), 1, "Shift-click files exactly one scroll");
+        context.assertTrue(work.supports(HeadShape.PIERCING) && !other.supports(HeadShape.PIERCING), "Only this table shares its pattern");
+        work.getSlot(TIP).set(new ItemStack(Items.FLINT));
+        work.clickMenuButton(b, FIRST_SHAPE + HeadShape.PIERCING.ordinal());
+        work.clicked(OUTPUT, 0, ContainerInput.PICKUP, b);
+        context.assertTrue(work.getCarried().is(MeowFletching.PIERCING_POINT), "Second player can craft from the shelf");
+        work.setCarried(ItemStack.EMPTY);
+        work.getSlot(TIP).set(new ItemStack(Items.FLINT));
+        storage.clicked(FIRST_PATTERN_SLOT + 1, 0, ContainerInput.PICKUP, a);
+        work.clicked(OUTPUT, 0, ContainerInput.QUICK_MOVE, b);
+        context.assertTrue(work.getSlot(TIP).hasItem() && !work.supports(HeadShape.PIERCING), "Removing the scroll invalidates an open preview");
+        storage.clicked(FIRST_PATTERN_SLOT + 1, 0, ContainerInput.PICKUP, a);
+        var chunk = level.getChunkAt(pos);
+        var saved = net.minecraft.world.level.chunk.storage.SerializableChunkData.copyOf(level, chunk).write();
+        var decoded = net.minecraft.world.level.chunk.storage.SerializableChunkData.parse(level, level.palettedContainerFactory(), saved);
+        var restored = (net.minecraft.world.level.chunk.ImposterProtoChunk) decoded.read(level, level.getPoiManager(),
+            new net.minecraft.world.level.chunk.storage.RegionStorageInfo("test", level.dimension(), "chunk"), chunk.getPos());
+        context.assertTrue(ItemStack.isSameItemSameComponents(BlueprintShelf.at(restored.getWrapped(), pos).getItem(1), scroll),
+            "Real chunk save and load keep the named scroll");
+        level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+        var drops = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+            new net.minecraft.world.phys.AABB(pos).inflate(0.5), drop -> ItemStack.isSameItemSameComponents(drop.getItem(), scroll));
+        context.assertTrue(drops.size() == 1 && drops.getFirst().getItem().getCount() == 1, "Breaking the table drops its scroll once");
+        level.setBlockAndUpdate(pos, Blocks.FLETCHING_TABLE.defaultBlockState());
+        context.assertFalse(BlueprintShelf.at(level, pos).installed(1) || storage.stillValid(a), "Replacement table starts empty and old menus are invalid");
+        context.succeed();
+    }
+
+    @GameTest
+    public void shaftWorkbench(GameTestHelper context) {
+        var player = context.makeMockPlayer(GameType.SURVIVAL);
+        var menu = new FletchingMenu(1, player.getInventory());
+        for (var upgrade : ShaftUpgrade.values()) {
+            var rod = upgrade == ShaftUpgrade.EMBER_TRAIL ? Items.BLAZE_ROD : Items.END_ROD;
+            menu.getSlot(SHAFT).set(new ItemStack(rod));
+            menu.getSlot(TIP).set(new ItemStack(Items.LAPIS_LAZULI, 3));
+            player.giveExperienceLevels(2);
+            menu.broadcastChanges();
+            context.assertFalse(menu.getSlot(OUTPUT).hasItem(), "A bare table cannot attune rods");
+            menu.getSlot(FIRST_PATTERN_SLOT + upgrade.shelfSlot).set(new ItemStack(BlueprintShelf.pattern(upgrade.shelfSlot)));
+            player.giveExperienceLevels(-2);
+            menu.broadcastChanges();
+            context.assertFalse(menu.getSlot(OUTPUT).hasItem(), "Levels are required");
+            player.giveExperienceLevels(2);
+            menu.getSlot(TIP).set(new ItemStack(Items.LAPIS_LAZULI, 2));
+            context.assertFalse(menu.getSlot(OUTPUT).hasItem(), "Three lapis are required");
+            menu.getSlot(TIP).set(new ItemStack(Items.LAPIS_LAZULI, 3));
+            menu.clicked(OUTPUT, 0, ContainerInput.PICKUP, player);
+            var enchanted = menu.getCarried().copy();
+            context.assertTrue(enchanted.getCount() == 4 && enchanted.hasFoil() && upgrade.active(enchanted), "One rod gives four attuned shafts");
+            context.assertTrue(player.experienceLevel == 0 && !menu.getSlot(TIP).hasItem() && !menu.getSlot(SHAFT).hasItem(), "A completed batch takes payment once");
+            menu.setCarried(ItemStack.EMPTY);
+            menu.getSlot(SHAFT).set(enchanted);
+            menu.getSlot(TIP).set(new ItemStack(Items.FLINT));
+            menu.getSlot(FEATHER).set(new ItemStack(Items.FEATHER));
+            menu.clicked(OUTPUT, 0, ContainerInput.PICKUP, player);
+            var full = menu.getCarried();
+            context.assertTrue(full.getCount() == 4 && full.hasFoil() && upgrade.active(full), "Finishing an arrow preserves its upgrade");
+            menu.setCarried(ItemStack.EMPTY);
+            menu.getSlot(SHAFT).set(full);
+            menu.getSlot(TIP).set(new ItemStack(Items.LAPIS_LAZULI, 3));
+            context.assertFalse(menu.getSlot(OUTPUT).hasItem(), "Cannot pay twice for the same upgrade");
+        }
+        context.succeed();
+    }
+
+    @GameTest
+    public void riftStrikeAndRecovery(GameTestHelper context) {
+        var level = context.getLevel();
+        var from = Vec3.atCenterOf(context.absolutePos(new BlockPos(1, 12, 1)));
+        var cow = new Cow(EntityTypes.COW, level);
+        cow.setPos(from.add(4, -0.5, 0));
+        level.addFreshEntity(cow);
+        var basic = new ItemStack(ArrowParts.END_COMPLETE.item);
+        var plain = new TestShot(level, basic, Items.BOW);
+        plain.setPos(from);
+        plain.sample(3, 0);
+        plain.applyOnProjectileSpawned(level, new ItemStack(Items.BOW));
+        float health = cow.getHealth();
+        context.assertTrue(health == cow.getMaxHealth() && !plain.isRemoved(), "Base End ammunition takes ordinary flight");
+        var enhanced = ShaftUpgrade.RIFT_STRIKE.upgrade(basic).result();
+        var wall = BlockPos.containing(from.add(2, 0, 0));
+        level.setBlockAndUpdate(wall, Blocks.STONE.defaultBlockState());
+        var blocked = new TestShot(level, enhanced.copy(), Items.CROSSBOW);
+        blocked.setPos(from);
+        blocked.sample(3, 0);
+        blocked.applyOnProjectileSpawned(level, new ItemStack(Items.CROSSBOW));
+        context.assertValueEqual(cow.getHealth(), health, "Rift strike cannot cross a wall");
+        level.setBlockAndUpdate(wall, Blocks.AIR.defaultBlockState());
+        cow.discard();
+        for (var weapon : new Item[]{Items.BOW, Items.CROSSBOW}) {
+            var shot = new TestShot(level, enhanced.copy(), weapon);
+            shot.setPos(from);
+            shot.pickup = Arrow.Pickup.ALLOWED;
+            cow = new Cow(EntityTypes.COW, level);
+            cow.setPos(from.add(4, -0.5, 0));
+            level.addFreshEntity(cow);
+            net.minecraft.world.entity.projectile.Projectile.spawnProjectileUsingShoot(shot, level, new ItemStack(weapon), 1, 0, 0, 2, 0);
+            context.assertTrue(shot.isRemoved() && cow.getHealth() < health, "Rift hits upon launch with " + weapon);
+            var drops = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, cow.getBoundingBox().inflate(1));
+            context.assertTrue(drops.size() == 1 && ItemStack.matches(drops.getFirst().getItem(), enhanced), "One identical enchanted arrow can be fired again");
+            enhanced = drops.getFirst().getItem().copy();
+            drops.getFirst().discard();
+            cow.discard();
+        }
+        context.succeed();
+    }
+
+    @GameTest
     public void quiverWorkbench(GameTestHelper context) {
         var player = context.makeMockPlayer(GameType.SURVIVAL);
         var menu = new FletchingMenu(1, player.getInventory());
@@ -138,7 +286,7 @@ public final class FletchingGameTest {
         menu.clicked(HOLDER, 0, ContainerInput.PICKUP, player);
         menu.getSlot(4).set(new ItemStack(Items.ARROW, 8));
         menu.clicked(4, 0, ContainerInput.QUICK_MOVE, player);
-        context.assertValueEqual(menu.slots.size(), HOLDER + 1, "The table has no editable pockets");
+        context.assertValueEqual(menu.slots.size(), FIRST_PATTERN_SLOT + BlueprintShelf.SIZE, "The table has no editable pockets");
         context.assertFalse(menu.clickMenuButton(player, FIRST_LAYOUT + 2), "The retired three-pocket layout cannot be requested");
         context.assertValueEqual(Quiver.contents(menu.quiver()).getFirst().getCount(), 49, "Table shift-click leaves ammunition in inventory");
         context.assertTrue(menu.clickMenuButton(player, FIRST_LAYOUT + 3), "The table can reconfigure a filled quiver");
@@ -336,7 +484,9 @@ public final class FletchingGameTest {
                 for (boolean crit : new boolean[]{false, true}) {
                     float baseline = vanilla.hit(world, speed, crit);
                     float damage = shot.hit(world, speed, crit);
-                    context.assertValueEqual(damage, parts.tipped ? baseline : baseline * 0.5f,
+                    float expectedMultiplier = !parts.tipped ? 0.5f : parts.tip == MeowFletching.BARBED_POINT ? 2.0f
+                        : parts.tip == MeowFletching.PIERCING_POINT ? 0.55f : 1.0f;
+                    context.assertTrue(Math.abs(damage - baseline * expectedMultiplier) < 0.0001f,
                         "Wrong damage for " + parts.item + " with " + weapon);
                 }
             }
@@ -358,9 +508,193 @@ public final class FletchingGameTest {
         context.succeed();
     }
 
+    @GameTest
+    public void findPatterns(GameTestHelper context) {
+        var level = context.getLevel();
+        var trades = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.VILLAGER_TRADE);
+        var journeyman = net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.VILLAGER_TRADE,
+            net.minecraft.resources.Identifier.withDefaultNamespace("fletcher/level_3"));
+        var trade = trades.get(net.minecraft.resources.Identifier.fromNamespaceAndPath(MeowFletching.ID, "fletcher/barbed_pattern")).orElseThrow();
+        context.assertTrue(trades.getOrThrow(journeyman).contains(trade), "Journeyman fletcher offers the barbed pattern");
+        var loot = level.getServer().reloadableRegistries().getLootTable(net.minecraft.world.level.storage.loot.BuiltInLootTables.PILLAGER_OUTPOST);
+        var params = new net.minecraft.world.level.storage.loot.LootParams.Builder(level)
+            .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, Vec3.ZERO)
+            .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.CHEST);
+        var ops = level.registryAccess().createSerializationContext(com.mojang.serialization.JsonOps.INSTANCE);
+        var definition = net.minecraft.world.level.storage.loot.LootTable.DIRECT_CODEC.encodeStart(ops, loot).getOrThrow();
+        context.assertTrue(definition.toString().contains("meow_fletching:piercing_pattern"), "Outpost loot is missing its pattern: " + definition);
+        int drops = 0;
+        for (long seed = 1; seed <= 48; seed++) {
+            if (loot.getRandomItems(params, seed * 0x9E3779B97F4A7C15L).stream().anyMatch(stack -> stack.is(MeowFletching.PIERCING_PATTERN))) drops++;
+        }
+        context.assertTrue(drops > 0 && drops < 48, "Outpost chest pattern rolls: " + drops + "/48");
+        for (var upgrade : ShaftUpgrade.values()) {
+            var key = upgrade == ShaftUpgrade.EMBER_TRAIL ? net.minecraft.world.level.storage.loot.BuiltInLootTables.NETHER_BRIDGE
+                : net.minecraft.world.level.storage.loot.BuiltInLootTables.END_CITY_TREASURE;
+            var table = level.getServer().reloadableRegistries().getLootTable(key);
+            int found = 0;
+            for (long seed = 1; seed <= 48; seed++)
+                if (table.getRandomItems(params, seed * 0x9E3779B97F4A7C15L).stream().anyMatch(stack -> stack.is(BlueprintShelf.pattern(upgrade.shelfSlot)))) found++;
+            context.assertTrue(found > 0 && found < 48, "Shaft scroll obtainable in " + key);
+        }
+        context.succeed();
+    }
+
+    @GameTest(maxTicks = 40)
+    public void embersFallFromFlight(GameTestHelper context) {
+        var level = context.getLevel();
+        var floor = context.absolutePos(new BlockPos(1, 1, 1));
+        for (int i = 0; i < 4; i++) {
+            var pos = floor.offset(i, 0, 0);
+            level.setBlockAndUpdate(pos, Blocks.OAK_PLANKS.defaultBlockState());
+            level.setBlockAndUpdate(pos.above(), Blocks.AIR.defaultBlockState());
+            level.setBlockAndUpdate(pos.above(2), Blocks.AIR.defaultBlockState());
+        }
+        for (int seed = 0; seed < 16; seed++) {
+            var shot = new TestShot(level, ArrowParts.BLAZE_COMPLETE.item, Items.BOW);
+            shot.setPos(Vec3.atCenterOf(floor.above(2)));
+            shot.setDeltaMovement(3, 0, 0);
+            shot.getRandom().setSeed(seed);
+            shot.tick();
+        }
+        context.runAfterDelay(12, () -> {
+            for (int i = 0; i < 4; i++)
+                context.assertFalse(level.getBlockState(floor.offset(i, 1, 0)).is(Blocks.FIRE), "Base Blaze shots cannot shed embers");
+            fireAttunedShots(level, floor);
+        });
+        context.runAfterDelay(24, () -> {
+            boolean fire = false;
+            for (int i = 0; i < 4; i++) fire |= level.getBlockState(floor.offset(i, 1, 0)).is(Blocks.FIRE);
+            context.assertTrue(fire, "An ember from actual horizontal flight must reach the floor");
+            context.succeed();
+        });
+    }
+
+    private static void fireAttunedShots(Level level, BlockPos floor) {
+        for (int seed = 0; seed < 16; seed++) {
+            var shot = new TestShot(level, ShaftUpgrade.EMBER_TRAIL.upgrade(new ItemStack(ArrowParts.BLAZE_COMPLETE.item)).result(), Items.BOW);
+            shot.setPos(Vec3.atCenterOf(floor.above(2)));
+            shot.setDeltaMovement(3, 0, 0);
+            shot.getRandom().setSeed(seed);
+            shot.tick();
+        }
+
+    }
+
+    @GameTest
+    public void shootElementalArrowsFromQuiver(GameTestHelper context) {
+        var level = context.getLevel();
+        var player = context.makeMockPlayer(GameType.SURVIVAL);
+        player.setPos(Vec3.atCenterOf(context.absolutePos(new BlockPos(1, 2, 1))));
+        var quiver = new ItemStack(MeowFletching.QUIVER);
+        player.getInventory().setItem(5, quiver);
+        for (var weapon : new Item[]{Items.BOW, Items.CROSSBOW}) {
+            for (var parts : new ArrowParts[]{ArrowParts.END_PIERCING, ArrowParts.BLAZE_BARBED}) {
+                Quiver.store(quiver, List.of(new ItemStack(parts.item, 4)));
+                var stack = new ItemStack(weapon);
+                player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+                weapon.use(level, player, InteractionHand.MAIN_HAND);
+                if (weapon instanceof CrossbowItem crossbow) {
+                    weapon.onUseTick(level, player, stack, stack.getUseDuration(player) - CrossbowItem.getChargeDuration(stack, player) - 1);
+                    crossbow.performShooting(level, player, InteractionHand.MAIN_HAND, stack, 3.15f, 1, null);
+                } else weapon.releaseUsing(stack, level, player, stack.getUseDuration(player) - 20);
+                var arrows = level.getEntitiesOfClass(Arrow.class, player.getBoundingBox().inflate(3),
+                    shot -> shot.getOwner() == player && shot.getPickupItemStackOrigin().is(parts.item));
+                context.assertValueEqual(arrows.size(), 1, "Weapon spawns the selected elemental arrow");
+                context.assertValueEqual(Quiver.contents(quiver).getFirst().getCount(), 3, "Consumes one arrow");
+                arrows.getFirst().discard();
+                player.stopUsingItem();
+            }
+        }
+        context.succeed();
+    }
+
+    @GameTest
+    public void elementalShafts(GameTestHelper context) {
+        var level = context.getLevel();
+        for (var weapon : new Item[]{Items.BOW, Items.CROSSBOW}) {
+            var ordinary = new TestShot(level, Items.ARROW, weapon);
+            var end = new TestShot(level, ArrowParts.END_COMPLETE.item, weapon);
+            context.assertTrue(end.isNoGravity() && !ordinary.isNoGravity(), "Gravity depends on shaft");
+            var enderman = new net.minecraft.world.entity.monster.Enderman(EntityTypes.ENDERMAN, level);
+            float health = enderman.getHealth();
+            ordinary.strike(enderman);
+            context.assertValueEqual(enderman.getHealth(), health, "Ordinary arrow is dodged");
+            end.strike(enderman);
+            context.assertTrue(enderman.getHealth() < health, "End arrow damages Enderman");
+            var blaze = new TestShot(level, ArrowParts.BLAZE_COMPLETE.item, weapon);
+            var cow = new Cow(EntityTypes.COW, level);
+            blaze.strike(cow);
+            context.assertTrue(cow.isOnFire(), "Blaze arrow ignites its target");
+            var floor = context.absolutePos(new BlockPos(1, 1, 1));
+            level.setBlockAndUpdate(floor, Blocks.OAK_PLANKS.defaultBlockState());
+            level.setBlockAndUpdate(floor.above(), Blocks.AIR.defaultBlockState());
+            new TestShot(level, ArrowParts.BLAZE_COMPLETE.item, weapon).strikeBlock(
+                new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(floor).add(0, 0.5, 0), net.minecraft.core.Direction.UP, floor, false));
+            context.assertTrue(level.getBlockState(floor.above()).is(Blocks.FIRE), "Blaze arrow ignites impact face");
+        }
+        context.succeed();
+    }
+
+    @GameTest
+    public void slowEndArrowBecomesOneItem(GameTestHelper context) {
+        var level = context.getLevel();
+        var pos = Vec3.atCenterOf(context.absolutePos(new BlockPos(1, 2, 1)));
+        var bounds = net.minecraft.world.phys.AABB.ofSize(pos, 4, 4, 4);
+        var ammo = new ItemStack(ArrowParts.END_PIERCING.item);
+        ammo = ShaftUpgrade.RIFT_STRIKE.upgrade(ammo).result();
+        ammo.set(DataComponents.CUSTOM_NAME, Component.literal("Recovered arrow"));
+        var shot = new Arrow(level, pos.x, pos.y, pos.z, ammo, new ItemStack(Items.BOW));
+        shot.pickup = Arrow.Pickup.ALLOWED;
+        shot.setDeltaMovement(0.203, 0, 0);
+        level.addFreshEntity(shot);
+        shot.tick();
+        context.assertFalse(shot.isRemoved(), "Above the threshold an end arrow continues flying");
+        shot.tick();
+        context.assertTrue(shot.isRemoved(), "Air drag carries the end arrow below the drop speed");
+        var drops = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, bounds);
+        context.assertValueEqual(drops.size(), 1, "One dropped item");
+        var recovered = drops.getFirst().getItem();
+        context.assertTrue(recovered.getCount() == 1 && ItemStack.isSameItemSameComponents(ammo, recovered),
+            "The item keeps the head, end shaft and custom name");
+        drops.getFirst().discard();
+        for (var mode : new Arrow.Pickup[]{Arrow.Pickup.CREATIVE_ONLY, Arrow.Pickup.DISALLOWED}) {
+            var extra = new Arrow(level, pos.x, pos.y, pos.z, ammo, new ItemStack(Items.CROSSBOW));
+            extra.pickup = mode;
+            extra.setDeltaMovement(0.1, 0, 0);
+            level.addFreshEntity(extra);
+            extra.tick();
+            context.assertTrue(extra.isRemoved(), "Unrecoverable slow shot expires");
+        }
+        context.assertTrue(level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, bounds).isEmpty(),
+            "Unrecoverable arrows cannot create ammunition");
+        var floor = context.absolutePos(new BlockPos(1, 1, 1));
+        level.setBlockAndUpdate(floor, Blocks.STONE.defaultBlockState());
+        var embedded = new TestShot(level, ArrowParts.END_COMPLETE.item, Items.BOW);
+        embedded.setPos(pos);
+        embedded.setDeltaMovement(0, -1, 0);
+        level.addFreshEntity(embedded);
+        embedded.tick();
+        embedded.tick();
+        context.assertTrue(!embedded.isRemoved() && embedded.embedded(), "An embedded arrow keeps ordinary pickup");
+        context.succeed();
+    }
+
     private static final class TestShot extends Arrow {
+        boolean embedded() { return isInGround(); }
+        void strike(LivingEntity target) {
+            sample(3, 0);
+            onHitEntity(new EntityHitResult(target));
+        }
+
+        void strikeBlock(net.minecraft.world.phys.BlockHitResult hit) { onHitBlock(hit); }
+
         TestShot(Level world, Item arrow, Item weapon) {
-            super(world, 0, 64, 0, new ItemStack(arrow), new ItemStack(weapon));
+            this(world, new ItemStack(arrow), weapon);
+        }
+
+        TestShot(Level world, ItemStack ammo, Item weapon) {
+            super(world, 0, 64, 0, ammo, new ItemStack(weapon));
         }
 
         Vec3 sample(float speed, float spread) {

@@ -82,6 +82,7 @@ public final class FletchingClientTest implements FabricClientGameTest {
                     var arrow = new Arrow(level, player.getX(), player.getY() + 3, player.getZ(),
                         new ItemStack(parts.item), new ItemStack(Items.BOW));
                     arrow.setNoGravity(true);
+                    if (parts.body == ArrowParts.Body.END) arrow.setDeltaMovement(0.4, 0, 0);
                     level.addFreshEntity(arrow);
                     return arrow.getId();
                 });
@@ -170,6 +171,38 @@ public final class FletchingClientTest implements FabricClientGameTest {
             });
             context.waitFor(client -> client.player.containerMenu.getSlot(FletchingMenu.OUTPUT).getItem().getCount() == 6);
             context.takeScreenshot("fletching-ready");
+            context.clickScreenButton("Blueprints");
+            context.waitFor(client -> ((FletchingMenu) client.player.containerMenu).activeTab() == FletchingMenu.BLUEPRINTS_TAB);
+            world.getServer().runOnServer(server -> {
+                var menu = server.getPlayerList().getPlayers().getFirst().containerMenu;
+                menu.getSlot(FletchingMenu.FIRST_PATTERN_SLOT + 1).set(new ItemStack(MeowFletching.PIERCING_PATTERN));
+                menu.getSlot(FletchingMenu.FIRST_PATTERN_SLOT + 2).set(new ItemStack(MeowFletching.EMBER_PATTERN));
+                menu.broadcastChanges();
+            });
+            context.waitFor(client -> ((FletchingMenu) client.player.containerMenu).supports(ShaftUpgrade.EMBER_TRAIL));
+            context.takeScreenshot("blueprint-storage");
+            context.clickScreenButton("Ammo");
+            world.getServer().runOnServer(server -> {
+                var player = server.getPlayerList().getPlayers().getFirst();
+                player.containerMenu.getSlot(FletchingMenu.SHAFT).set(new ItemStack(Items.END_ROD));
+                player.containerMenu.broadcastChanges();
+            });
+            context.waitFor(client -> client.gui.screen().children().stream()
+                .anyMatch(w -> w instanceof net.minecraft.client.gui.components.Button b && b.visible && b.active
+                    && b.getMessage().getString().equals("Piercing Arrowhead")));
+            context.clickScreenButton("Piercing Arrowhead");
+            world.getServer().waitFor(server -> server.getPlayerList().getPlayers().getFirst().containerMenu
+                .getSlot(FletchingMenu.OUTPUT).getItem().is(ArrowParts.END_PIERCING.item));
+            context.waitFor(client -> client.player.containerMenu.getSlot(FletchingMenu.OUTPUT).getItem().is(ArrowParts.END_PIERCING.item));
+            context.getInput().setCursorPos(0, 0);
+            context.takeScreenshot("end-piercing-arrows");
+            context.clickScreenButton("Flint Arrowhead");
+            world.getServer().runOnServer(server -> {
+                var menu = server.getPlayerList().getPlayers().getFirst().containerMenu;
+                menu.getSlot(FletchingMenu.SHAFT).set(new ItemStack(Items.STICK));
+                menu.broadcastChanges();
+            });
+            context.waitFor(client -> client.player.containerMenu.getSlot(FletchingMenu.OUTPUT).getItem().is(Items.ARROW));
             context.runOnClient(client -> client.gameMode.handleContainerInput(client.player.containerMenu.containerId,
                 FletchingMenu.OUTPUT, 0, ContainerInput.PICKUP, client.player));
             world.getServer().waitFor(server -> {
@@ -177,6 +210,20 @@ public final class FletchingClientTest implements FabricClientGameTest {
                 return menu.getCarried().getItem() == Items.ARROW && menu.getCarried().getCount() == 6
                     && !menu.getSlot(FletchingMenu.OUTPUT).hasItem();
             });
+            world.getServer().runOnServer(server -> {
+                var player = server.getPlayerList().getPlayers().getFirst();
+                var menu = player.containerMenu;
+                menu.setCarried(ItemStack.EMPTY);
+                player.giveExperienceLevels(2);
+                menu.getSlot(FletchingMenu.TIP).set(new ItemStack(Items.LAPIS_LAZULI, 3));
+                menu.getSlot(FletchingMenu.SHAFT).set(new ItemStack(Items.BLAZE_ROD));
+                menu.broadcastChanges();
+            });
+            context.waitFor(client -> ShaftUpgrade.EMBER_TRAIL.active(client.player.containerMenu.getSlot(FletchingMenu.OUTPUT).getItem()));
+            context.takeScreenshot("ember-shaft-upgrade");
+            context.runOnClient(client -> client.gameMode.handleContainerInput(client.player.containerMenu.containerId,
+                FletchingMenu.OUTPUT, 0, ContainerInput.PICKUP, client.player));
+            world.getServer().waitFor(server -> ShaftUpgrade.EMBER_TRAIL.active(server.getPlayerList().getPlayers().getFirst().containerMenu.getCarried()));
             context.runOnClient(client -> client.player.closeContainer());
             context.waitFor(client -> Quiver.isQuiver(Quiver.find(client.player)));
             world.getServer().runOnServer(server -> {
@@ -195,8 +242,13 @@ public final class FletchingClientTest implements FabricClientGameTest {
             int initialHotbar = context.computeOnClient(client -> client.player.getInventory().getSelectedSlot());
             context.getInput().pressKey(com.mojang.blaze3d.platform.InputConstants.KEY_V);
             context.getInput().scroll(1);
-            context.waitFor(client -> Quiver.selection(client.player.getMainHandItem()) == 3);
+            context.waitFor(client -> client.player.getInventory().getSelectedSlot() != initialHotbar);
             context.getInput().scroll(-1);
+            context.waitFor(client -> client.player.getInventory().getSelectedSlot() == initialHotbar
+                && Quiver.selection(client.player.getMainHandItem()) == 0);
+            altScroll(context, 1);
+            context.waitFor(client -> Quiver.selection(client.player.getMainHandItem()) == 3);
+            altScroll(context, -1);
             context.waitFor(client -> Quiver.isQuiver(client.player.getMainHandItem()) && Quiver.selection(client.player.getMainHandItem()) == 0);
             context.runOnClient(client -> {
                 if (client.player.getInventory().getSelectedSlot() != initialHotbar) throw new AssertionError("Held scroll moved the hotbar");
@@ -233,9 +285,9 @@ public final class FletchingClientTest implements FabricClientGameTest {
             context.waitForScreen(dev.meow.fletching.client.QuiverScreen.class);
             context.waitFor(client -> client.player.containerMenu.getSlot(0).getItem().getCount() == 16);
             hoverSlot(context, 0);
-            context.getInput().scroll(-1);
+            altScroll(context, -1);
             context.waitFor(client -> ((QuiverMenu) client.player.containerMenu).selectedPocket() == 1);
-            context.getInput().scroll(1);
+            altScroll(context, 1);
             context.waitFor(client -> ((QuiverMenu) client.player.containerMenu).selectedPocket() == 0);
             context.runOnClient(client -> {
                 var menu = client.player.containerMenu;
@@ -272,7 +324,7 @@ public final class FletchingClientTest implements FabricClientGameTest {
             int spareSlot = context.computeOnClient(client -> client.player.inventoryMenu.slots.stream()
                 .filter(s -> s.getItem() == client.player.getInventory().getItem(12)).findFirst().orElseThrow().index);
             hoverSlot(context, spareSlot);
-            context.getInput().scroll(-1);
+            altScroll(context, -1);
             context.waitFor(client -> Quiver.selection(client.player.getInventory().getItem(12)) == 1);
             context.getInput().pressKey(com.mojang.blaze3d.platform.InputConstants.KEY_V);
             context.waitFor(client -> Quiver.selection(client.player.getInventory().getItem(12)) == 0);
@@ -282,9 +334,9 @@ public final class FletchingClientTest implements FabricClientGameTest {
             context.takeScreenshot("quiver-inventory");
             context.getInput().pressKey(com.mojang.blaze3d.platform.InputConstants.KEY_E);
             context.waitFor(client -> client.gui.screen() == null);
-            context.getInput().scroll(-1);
+            altScroll(context, -1);
             context.waitFor(client -> Quiver.selection(client.player.getOffhandItem()) == 1);
-            context.getInput().scroll(1);
+            altScroll(context, 1);
             context.waitFor(client -> Quiver.selection(client.player.getOffhandItem()) == 0);
             world.getServer().runOnServer(server -> {
                 var player = server.getPlayerList().getPlayers().getFirst();
@@ -295,6 +347,16 @@ public final class FletchingClientTest implements FabricClientGameTest {
             context.waitFor(client -> client.player.getOffhandItem().isEmpty() && Quiver.isQuiver(client.player.getInventory().getItem(9)));
             context.getInput().scroll(-1);
             context.waitFor(client -> client.player.getInventory().getSelectedSlot() != initialHotbar);
+            int storedHotbar = context.computeOnClient(client -> client.player.getInventory().getSelectedSlot());
+            altScroll(context, -1);
+            context.waitFor(client -> Quiver.selection(client.player.getInventory().getItem(9)) == 1);
+            context.runOnClient(client -> {
+                if (client.player.getInventory().getSelectedSlot() != storedHotbar
+                    || Quiver.selection(client.player.getInventory().getItem(12)) != 0)
+                    throw new AssertionError("Alt-wheel must only select from the preferred quiver");
+            });
+            altScroll(context, 1);
+            context.waitFor(client -> Quiver.selection(client.player.getInventory().getItem(9)) == 0);
             context.getInput().pressKey(com.mojang.blaze3d.platform.InputConstants.KEY_V);
             world.getServer().waitFor(server -> Quiver.selection(Quiver.find(server.getPlayerList().getPlayers().getFirst())) == 1);
             context.waitFor(client -> Quiver.selection(Quiver.find(client.player)) == 1);
@@ -318,6 +380,16 @@ public final class FletchingClientTest implements FabricClientGameTest {
                 if (screen.getSelectedTab() != tab) throw new AssertionError("Cannot open archery tab");
             });
             context.takeScreenshot("archery-tab");
+        }
+    }
+
+    private static void altScroll(ClientGameTestContext context, int steps) {
+        int alt = com.mojang.blaze3d.platform.InputConstants.KEY_LALT;
+        context.getInput().holdKey(alt);
+        try {
+            context.getInput().scroll(steps);
+        } finally {
+            context.getInput().releaseKey(alt);
         }
     }
 

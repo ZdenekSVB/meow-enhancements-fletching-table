@@ -43,7 +43,9 @@ public final class MeowFletchingClient implements ClientModInitializer {
         QuiverSettings.initialize();
         KeyMappingHelper.registerKeyMapping(CYCLE);
         ClientHotbarScrollEvents.ALLOW.register((inventory, current, next, horizontal, vertical) -> {
-            if (vertical == 0 || !cycleSlot(inventory, Quiver.heldSlot(inventory), vertical < 0)) return true;
+            if (vertical == 0 || !Minecraft.getInstance().hasAltDown() || !Quiver.canCycle(Quiver.find(inventory.player))
+                || !ClientPlayNetworking.canSend(CycleQuiverSlotPayload.TYPE)) return true;
+            ClientPlayNetworking.send(CycleQuiverSlotPayload.preferred(vertical < 0));
             previewTicks = 45;
             return false;
         });

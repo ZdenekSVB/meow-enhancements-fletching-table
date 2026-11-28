@@ -36,7 +36,12 @@ abstract class QuiverScrollMixin {
     @Inject(method = "mouseScrolled", at = @At("HEAD"), cancellable = true)
     private void meow$scrollQuiver(double x, double y, double horizontal, double vertical,
                                    CallbackInfoReturnable<Boolean> callback) {
-        var player = Minecraft.getInstance().player;
+        var client = Minecraft.getInstance();
+        if (!client.hasAltDown()) {
+            meow$lastSlot = Inventory.NOT_FOUND_INDEX;
+            return;
+        }
+        var player = client.player;
         if (player == null || vertical == 0) return;
         var inventory = player.getInventory();
         int target = meow$target(inventory, getHoveredSlot(x, y));

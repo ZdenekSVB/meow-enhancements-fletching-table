@@ -17,13 +17,19 @@ public record CycleQuiverSlotPayload(int slot, boolean forward) implements Custo
 
     @Override public Type<CycleQuiverSlotPayload> type() { return TYPE; }
 
+    public static CycleQuiverSlotPayload preferred(boolean forward) {
+        return new CycleQuiverSlotPayload(Inventory.NOT_FOUND_INDEX, forward);
+    }
+
     void apply(ServerPlayer player) {
         Inventory inventory = player.getInventory();
-        if (slot != Inventory.SLOT_OFFHAND && (slot < 0 || slot >= Inventory.INVENTORY_SIZE)) return;
-        if (!Quiver.cycle(inventory.getItem(slot), forward)) return;
+        boolean preferred = slot == Inventory.NOT_FOUND_INDEX;
+        if (!preferred && slot != Inventory.SLOT_OFFHAND && (slot < 0 || slot >= Inventory.INVENTORY_SIZE)) return;
+        var quiver = preferred ? Quiver.find(player) : inventory.getItem(slot);
+        if (!Quiver.cycle(quiver, forward)) return;
         inventory.setChanged();
         // The offhand is absent from most open menus, including the portable quiver.
-        if (slot == Inventory.SLOT_OFFHAND && player.containerMenu != player.inventoryMenu)
-            player.connection.send(inventory.createInventoryUpdatePacket(slot));
+        if (quiver == player.getOffhandItem() && player.containerMenu != player.inventoryMenu)
+            player.connection.send(inventory.createInventoryUpdatePacket(Inventory.SLOT_OFFHAND));
     }
 }

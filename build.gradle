@@ -2,7 +2,7 @@ plugins {
     id 'net.fabricmc.fabric-loom' version '1.19.4'
 }
 
-version = '1.6.0-pre.1+26.3'
+version = '1.6.0-pre.2+26.3'
 group = 'dev.meow.fletching'
 
 loom {
@@ -48,3 +48,4 @@ tasks.named('runClientGameTest') {
 }
 
 apply from: 'gradle/arrow-art.gradle'
+apply from: 'gradle/shaft-art.gradle'
