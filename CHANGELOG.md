@@ -2,6 +2,10 @@
 
 Nové číslo verze dostává větší herní změna nebo ucelená sada funkcí. Drobné úpravy textů a vzhledu sbíráme do příštího vydání.
 
+## Připravované změny
+
+- Základní kožený toulec má matnější kůži a zapínání na kožený řemínek. Zlatý toulec se pozná podle světlé kovové přezky i v malém inventářovém slotu.
+
 ## Odložené nápady
 
 - Samostatné šipky do kuše. Vrátíme se k nim, až budou mít vlastní herní využití. Luk i kuše zatím sdílejí šípy.

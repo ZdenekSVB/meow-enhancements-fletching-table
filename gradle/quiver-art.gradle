@@ -1,12 +1,13 @@
 import java.awt.image.BufferedImage
 import javax.imageio.ImageIO
 
-// Each tier keeps the leather silhouette and all four fill states of the original quiver.
+// Upgrade tiers share a buckled body and use the same four arrow arrangements as leather.
 def quiverArt = tasks.register('generateQuiverArt') {
     def base = file('src/main/resources/assets/meow_fletching')
+    def buckledBody = file('src/art/quivers/buckled.png')
     def dispatch = file('src/client/resources/assets/meow_fletching/items/quiver.json')
     def output = layout.buildDirectory.dir('generated/quiver-art')
-    inputs.files(fileTree(base) { include 'textures/item/quiver*.png', 'models/item/quiver*.json' }, dispatch)
+    inputs.files(fileTree(base) { include 'textures/item/quiver*.png', 'models/item/quiver*.json' }, dispatch, buckledBody)
     outputs.dir(output)
     doLast {
         def assets = new File(output.get().asFile, 'assets/meow_fletching')
@@ -51,6 +52,10 @@ def quiverArt = tasks.register('generateQuiverArt') {
             emerald: [256, 0x6FEA9D, 0x249D64],
             echo: [512, 0x5FC3C5, 0x266D77]
         ]
+        def leather = ImageIO.read(new File(base, 'textures/item/quiver.png'))
+        def buckled = ImageIO.read(buckledBody)
+        // The body shifts to make room for the fletching at the top of a loaded quiver.
+        def bodyOffsets = ['': [0, 0], _one: [0, 1], _two: [-1, 1], _three: [-1, 1]]
         buckles.each { material, spec ->
             def name = material + '_quiver'
             def tierModel = new groovy.json.JsonSlurper().parseText(
@@ -58,7 +63,7 @@ def quiverArt = tasks.register('generateQuiverArt') {
             tierModel.model.entries[1].threshold = spec[0].intdiv(3) + 1
             tierModel.model.entries[2].threshold = (2 * spec[0]).intdiv(3) + 1
             new File(assets, "items/${name}.json").setText(groovy.json.JsonOutput.toJson(tierModel), 'UTF-8')
-            ['', '_one', '_two', '_three'].each { suffix ->
+            bodyOffsets.each { suffix, offset ->
                 def modelPath = "models/item/quiver${suffix}.json"
                 new File(assets, "models/item/${name}${suffix}.json").setText(
                     new File(base, modelPath).getText('UTF-8').replace('item/quiver', 'item/' + name), 'UTF-8')
@@ -66,8 +71,13 @@ def quiverArt = tasks.register('generateQuiverArt') {
                 for (int y = 0; y < icon.height; y++) {
                     for (int x = 0; x < icon.width; x++) {
                         int color = icon.getRGB(x, y)
-                        if (color == (0xFFE3BD70 as int)) icon.setRGB(x, y, (0xFF000000 | spec[1]) as int)
-                        if (color == (0xFFB28245 as int)) icon.setRGB(x, y, (0xFF000000 | spec[2]) as int)
+                        int bx = x - offset[0], by = y - offset[1]
+                        if (bx < 0 || by < 0 || bx >= leather.width || by >= leather.height) continue
+                        if (color != leather.getRGB(bx, by)) continue
+                        int body = buckled.getRGB(bx, by)
+                        if (body == (0xFFE3BD70 as int)) body = (0xFF000000 | spec[1]) as int
+                        if (body == (0xFFB28245 as int)) body = (0xFF000000 | spec[2]) as int
+                        icon.setRGB(x, y, body)
                     }
                 }
                 ImageIO.write(icon, 'png', new File(assets, "textures/item/${name}${suffix}.png"))
