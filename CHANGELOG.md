@@ -2,6 +2,10 @@
 
 Nové číslo verze dostává větší herní změna nebo ucelená sada funkcí. Drobné úpravy textů a vzhledu sbíráme do příštího vydání.
 
+## Připraveno pro další vydání
+
+- Při smytí barvy z toulce v kotli s vodou se ozve krátké šplouchnutí. Funguje při použití toulce v ruce i při jeho vhození do vody.
+
 ## 1.11.0-preview.2 · kořist střelců a nabídky šípaře
 
 - Když mobovi padnou šípy, odpovídají jeho nabité kuši nebo poslednímu vystřelenému šípu včetně hrotu, dříku a vylepšení. I střelec zabitý před prvním výstřelem používá svoji dostupnou munici. Počet šípů dál určuje tabulka kořisti a Looting.

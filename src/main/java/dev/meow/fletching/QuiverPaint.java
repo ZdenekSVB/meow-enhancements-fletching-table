@@ -5,6 +5,8 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
@@ -39,6 +41,7 @@ public record QuiverPaint(Map<Part, Integer> colors) {
         if (!level.isClientSide()) {
             quiver.remove(MeowFletching.QUIVER_PAINT);
             LayeredCauldronBlock.lowerFillLevel(state, level, pos);
+            level.playSound(null, pos, SoundEvents.GENERIC_SPLASH, SoundSource.BLOCKS, 0.45F, 1.15F);
         }
         return true;
     }
