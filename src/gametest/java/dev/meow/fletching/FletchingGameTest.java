@@ -503,6 +503,17 @@ public final class FletchingGameTest {
                 i == 0 ? side : left, i == 0 ? right : side, corner, base, corner));
             var input = CraftingInput.of(3, 3, grid);
             var recipe = recipes.getRecipeFor(RecipeType.CRAFTING, input, level).orElseThrow().value();
+            if (i == 0) {
+                var chainGrid = new java.util.ArrayList<>(grid);
+                for (Item chain : Items.COPPER_CHAIN.asList()) {
+                    chainGrid.set(4, new ItemStack(chain));
+                    var chainInput = CraftingInput.of(3, 3, chainGrid);
+                    var copperRecipe = recipes.getRecipeFor(RecipeType.CRAFTING, chainInput, level).orElseThrow().value();
+                    context.assertTrue(copperRecipe.assemble(chainInput).is(MeowFletching.COPPER_QUIVER), "Copper quiver accepts " + chain);
+                }
+                chainGrid.set(4, new ItemStack(Items.IRON_CHAIN));
+                context.assertFalse(recipe.matches(CraftingInput.of(3, 3, chainGrid), level), "The central chain must be copper");
+            }
             var next = recipe.assemble(input);
             context.assertTrue(next.is(tiers.get(i)), "Craft the next tier in a crafting table");
             context.assertValueEqual(Quiver.slots(next), 2, "Distinct arrows keep their own pockets");
@@ -557,20 +568,38 @@ public final class FletchingGameTest {
             for (int layout : Quiver.layouts(quiver)) {
                 Quiver.changeLayout(quiver, layout);
                 var menu = new QuiverMenu(1, inventory, new QuiverMenu.OpeningData(8, layout, cap));
-                for (int i = 0; i < menu.cellCount(); i++) {
-                    menu.setCarried(new ItemStack(Items.ARROW, 64));
-                    menu.clicked(i, 0, ContainerInput.PICKUP, player);
+                int perPocket = cap / layout;
+                context.assertValueEqual(menu.slots.size(), 36 + layout, "One interactive slot per configured pocket");
+                for (int i = 0; i < layout; i++) {
+                    for (int placed = 0; placed < perPocket; placed += 64) {
+                        menu.setCarried(new ItemStack(Items.ARROW, Math.min(64, perPocket - placed)));
+                        menu.clicked(i, 0, ContainerInput.PICKUP, player);
+                        context.assertTrue(menu.getCarried().isEmpty(), "Each deposit fits");
+                    }
+                    context.assertValueEqual(menu.getSlot(i).getItem().getCount(), perPocket, "Display the whole pocket in one slot");
+                    context.assertValueEqual(Quiver.contents(quiver).get(i).getCount(), perPocket, "Save the whole pocket");
                 }
-                for (int i = 0; i < layout; i++)
-                    context.assertValueEqual(Quiver.contents(quiver).get(i).getCount(), cap / layout, "Every logical pocket fills to capacity");
                 context.assertTrue(Quiver.cells(quiver).stream().allMatch(s -> s.getCount() <= 64), "Saved stacks fit the native slot size");
-                menu.setCarried(ItemStack.EMPTY);
-                menu.quickMoveStack(player, 0);
-                if (cap / layout > 64) {
+                if (perPocket > 64) {
                     menu.setCarried(new ItemStack(Items.SPECTRAL_ARROW));
                     menu.clicked(0, 0, ContainerInput.PICKUP, player);
-                    context.assertTrue(menu.getSlot(0).getItem().isEmpty(), "Other arrow types cannot share a logical pocket");
+                    context.assertTrue(menu.getCarried().is(Items.SPECTRAL_ARROW) && menu.getSlot(0).getItem().getCount() == perPocket,
+                        "Cannot swap a different arrow for an oversized pocket");
+                    inventory.setItem(0, ItemStack.EMPTY);
+                    menu.clicked(0, 0, ContainerInput.SWAP, player);
+                    context.assertValueEqual(inventory.getItem(0).getCount(), 64, "Hotbar withdrawal stays within stack size");
+                    menu.setCarried(inventory.removeItemNoUpdate(0));
+                    menu.clicked(0, 0, ContainerInput.PICKUP, player);
                 }
+                menu.setCarried(ItemStack.EMPTY);
+                menu.clicked(0, 0, ContainerInput.PICKUP, player);
+                context.assertValueEqual(menu.getCarried().getCount(), Math.min(64, perPocket), "Cursor takes at most one stack");
+                menu.clicked(0, 0, ContainerInput.PICKUP, player);
+                context.assertValueEqual(menu.getSlot(0).getItem().getCount(), perPocket, "Deposit back into the same slot");
+                for (int n = 9; n < 36; n++) inventory.setItem(n, ItemStack.EMPTY);
+                menu.clicked(0, 0, ContainerInput.QUICK_MOVE, player);
+                context.assertTrue(menu.getSlot(0).getItem().isEmpty(), "Shift-click transfers a full pocket when inventory has room");
+                context.assertTrue(inventory.getNonEquipmentItems().stream().allMatch(s -> s.getCount() <= s.getMaxStackSize()), "Player stacks stay legal");
                 Quiver.store(quiver, List.of());
             }
         }

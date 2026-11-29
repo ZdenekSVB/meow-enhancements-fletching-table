@@ -32,45 +32,36 @@ public final class QuiverMenu extends AbstractContainerMenu {
         this.data = data;
         opened = inventory.getItem(data.inventorySlot());
         savedContents = opened.get(DataComponents.CONTAINER);
-        var pockets = new SimpleContainer(cellCount()) {
+        int capacity = data.totalCapacity() / pocketCount();
+        // Only the menu aggregates counts. The item component still stores legal inventory stacks.
+        var pockets = new SimpleContainer(pocketCount()) {
+            @Override public int getMaxStackSize(ItemStack stack) { return Quiver.pocketLimit(capacity, stack); }
+
             @Override public void setChanged() {
                 if (inventory.player.level().isClientSide() || !QuiverMenu.this.stillValid(inventory.player)) return;
-                Quiver.storeCells(opened, getItems());
+                Quiver.store(opened, getItems());
                 savedContents = opened.get(DataComponents.CONTAINER);
                 inventory.setChanged();
             }
         };
-        var initial = Quiver.cells(opened);
-        for (int i = 0; i < cellCount(); i++) {
+        var initial = Quiver.contents(opened);
+        int columns = Math.min(4, pocketCount());
+        for (int i = 0; i < pocketCount(); i++) {
             if (i < initial.size()) pockets.getItems().set(i, initial.get(i));
-            final int index = i;
-            int columns = Math.min(4, cellCount());
-            int col = i % columns;
-            int groupGap = cellsPerPocket() > 1 && cellsPerPocket() < columns ? 2 : 0;
-            int x = 80 + (2 * col + 1 - columns) * 12
-                + groupGap * (2 * (col / cellsPerPocket()) - (columns - 1) / cellsPerPocket());
+            int x = 80 + (2 * (i % columns) + 1 - columns) * 12;
             addSlot(new Slot(pockets, i, x, 29 + (i / columns) * 24) {
-                @Override public boolean mayPlace(ItemStack stack) {
-                    if (!Quiver.isArrow(stack)) return false;
-                    int first = pocketAtCell(index) * cellsPerPocket();
-                    for (int j = first; j < first + cellsPerPocket(); j++) {
-                        ItemStack other = pockets.getItem(j);
-                        if (j != index && !other.isEmpty() && !ItemStack.isSameItemSameComponents(other, stack)) return false;
-                    }
-                    return true;
-                }
-                @Override public int getMaxStackSize() {
-                    return Quiver.cellLimit(data.totalCapacity() / pocketCount(), index % cellsPerPocket());
+                @Override public boolean mayPlace(ItemStack stack) { return Quiver.isArrow(stack); }
+                @Override public int getMaxStackSize() { return capacity; }
+                @Override public int getMaxStackSize(ItemStack stack) { return pockets.getMaxStackSize(stack); }
+                @Override public ItemStack remove(int amount) {
+                    return super.remove(Math.min(amount, getItem().getMaxStackSize()));
                 }
             });
         }
         addStandardInventorySlots(inventory, 8, 66 + extraHeight());
     }
 
-    private int cellsPerPocket() { return Quiver.cellsPerPocket(data.totalCapacity() / pocketCount()); }
-    public int cellCount() { return pocketCount() * cellsPerPocket(); }
-    public int pocketAtCell(int index) { return index / cellsPerPocket(); }
-    public int extraHeight() { return 24 * ((cellCount() - 1) / 4); }
+    public int extraHeight() { return 24 * ((pocketCount() - 1) / 4); }
     public int pocketCount() { return data.pocketCount(); }
     public int inventorySlot() { return data.inventorySlot(); }
     public int selectedPocket() { return Quiver.selection(inventory.getItem(data.inventorySlot())); }
@@ -91,6 +82,21 @@ public final class QuiverMenu extends AbstractContainerMenu {
     public void clicked(int index, int button, ContainerInput action, Player player) {
         if (!stillValid(player) || index >= slots.size() || (index >= 0 && isOpenQuiverSlot(getSlot(index)))) return;
         if (action == ContainerInput.SWAP && button == data.inventorySlot()) return;
+        if (index >= 0 && index < pocketCount()) {
+            var slot = getSlot(index);
+            var ammo = slot.getItem();
+            // Vanilla swaps entire stacks by reference. Never move an oversized pocket onto the cursor or hotbar.
+            if (ammo.getCount() > ammo.getMaxStackSize()) {
+                if (action == ContainerInput.PICKUP && slot.mayPlace(getCarried())
+                    && !ItemStack.isSameItemSameComponents(ammo, getCarried())) return;
+                if (action == ContainerInput.SWAP && (Inventory.isHotbarSlot(button) || button == Inventory.SLOT_OFFHAND)) {
+                    var hotbar = inventory.getItem(button);
+                    if (hotbar.isEmpty()) inventory.setItem(button, slot.safeTake(ammo.getMaxStackSize(), Integer.MAX_VALUE, player));
+                    else if (ItemStack.isSameItemSameComponents(ammo, hotbar)) slot.safeInsert(hotbar);
+                    return;
+                }
+            }
+        }
         super.clicked(index, button, action, player);
     }
 
@@ -108,9 +114,9 @@ public final class QuiverMenu extends AbstractContainerMenu {
         if (!stillValid(player) || isOpenQuiverSlot(slot) || !slot.hasItem()) return ItemStack.EMPTY;
         ItemStack stack = slot.getItem();
         ItemStack original = stack.copy();
-        boolean moved = index < cellCount()
-            ? moveItemStackTo(stack, cellCount(), slots.size(), true)
-            : Quiver.isArrow(stack) && moveItemStackTo(stack, 0, cellCount(), false);
+        boolean moved = index < pocketCount()
+            ? moveItemStackTo(stack, pocketCount(), slots.size(), true)
+            : Quiver.isArrow(stack) && moveItemStackTo(stack, 0, pocketCount(), false);
         if (!moved) return ItemStack.EMPTY;
         if (stack.isEmpty()) slot.setByPlayer(ItemStack.EMPTY);
         else slot.setChanged();

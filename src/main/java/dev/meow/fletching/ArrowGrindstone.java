@@ -1,6 +1,7 @@
 package dev.meow.fletching;
 
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Prediction;
@@ -26,7 +27,7 @@ public final class ArrowGrindstone {
         var held = player.getItemInHand(hand);
         var parts = ArrowParts.appearance(held.getItem());
         if (parts == null || !parts.tipped && !parts.feathered) return InteractionResult.PASS;
-        if (!level.isClientSide()) {
+        if (level instanceof ServerLevel server) {
             // Keep the shaft's upgrades on its single physical item; the wind bonus belongs to the feather.
             var arrow = held.split(1);
             var shaft = arrow.transmuteCopy(ArrowParts.of(parts.body, Items.AIR, false).item, 1);
@@ -38,6 +39,7 @@ public final class ArrowGrindstone {
                 var feather = arrow.has(MeowFletching.BOOSTED_FLIGHT) ? MeowFletching.BOOSTED_FLETCHING : MeowFletching.FLETCHING;
                 inventory.placeItemBackInInventory(new ItemStack(feather), Prediction.PREDICTED);
             }
+            parts.scatterChips(server, hit.getLocation().add(hit.getDirection().getUnitVec3().scale(0.04)), 3);
             level.playSound(null, hit.getBlockPos(), SoundEvents.GRINDSTONE_USE, SoundSource.BLOCKS, 0.8f, 1.0f);
         }
         return InteractionResult.SUCCESS;

@@ -2,6 +2,12 @@
 
 Nové číslo verze dostává větší herní změna nebo ucelená sada funkcí. Drobné úpravy textů a vzhledu sbíráme do příštího vydání.
 
+## 1.10.1 · Přihrádky toulce a rozbití šípů
+
+- Otevřený toulec ukazuje jednu přihrádku pro každý nastavený oddíl a v ní jeho celkový počet šípů. Měděný toulec v rozložení 1 × 128 tedy ukazuje jeden slot se 128 šípy. Stejně fungují vyšší tiery až do 512 šípů. Kliknutím lze odebrat nejvýš běžný stack, Shift + klik přesune šípy do volného místa v inventáři.
+- Prostřední slot receptu na měděný toulec přijímá všech osm měděných řetězů, tedy všechny stupně oxidace s voskem i bez něj.
+- Rozbitý šíp při zásahu moba nebo nárazu do bloku zanechá pět drobných úlomků v barvě svého dříku. Při ručním rozebrání na brusném kameni se objeví tři třísky.
+
 ## 1.10.0 · Sestavování a rozebírání šípů, zabodnuté šípy a toulce
 
 - Záložka Ammo má ikonu šípu. Začíná jediným slotem. Dřík odkryje hrot a opeření, částečný šíp nabídne doplnění a hotovému šípu lze nasadit větrem posílené opeření nebo použít nákres jeho dříku. Samotná surovina na hrot nebo pírko ve výchozím slotu dál vyrobí čtyři díly.

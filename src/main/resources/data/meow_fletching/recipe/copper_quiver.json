@@ -8,7 +8,16 @@
   ],
   "key": {
     "M": "minecraft:copper_ingot",
-    "T": "minecraft:copper_chain",
+    "T": [
+      "minecraft:copper_chain",
+      "minecraft:exposed_copper_chain",
+      "minecraft:weathered_copper_chain",
+      "minecraft:oxidized_copper_chain",
+      "minecraft:waxed_copper_chain",
+      "minecraft:waxed_exposed_copper_chain",
+      "minecraft:waxed_weathered_copper_chain",
+      "minecraft:waxed_oxidized_copper_chain"
+    ],
     "L": "minecraft:leather",
     "Q": "meow_fletching:quiver"
   },

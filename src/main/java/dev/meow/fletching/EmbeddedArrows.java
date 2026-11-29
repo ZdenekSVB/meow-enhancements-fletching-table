@@ -80,7 +80,7 @@ public final class EmbeddedArrows {
             level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.INFINITY), weapon) > 0) return;
 
         var ammo = arrow.getPickupItemStackOrigin();
-        boolean intact = arrow.getRandom().nextInt(100) < ArrowInlays.of(ammo).recovery(parts);
+        boolean intact = parts.survivesImpact(arrow, level, point);
         var recovered = intact ? List.of(ammo.copyWithCount(1)) : salvage(parts, ammo, arrow.getRandom());
         if (recovered.isEmpty()) return;
         // A killing blow completes the death callback inside vanilla's damage call, before we arrive here.

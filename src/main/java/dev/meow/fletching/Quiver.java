@@ -125,6 +125,12 @@ public final class Quiver {
         return packed;
     }
 
+    static int pocketLimit(int capacity, ItemStack ammo) {
+        int stride = cellsPerPocket(capacity);
+        int maxStack = ammo.getMaxStackSize();
+        return (stride - 1) * Math.min(64, maxStack) + Math.min(maxStack, cellLimit(capacity, stride - 1));
+    }
+
     static boolean insertInto(List<ItemStack> pockets, int size, int capacity, ItemStack stack) {
         return fillPockets(pockets, size, capacity, stack) == stack.getCount();
     }
@@ -132,9 +138,7 @@ public final class Quiver {
     static int fillPockets(List<ItemStack> pockets, int size, int capacity, ItemStack stack) {
         if (stack.isEmpty()) return 0;
         int left = stack.getCount();
-        int stride = cellsPerPocket(capacity);
-        int maxStack = stack.getMaxStackSize();
-        int limit = (stride - 1) * Math.min(64, maxStack) + Math.min(maxStack, cellLimit(capacity, stride - 1));
+        int limit = pocketLimit(capacity, stack);
         // Top up the same ammunition before claiming an empty pocket for it.
         for (boolean empty : new boolean[]{false, true}) {
             for (int i = 0; left > 0 && i < size; i++) {

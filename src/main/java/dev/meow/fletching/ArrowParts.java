@@ -1,5 +1,11 @@
 package dev.meow.fletching;
 
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.level.block.LightningRodBlock;
 import net.minecraft.world.item.Item;
@@ -103,6 +109,27 @@ public final class ArrowParts {
     @Override public String toString() { return item.toString(); }
 
     public static ArrowParts[] values() { return VARIANTS.toArray(ArrowParts[]::new); }
+
+    public boolean survivesImpact(AbstractArrow arrow, ServerLevel level, Vec3 point) {
+        int recovery = ArrowInlays.of(arrow.getPickupItemStackOrigin()).recovery(this);
+        if (arrow.getRandom().nextInt(100) < recovery) return true;
+        scatterChips(level, point, 5);
+        return false;
+    }
+
+    void scatterChips(ServerLevel level, Vec3 point, int count) {
+        var material = switch (body) {
+            case WOOD -> Blocks.OAK_PLANKS;
+            case BONE -> Blocks.BONE_BLOCK;
+            case BAMBOO -> Blocks.BAMBOO_BLOCK;
+            case COPPER -> Blocks.COPPER_BLOCK.weathering().unaffected();
+            case BLAZE -> Blocks.SHROOMLIGHT;
+            case BREEZE -> Blocks.BLUE_ICE;
+            case END -> Blocks.QUARTZ_PILLAR;
+        };
+        level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, material.defaultBlockState()),
+            point.x, point.y, point.z, count, 0.055, 0.045, 0.055, 0.035);
+    }
 
     public static ArrowParts incomplete(ItemStack stack) {
         ArrowParts parts = appearance(stack.getItem());

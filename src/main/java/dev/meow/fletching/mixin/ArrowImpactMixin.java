@@ -83,17 +83,17 @@ abstract class ArrowImpactMixin {
         }
     }
 
-    @Unique private static boolean meow$survives(AbstractArrow arrow) {
+    @Unique private static boolean meow$survives(AbstractArrow arrow, ServerLevel level, Vec3 point) {
         var stack = arrow.getPickupItemStackOrigin();
         var parts = ArrowParts.appearance(stack.getItem());
-        return parts == null || arrow.getRandom().nextInt(100) < ArrowInlays.of(stack).recovery(parts);
+        return parts == null || parts.survivesImpact(arrow, level, point);
     }
 
     @WrapOperation(method = "onHitEntity", at = @At(value = "INVOKE",
         target = "Lnet/minecraft/world/entity/projectile/arrow/AbstractArrow;spawnAtLocation(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/item/ItemStack;F)Lnet/minecraft/world/entity/item/ItemEntity;"))
     private ItemEntity meow$recoverRicochet(AbstractArrow arrow, ServerLevel level, ItemStack stack, float offset,
                                             Operation<ItemEntity> original) {
-        return meow$survives(arrow) ? original.call(arrow, level, stack, offset) : null;
+        return meow$survives(arrow, level, arrow.position()) ? original.call(arrow, level, stack, offset) : null;
     }
 
     @WrapOperation(method = "onHitEntity", at = @At(value = "INVOKE",
@@ -127,7 +127,7 @@ abstract class ArrowImpactMixin {
         var arrow = (AbstractArrow) (Object) this;
         var stack = arrow.getPickupItemStackOrigin();
         if (arrow.pickup == AbstractArrow.Pickup.ALLOWED && ArrowParts.appearance(stack.getItem()) != null
-            && arrow.level() instanceof ServerLevel level && meow$survives(arrow)) {
+            && arrow.level() instanceof ServerLevel level && meow$survives(arrow, level, hit.getLocation())) {
             var drop = arrow.spawnAtLocation(level, stack.copyWithCount(1));
             if (drop != null) drop.setPos(hit.getLocation());
         }
@@ -138,7 +138,10 @@ abstract class ArrowImpactMixin {
         var arrow = (AbstractArrow) (Object) this;
         if (meow$isBlaze() && arrow.level() instanceof ServerLevel level && !arrow.isInWater())
             BlazeEmbers.ignite(level, arrow, hit);
-        if (arrow.level() instanceof ServerLevel && !meow$survives(arrow)) arrow.discard();
+        if (arrow.level() instanceof ServerLevel level) {
+            var outsideFace = hit.getLocation().add(hit.getDirection().getUnitVec3().scale(0.06));
+            if (!meow$survives(arrow, level, outsideFace)) arrow.discard();
+        }
     }
     // Vanilla scales impact by speed. Normalize our launch penalty before vanilla rounds and rolls a crit.
     @ModifyExpressionValue(method = "onHitEntity", at = @At(value = "INVOKE",

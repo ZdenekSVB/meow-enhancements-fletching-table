@@ -34,6 +34,7 @@ import net.minecraft.core.Direction;
 import org.lwjgl.sdl.SDLVideo;
 
 public final class FletchingClientTest implements FabricClientGameTest {
+    public static int woodenBreakBursts;
     @Override
     public void runTest(ClientGameTestContext context) {
         context.runOnClient(client -> {
@@ -69,6 +70,41 @@ public final class FletchingClientTest implements FabricClientGameTest {
                 && mob.getAttachedOrElse(EmbeddedArrows.MARKS, java.util.List.of()).size() == 1);
             context.waitTicks(12);
             context.takeScreenshot("recoverable-arrow-on-mob");
+            context.runOnClient(client -> woodenBreakBursts = 0);
+            world.getServer().runOnServer(server -> {
+                var level = server.getPlayerList().getPlayers().getFirst().level();
+                var cow = (net.minecraft.world.entity.Mob) level.getEntity(markedMob);
+                var point = cow.position().add(0, 0.8, -0.4);
+                var shot = new Arrow(level, point.x, point.y, point.z, new ItemStack(MeowFletching.WOODEN), new ItemStack(Items.BOW)) {
+                    void hit() { onHitEntity(new net.minecraft.world.phys.EntityHitResult(cow, point)); }
+                };
+                cow.damageCooldownTime = 0;
+                shot.pickup = Arrow.Pickup.ALLOWED;
+                shot.setDeltaMovement(0, 0, 0.7);
+                shot.getRandom().setSeed(42);
+                shot.hit();
+                if (cow.getAttachedOrElse(EmbeddedArrows.MARKS, java.util.List.of()).size() != 1)
+                    throw new AssertionError("Broken wooden arrow must not add a lodged arrow");
+            });
+            context.waitFor(client -> woodenBreakBursts == 1);
+            world.getServer().runOnServer(server -> {
+                var level = server.getPlayerList().getPlayers().getFirst().level();
+                var cow = level.getEntity(markedMob);
+                var pos = cow.blockPosition().relative(Direction.EAST);
+                level.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
+                var hit = new BlockHitResult(Vec3.atCenterOf(pos).add(-0.5, 0, 0), Direction.WEST, pos, false);
+                for (int seed = 0; seed < 64; seed++) {
+                    var shot = new Arrow(level, cow.getX(), cow.getY(), cow.getZ(), new ItemStack(MeowFletching.WOODEN), new ItemStack(Items.BOW)) {
+                        void hitBlock() { onHitBlock(hit); }
+                    };
+                    shot.setDeltaMovement(0.7, 0, 0);
+                    shot.getRandom().setSeed(seed);
+                    shot.hitBlock();
+                    if (shot.isRemoved()) return;
+                }
+                throw new AssertionError("Expected a wooden shaft to break on stone");
+            });
+            context.waitFor(client -> woodenBreakBursts == 2);
             world.getServer().runOnServer(server -> server.getPlayerList().getPlayers().getFirst().level().getEntity(markedMob).discard());
             var testDye = new ItemStack(Items.DYE.red());
             var testTool = new ItemStack(Items.IRON_PICKAXE);
@@ -587,6 +623,36 @@ public final class FletchingClientTest implements FabricClientGameTest {
                 if (screen.getSelectedTab() != arrows) throw new AssertionError("Cannot open arrows tab");
             });
             context.takeScreenshot("arrows-tab");
+            context.runOnClient(client -> client.player.closeContainer());
+            for (var tier : java.util.List.of(MeowFletching.COPPER_QUIVER, MeowFletching.ECHO_QUIVER)) {
+                int capacity = Quiver.totalCapacity(new ItemStack(tier));
+                world.getServer().runOnServer(server -> {
+                    var player = server.getPlayerList().getPlayers().getFirst();
+                    player.setGameMode(GameType.SURVIVAL);
+                    var quiver = new ItemStack(tier);
+                    Quiver.store(quiver, java.util.List.of(new ItemStack(Items.ARROW, capacity)));
+                    player.setItemInHand(InteractionHand.MAIN_HAND, quiver);
+                    player.inventoryMenu.broadcastChanges();
+                });
+                context.waitFor(client -> client.player.getMainHandItem().is(tier) && client.gui.screen() == null);
+                context.runOnClient(client -> client.gameMode.useItem(client.player, InteractionHand.MAIN_HAND));
+                context.waitForScreen(dev.meow.fletching.client.QuiverScreen.class);
+                context.waitFor(client -> client.player.containerMenu.slots.size() == 37
+                    && client.player.containerMenu.getSlot(0).getItem().getCount() == capacity);
+                context.getInput().setCursorPos(0, 0);
+                context.takeScreenshot("single-pocket-" + capacity);
+                context.runOnClient(client -> client.gameMode.handleContainerInput(client.player.containerMenu.containerId, 0, 0,
+                    ContainerInput.PICKUP, client.player));
+                world.getServer().waitFor(server -> {
+                    var menu = server.getPlayerList().getPlayers().getFirst().containerMenu;
+                    return menu.getCarried().getCount() == 64 && menu.getSlot(0).getItem().getCount() == capacity - 64;
+                });
+                context.runOnClient(client -> client.player.closeContainer());
+                world.getServer().waitFor(server -> {
+                    var player = server.getPlayerList().getPlayers().getFirst();
+                    return player.containerMenu == player.inventoryMenu;
+                });
+            }
         }
     }
 

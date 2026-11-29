@@ -25,7 +25,7 @@ abstract class QuiverScrollMixin {
 
     @Unique private int meow$target(Inventory inventory, Slot slot) {
         if (slot == null || !slot.isActive()) return Inventory.NOT_FOUND_INDEX;
-        if (inventory.player.containerMenu instanceof QuiverMenu menu && slot.index < menu.cellCount())
+        if (inventory.player.containerMenu instanceof QuiverMenu menu && slot.index < menu.pocketCount())
             return menu.inventorySlot();
         var stack = slot.getItem();
         if (!Quiver.isQuiver(stack)) return Inventory.NOT_FOUND_INDEX;
