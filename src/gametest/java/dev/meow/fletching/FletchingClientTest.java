@@ -343,7 +343,7 @@ public final class FletchingClientTest implements FabricClientGameTest {
             });
             context.waitFor(client -> client.player.containerMenu.getSlot(FletchingMenu.OUTPUT).getItem().getCount() == 6);
             context.takeScreenshot("fletching-ready");
-            context.clickScreenButton("Blueprints");
+            context.clickScreenButton("Patterns");
             context.waitFor(client -> ((FletchingMenu) client.player.containerMenu).activeTab() == FletchingMenu.BLUEPRINTS_TAB);
             world.getServer().runOnServer(server -> {
                 var menu = server.getPlayerList().getPlayers().getFirst().containerMenu;
@@ -377,12 +377,12 @@ public final class FletchingClientTest implements FabricClientGameTest {
                 var preview = client.player.containerMenu.getSlot(FletchingMenu.OUTPUT).getItem();
                 var info = arrowInfo(client, preview);
                 for (String expected : new String[]{"Break chance 0% · Recovery 100%", "Material upgrades 2/2 · Echo Shard",
-                    "Blueprint ·", "32 blocks", "+25% launch speed", "Resin", "Amethyst I · +10%"}) {
+                    "Pattern ·", "32 blocks", "+25% launch speed", "Resin", "Amethyst I · +10%"}) {
                     if (!info.contains(expected)) throw new AssertionError("Missing " + expected + " in " + info);
                 }
                 String plain = arrowInfo(client, new ItemStack(Items.ARROW));
                 if (!plain.contains("Break chance 80% · Recovery 20%") || !plain.contains("Material upgrades 0/1")
-                    || plain.contains("Blueprint") || plain.contains("Echo Shard"))
+                    || plain.contains("Pattern") || plain.contains("Echo Shard"))
                     throw new AssertionError("Unmodified arrow stats: " + plain);
                 String bare = arrowInfo(client, new ItemStack(MeowFletching.WOODEN));
                 if (!bare.contains("Half base damage") || !bare.contains("double spread") || bare.contains("Material upgrades"))
@@ -392,7 +392,7 @@ public final class FletchingClientTest implements FabricClientGameTest {
                 prism = ArrowInlays.apply(prism, new ItemStack(Items.PRISMARINE_SHARD)).result();
                 String water = arrowInfo(client, prism);
                 if (!water.contains("Prismarine II · +25%") || !water.contains("0.1%") || !water.contains("half a heart")
-                    || water.contains("Blueprint")) throw new AssertionError("Piercing water arrow stats: " + water);
+                    || water.contains("Pattern")) throw new AssertionError("Piercing water arrow stats: " + water);
             });
             hoverSlot(context, FletchingMenu.OUTPUT);
             context.waitTicks(5);

@@ -208,13 +208,15 @@ public final class ArrowUpgradeTest {
                         : cost == 1 && result.is(Items.ARROW) && sold >= 8 && sold <= 16 && ArrowInlays.of(result).level(ArrowInlays.Kind.RESIN) == 1;
                     case 2 -> price.is(Items.FEATHER) ? cost >= 10 && cost <= 15 && result.is(Items.EMERALD)
                         : result.is(Items.BOW) && cost >= 2 && cost <= 3;
-                    case 3 -> result.is(MeowFletching.BARBED_PATTERN) || result.is(Items.RESIN_CLUMP) && cost >= 2 && cost <= 4 && sold >= 1 && sold <= 2;
-                    case 4 -> result.is(MeowFletching.PULSE_PATTERN) ? cost >= 10 && cost <= 18 : result.is(MeowFletching.COPPER_QUIVER) && cost >= 4 && cost <= 10;
-                    default -> result.is(MeowFletching.ANCIENT_QUIVER_CLASP) || ArrowInlays.complete(result) && sold >= 8 && sold <= 16 && cost >= 2 && cost <= 6;
+                    case 3 -> result.is(Items.RESIN_CLUMP) && cost >= 2 && cost <= 4 && sold >= 1 && sold <= 2;
+                    case 4 -> result.is(MeowFletching.COPPER_QUIVER) && cost >= 4 && cost <= 10;
+                    default -> result.is(MeowFletching.ANCIENT_QUIVER_CLASP)
+                        || (result.is(MeowFletching.BARBED_PATTERN) || result.is(MeowFletching.PIERCING_PATTERN)) && cost == 12 && sold == 1
+                        || ArrowInlays.complete(result) && sold >= 8 && sold <= 16 && cost >= 2 && cost <= 6;
                 };
                 test.assertTrue(valid, "Unexpected offer at level " + rank + ": " + price + " for " + result);
             }
-            test.assertValueEqual(villager.getOffers().size(), rank == 5 ? 3 : 2, "Offers generated at level " + rank);
+            test.assertValueEqual(villager.getOffers().size(), rank == 5 ? 3 : rank >= 3 ? 1 : 2, "Offers generated at level " + rank);
         }
         test.succeed();
     }

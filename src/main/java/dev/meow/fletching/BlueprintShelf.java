@@ -98,5 +98,7 @@ public final class BlueprintShelf extends SimpleContainer {
         return PATTERNS.get(slot);
     }
 
+    public static boolean isPattern(ItemStack stack) { return PATTERNS.contains(stack.getItem()); }
+
     public boolean installed(int slot) { return getItem(slot).is(pattern(slot)); }
 }

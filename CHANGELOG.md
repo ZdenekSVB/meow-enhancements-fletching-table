@@ -2,6 +2,11 @@
 
 Nové číslo verze dostává větší herní změna nebo ucelená sada funkcí. Drobné úpravy textů a vzhledu sbíráme do příštího vydání.
 
+## Připraveno pro příští vydání
+
+- Každý mistr šípař má jeden stálý vzor hrotu za základních 12 smaragdů. Šance jsou 50 % pro ozubený a 50 % pro průrazný. Na mistrovské úrovni má také obchod se šípy a zaručenou starobylou sponu. Nižší úrovně vzory neprodávají. Při načtení staršího světa se nabídky upraví i dosavadním šípařům.
+- Ve střeleckém stole, názvech předmětů, nápovědách a popiscích šípů se používá jednotný název *Pattern*, česky *vzor*. Redstonový vzor dříku se dál vyrábí u pracovního stolu.
+
 ## 1.10.1 · Přihrádky toulce a rozbití šípů
 
 - Otevřený toulec ukazuje jednu přihrádku pro každý nastavený oddíl a v ní jeho celkový počet šípů. Měděný toulec v rozložení 1 × 128 tedy ukazuje jeden slot se 128 šípy. Stejně fungují vyšší tiery až do 512 šípů. Kliknutím lze odebrat nejvýš běžný stack, Shift + klik přesune šípy do volného místa v inventáři.

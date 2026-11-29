@@ -116,9 +116,6 @@ public final class MeowFletching implements ModInitializer {
         Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, Identifier.fromNamespaceAndPath(ID, "dye_quiver"), QuiverDyeRecipe.SERIALIZER);
         Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, Identifier.fromNamespaceAndPath(ID, "upgrade_quiver"),
             QuiverUpgradeRecipe.SERIALIZER);
-        net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {
-            if (entity instanceof net.minecraft.world.entity.npc.villager.Villager villager) MasterFletcherTrade.ensureOffer(villager);
-        });
         CrossbowPayload.register();
         BlueprintShelf.initialize();
         ArrowGrindstone.initialize();

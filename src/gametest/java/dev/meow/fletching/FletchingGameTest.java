@@ -432,7 +432,7 @@ public final class FletchingGameTest {
     }
 
     @GameTest
-    public void masterFletcherAlwaysAddsOneClasp(GameTestHelper context) {
+    public void masterFletcherPatternAndClasp(GameTestHelper context) {
         var level = context.getLevel();
         for (int step = 1; step <= 5; step++) {
             var fletcher = EntityTypes.VILLAGER.create(level, EntitySpawnReason.COMMAND);
@@ -440,16 +440,20 @@ public final class FletchingGameTest {
             var offers = fletcher.getOffers();
             long clasps = offers.stream().filter(o -> o.getResult().is(MeowFletching.ANCIENT_QUIVER_CLASP)).count();
             context.assertTrue(clasps == (step == 5 ? 1 : 0), "Only a master fletcher sells the clasp");
+            context.assertValueEqual(offers.stream().filter(o -> BlueprintShelf.isPattern(o.getResult())).count(), step == 5 ? 1L : 0L,
+                "Exactly one pattern at master and none at earlier levels");
             if (step == 4) {
                 int previousCount = offers.size();
                 fletcher.setVillagerXp(net.minecraft.world.entity.npc.villager.VillagerData.getMaxXpPerLevel(4) - 1);
                 fletcher.notifyTrade(offers.getFirst());
                 context.assertValueEqual(fletcher.getVillagerData().level(), 5, "A real trade promotes the expert");
                 context.assertValueEqual(fletcher.getOffers().size(), previousCount + 3, "Promotion appends both master offers plus the clasp");
+                context.assertValueEqual(fletcher.getOffers().stream().filter(o -> BlueprintShelf.isPattern(o.getResult())).count(), 1L,
+                    "Actual promotion unlocks one head pattern");
                 context.assertTrue(fletcher.getOffers().getLast().getResult().is(MeowFletching.ANCIENT_QUIVER_CLASP), "Promotion guarantees the clasp");
             }
             if (step == 5) {
-                context.assertValueEqual(offers.size(), 3, "Both vanilla master trades and one guaranteed extra");
+                context.assertValueEqual(offers.size(), 3, "A special arrow, one head pattern and the guaranteed clasp");
                 var bonus = offers.getLast();
                 context.assertTrue(bonus.getResult().is(MeowFletching.ANCIENT_QUIVER_CLASP), "The clasp follows vanilla trades");
                 context.assertTrue(ItemStack.matches(bonus.getBaseCostA(), new ItemStack(Items.EMERALD, 24)), "Clasp base price");
@@ -457,20 +461,46 @@ public final class FletchingGameTest {
         }
         var veteran = EntityTypes.VILLAGER.create(level, EntitySpawnReason.COMMAND);
         veteran.setVillagerData(veteran.getVillagerData().withProfession(level.registryAccess(), VillagerProfession.FLETCHER).withLevel(5));
+        veteran.setUUID(new java.util.UUID(34L, 100L));
         var previous = new MerchantOffers();
         previous.add(new net.minecraft.world.item.trading.MerchantOffer(
             new net.minecraft.world.item.trading.ItemCost(Items.EMERALD), new ItemStack(Items.BOW), 9, 10, 0.05F));
         previous.getFirst().increaseUses();
+        for (var item : List.of(MeowFletching.PULSE_PATTERN, MeowFletching.BARBED_PATTERN, MeowFletching.PIERCING_PATTERN)) {
+            previous.add(new net.minecraft.world.item.trading.MerchantOffer(new net.minecraft.world.item.trading.ItemCost(Items.EMERALD, 12),
+                new ItemStack(item), 4, 10, 0.05F));
+        }
+        previous.get(2).increaseUses();
         veteran.setOffers(previous);
         veteran.setPos(context.absoluteVec(Vec3.ZERO));
         level.addFreshEntity(veteran);
         var restored = veteran.getOffers();
-        context.assertValueEqual(restored.size(), 2, "Loading a pre-existing master preserves its old trade and adds one");
+        context.assertValueEqual(restored.size(), 3, "Retain the bow and one existing pattern, add the clasp");
         context.assertValueEqual(restored.getFirst().getUses(), 1, "Old stock stays spent");
         restored.getLast().increaseUses();
-        MasterFletcherTrade.ensureOffer(veteran);
-        context.assertValueEqual(veteran.getOffers().size(), 2, "Repeated loading never duplicates the bonus");
-        context.assertValueEqual(veteran.getOffers().getLast().getUses(), 1, "Loading never restocks the clasp");
+        var saved = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, level.registryAccess());
+        veteran.saveWithoutId(saved);
+        var reloaded = EntityTypes.VILLAGER.create(level, EntitySpawnReason.COMMAND);
+        reloaded.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), saved.buildResult()));
+        context.assertTrue(reloaded.getOffers().get(1).getResult().is(MeowFletching.BARBED_PATTERN)
+            && reloaded.getOffers().get(1).getUses() == 1, "Saving and loading preserve the chosen pattern and its stock");
+        context.assertValueEqual(reloaded.getOffers().size(), 3, "Repeated loading never duplicates the bonus");
+        context.assertValueEqual(reloaded.getOffers().getLast().getUses(), 1, "Loading never restocks the clasp");
+        var expert = EntityTypes.VILLAGER.create(level, EntitySpawnReason.COMMAND);
+        expert.setVillagerData(expert.getVillagerData().withProfession(level.registryAccess(), VillagerProfession.FLETCHER).withLevel(4));
+        expert.getOffers().addAll(previous);
+        saved = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, level.registryAccess());
+        expert.saveWithoutId(saved);
+        expert.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), saved.buildResult()));
+        context.assertTrue(expert.getOffers().stream().noneMatch(o -> BlueprintShelf.isPattern(o.getResult())), "Remove legacy patterns below master on load");
+        var rolled = new java.util.HashSet<Item>();
+        for (int i = 0; i < 2; i++) {
+            var master = EntityTypes.VILLAGER.create(level, EntitySpawnReason.COMMAND);
+            master.setVillagerData(master.getVillagerData().withProfession(level.registryAccess(), VillagerProfession.FLETCHER).withLevel(5));
+            master.setUUID(new java.util.UUID(51L, i));
+            for (var offer : master.getOffers()) if (BlueprintShelf.isPattern(offer.getResult())) rolled.add(offer.getResult().getItem());
+        }
+        context.assertValueEqual(rolled, java.util.Set.of(MeowFletching.BARBED_PATTERN, MeowFletching.PIERCING_PATTERN), "Both and only head patterns are available");
         var farmer = EntityTypes.VILLAGER.create(level, EntitySpawnReason.COMMAND);
         farmer.setVillagerData(farmer.getVillagerData().withProfession(level.registryAccess(), VillagerProfession.FARMER).withLevel(5));
         context.assertTrue(farmer.getOffers().stream().noneMatch(o -> o.getResult().is(MeowFletching.ANCIENT_QUIVER_CLASP)),
@@ -853,11 +883,6 @@ public final class FletchingGameTest {
     @GameTest
     public void findPatterns(GameTestHelper context) {
         var level = context.getLevel();
-        var trades = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.VILLAGER_TRADE);
-        var journeyman = net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.VILLAGER_TRADE,
-            net.minecraft.resources.Identifier.withDefaultNamespace("fletcher/level_3"));
-        var trade = trades.get(net.minecraft.resources.Identifier.fromNamespaceAndPath(MeowFletching.ID, "fletcher/barbed_pattern")).orElseThrow();
-        context.assertTrue(trades.getOrThrow(journeyman).contains(trade), "Journeyman fletcher offers the barbed pattern");
         var loot = level.getServer().reloadableRegistries().getLootTable(net.minecraft.world.level.storage.loot.BuiltInLootTables.PILLAGER_OUTPOST);
         var params = new net.minecraft.world.level.storage.loot.LootParams.Builder(level)
             .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, Vec3.ZERO)
