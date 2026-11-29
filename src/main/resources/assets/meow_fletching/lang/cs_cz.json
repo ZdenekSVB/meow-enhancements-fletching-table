@@ -1,4 +1,7 @@
 {
+  "meow_fletching.arrow_stats.salvage": "Při rozbití v mobovi: %s",
+  "meow_fletching.arrow_stats.salvage_head": "hrot %s %%",
+  "meow_fletching.arrow_stats.salvage_feather": "opeření %s %%",
   "meow_fletching.arrow_stats.impact": "Rozbití %s %% · Zachování %s %%",
   "meow_fletching.arrow_stats.shaft": "Dřík · %s",
   "meow_fletching.arrow_stats.point": "Hrot · %s",
@@ -99,8 +102,8 @@
   "item.meow_fletching.unfletched_piercing_arrow": "Neopeřený průrazný šíp",
   "item.meow_fletching.unfletched_barbed_arrow": "Neopeřený ozubený šíp",
   "item.meow_fletching.fletching": "Zastřižená letka",
-  "meow_fletching.slot.base": "Tyčka, dřík nebo živlový šíp",
-  "meow_fletching.slot.tip": "Pazourek nebo připravený hrot",
+  "meow_fletching.slot.base": "Dřík, šíp, surovina na hrot nebo peří",
+  "meow_fletching.slot.tip": "Surovina na hrot nebo připravený hrot",
   "meow_fletching.slot.feather": "Pírko nebo zastřižená letka",
   "meow_fletching.slot.output": "Odebráním výsledku dokončíš výrobu",
   "meow_fletching.pack.peeled": "Meow • B – Odkorněný",

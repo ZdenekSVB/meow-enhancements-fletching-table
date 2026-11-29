@@ -9,6 +9,9 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.SlotAccess;
+import net.minecraft.world.inventory.ClickAction;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.inventory.tooltip.TooltipComponent;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -24,6 +27,42 @@ public final class QuiverItem extends Item {
     }
 
     public int totalCapacity() { return totalCapacity; }
+
+    @Override
+    public boolean overrideStackedOnOther(ItemStack quiver, Slot slot, ClickAction action, Player player) {
+        var ammo = slot.getItem();
+        if (action != ClickAction.PRIMARY || !slot.isActive() || !Quiver.isArrow(ammo)) return false;
+        var pockets = Quiver.contents(quiver);
+        int count = Quiver.fillPockets(pockets, Quiver.slots(quiver), Quiver.capacity(quiver), ammo);
+        if (count > 0) {
+            var taken = slot.safeTake(count, count, player);
+            if (!taken.isEmpty()) {
+                // A custom slot can supply fewer items than requested.
+                if (taken.getCount() != count || !ItemStack.isSameItemSameComponents(taken, ammo)) {
+                    pockets = Quiver.contents(quiver);
+                    Quiver.fillPockets(pockets, Quiver.slots(quiver), Quiver.capacity(quiver), taken);
+                }
+                Quiver.store(quiver, pockets);
+            }
+        }
+        return true;
+    }
+
+    @Override
+    public boolean overrideOtherStackedOnMe(ItemStack quiver, ItemStack ammo, Slot slot, ClickAction action,
+                                           Player player, SlotAccess cursor) {
+        if (action != ClickAction.PRIMARY || !slot.isActive() || !Quiver.isArrow(ammo)) return false;
+        if (slot.allowModification(player)) {
+            var pockets = Quiver.contents(quiver);
+            int count = Quiver.fillPockets(pockets, Quiver.slots(quiver), Quiver.capacity(quiver), ammo);
+            if (count > 0) {
+                Quiver.store(quiver, pockets);
+                ammo.shrink(count);
+                slot.setChanged();
+            }
+        }
+        return true;
+    }
 
     @Override
     public InteractionResult use(Level level, Player player, InteractionHand hand) {

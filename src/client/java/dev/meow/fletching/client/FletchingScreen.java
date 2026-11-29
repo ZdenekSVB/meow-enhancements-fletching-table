@@ -46,7 +46,7 @@ public final class FletchingScreen extends AbstractContainerScreen<FletchingMenu
         var inlays = label("tab.inlays");
         int desired = 28 + Math.max(Math.max(font.width(blueprints), font.width(inlays)), Math.max(font.width(ammo), font.width(quiver)));
         int tabWidth = desired <= leftPos ? desired : ICON_TAB_WIDTH;
-        addTab(4, tabWidth, ammo, new ItemStack(Items.BOW), FletchingMenu.ARROWS_TAB);
+        addTab(4, tabWidth, ammo, new ItemStack(Items.ARROW), FletchingMenu.ARROWS_TAB);
         addTab(33, tabWidth, quiver, new ItemStack(MeowFletching.QUIVER), FletchingMenu.QUIVERS_TAB);
         addTab(62, tabWidth, blueprints, new ItemStack(MeowFletching.PIERCING_PATTERN), FletchingMenu.BLUEPRINTS_TAB);
         addTab(91, tabWidth, inlays, new ItemStack(Items.AMETHYST_SHARD), FletchingMenu.INLAYS_TAB);
@@ -241,6 +241,9 @@ public final class FletchingScreen extends AbstractContainerScreen<FletchingMenu
                 graphics.setTooltipForNextFrame(font, BlueprintShelf.pattern(i - FletchingMenu.FIRST_PATTERN_SLOT).getDefaultInstance().getHoverName(), mouseX, mouseY);
             else if (i == FletchingMenu.UPGRADE_SLOT && hoveredSlot.isActive())
                 graphics.setTooltipForNextFrame(font, menu.upgradeOption().ingredient.getDefaultInstance().getHoverName(), mouseX, mouseY);
+            else if (i == 2 && hoveredSlot.mayPlace(new ItemStack(MeowFletching.BOOSTED_FLETCHING))
+                && !hoveredSlot.mayPlace(new ItemStack(Items.FEATHER)))
+                graphics.setTooltipForNextFrame(font, MeowFletching.BOOSTED_FLETCHING.getDefaultInstance().getHoverName(), mouseX, mouseY);
             else if (i < TABLE_SLOTS.length || i == FletchingMenu.HOLDER)
                 graphics.setTooltipForNextFrame(font, label(i == FletchingMenu.HOLDER ? "quiver.insert" : "slot." + TABLE_SLOTS[i]), mouseX, mouseY);
         }
@@ -328,6 +331,7 @@ public final class FletchingScreen extends AbstractContainerScreen<FletchingMenu
             }
         }
         if (menu.quiversTab() && Quiver.slots(menu.quiver()) == 8) return;
+        if (menu.activeTab() == FletchingMenu.ARROWS_TAB && !menu.getSlot(FletchingMenu.OUTPUT).isActive()) return;
         int arrowX = x + (menu.quiversTab() ? 42 : 108);
         int arrowY = y + (menu.quiversTab() ? 29 : 49);
         graphics.fill(arrowX, arrowY + 4, arrowX + 19, arrowY + 7, 0xFF756444);

@@ -2,6 +2,15 @@
 
 Nové číslo verze dostává větší herní změna nebo ucelená sada funkcí. Drobné úpravy textů a vzhledu sbíráme do příštího vydání.
 
+## 1.10.0 · Sestavování a rozebírání šípů, zabodnuté šípy a toulce
+
+- Záložka Ammo má ikonu šípu. Začíná jediným slotem. Dřík odkryje hrot a opeření, částečný šíp nabídne doplnění a hotovému šípu lze nasadit větrem posílené opeření nebo použít nákres jeho dříku. Samotná surovina na hrot nebo pírko ve výchozím slotu dál vyrobí čtyři díly.
+- Shift + pravé tlačítko se šípem v ruce na brusný kámen rozloží jeden šíp na skutečně osazené díly. Vylepšení a jméno zůstanou na dříku. Obyčejným kliknutím otevřeš brusný kámen a vložením očarovaného šípu odstraníš schopnost z nákresu. Větrem posílené opeření a materiálová vylepšení se zachovají.
+- Toulec lze plnit levým kliknutím přímo v inventáři. Vezmi šípy a klikni na toulec, nebo vezmi toulec a klikni na šípy. Nejdřív se doplní přihrádky se stejnou municí včetně vylepšení a potom prázdné přihrádky. Přebytek zůstane na kurzoru nebo ve slotu.
+- Šíp, který přežije zásah moba, v něm zůstane viditelně zabodnutý. Po smrti moba vypadne s původním jménem a vylepšeními. Šípy a zachráněné díly se s mobem ukládají. Střely z luku s Infinity a nesbíratelné střely žádnou kořist nevytvoří.
+- Když se šíp v mobovi rozbije, dřík zanikne. Hrot a opeření mají každý vlastní šanci vypadnout při smrti moba. Pazourkový hrot má 20 %, železný 60 %, diamantový 90 % a netheritový 100 %. Běžné opeření má 20 % a větrem posílené 50 %. Vypadne přesně ten typ dílu, ze kterého byl šíp vyroben. Šance jsou uvedené i u předmětu.
+- Základní diamantový hrot má vybraný dvojkrystalový vzhled C.
+
 ## 1.9.1 · Vlastnosti šípu v inventáři
 
 - Po najetí na šíp uvidíš výslednou šanci na rozbití i zachování při dopadu. Dřevěný šíp má 80 % na rozbití, s pryskyřicí 60 %. Endový šíp s pryskyřicí má 0 % na rozbití.

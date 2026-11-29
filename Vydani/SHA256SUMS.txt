@@ -26,3 +26,5 @@ ac115e2a0eba818b4c074114ac57eb363a7c605828bcdc8ab657b0cd67ab8f66  originaly/meow
 6501ab16f13865eac6af4576f3319ae3e82c5cc033f461233e7672c16094e16b  meow-fletching-table-1.9.0+26.3.mrpack
 c5bb3959b90c6db6e85e0ed9c21622d5899858d7563fafcd71d043d70e933ae9  meow-fletching-table-1.9.1+26.3.jar
 d3a3d6fb75cb68025472ab1bed5f7ed4440f9c3793fc93aaa3ebc3ef05e3fffc  meow-fletching-table-1.9.1+26.3.mrpack
+c0769c53a7508c82c1411f422265ec241b856375bca9256d89984e68da141e45  meow-fletching-table-1.10.0+26.3.jar
+2618545bf6c4b93b5f60a899ebdf54155035220aec6427b42515a67a3fafb630  meow-fletching-table-1.10.0+26.3.mrpack

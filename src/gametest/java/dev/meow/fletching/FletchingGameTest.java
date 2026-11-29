@@ -159,10 +159,20 @@ public final class FletchingGameTest {
     private static void checkCraft(GameTestHelper context, FletchingMenu menu, net.minecraft.world.entity.player.Player player,
                                    Item base, int bases, Item tip, int tips, Item feather, int feathers,
                                    Item product, int count) {
-        if (base != null) context.assertTrue(menu.getSlot(SHAFT).mayPlace(new ItemStack(base)), "Shaft slot accepts " + base);
+        if (base == null) {
+            base = tip != null ? tip : feather;
+            bases = tip != null ? tips : feathers;
+            tip = null;
+            feather = null;
+            tips = 0;
+            feathers = 0;
+        }
+        menu.getSlot(TIP).set(ItemStack.EMPTY);
+        menu.getSlot(FEATHER).set(ItemStack.EMPTY);
+        context.assertTrue(menu.getSlot(SHAFT).mayPlace(new ItemStack(base)), "Starter slot accepts " + base);
+        menu.getSlot(SHAFT).set(new ItemStack(base, bases));
         if (tip != null) context.assertTrue(menu.getSlot(TIP).mayPlace(new ItemStack(tip)), "Tip slot accepts " + tip);
         if (feather != null) context.assertTrue(menu.getSlot(FEATHER).mayPlace(new ItemStack(feather)), "Feather slot accepts " + feather);
-        menu.getSlot(SHAFT).set(base == null ? ItemStack.EMPTY : new ItemStack(base, bases));
         menu.getSlot(TIP).set(tip == null ? ItemStack.EMPTY : new ItemStack(tip, tips));
         menu.getSlot(FEATHER).set(feather == null ? ItemStack.EMPTY : new ItemStack(feather, feathers));
         ItemStack preview = menu.getSlot(OUTPUT).getItem();
@@ -341,7 +351,10 @@ public final class FletchingGameTest {
             level.addFreshEntity(cow);
             net.minecraft.world.entity.projectile.Projectile.spawnProjectileUsingShoot(shot, level, new ItemStack(weapon), 1, 0, 0, 2, 0);
             context.assertTrue(shot.isRemoved() && cow.getHealth() < health, "Rift hits upon launch with " + weapon);
-            var drops = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, cow.getBoundingBox().inflate(1));
+            context.assertValueEqual(cow.getAttachedOrElse(EmbeddedArrows.MARKS, List.of()).size(), 1, "Rift arrow lodges in the target");
+            cow.kill(level);
+            var drops = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, cow.getBoundingBox().inflate(1),
+                drop -> drop.getItem().is(ArrowParts.END_COMPLETE.item));
             context.assertTrue(drops.size() == 1 && ItemStack.matches(drops.getFirst().getItem(), enhanced), "One identical enchanted arrow can be fired again");
             enhanced = drops.getFirst().getItem().copy();
             drops.getFirst().discard();

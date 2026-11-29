@@ -12,7 +12,8 @@
       "dev.meow.fletching.ArrowUpgradeTest",
       "dev.meow.fletching.PayloadTest",
       "dev.meow.fletching.BreezeArrowTest",
-      "dev.meow.fletching.CopperArrowTest"
+      "dev.meow.fletching.CopperArrowTest",
+      "dev.meow.fletching.RecoveryTest"
     ],
     "fabric-client-gametest": [
       "dev.meow.fletching.FletchingClientTest"

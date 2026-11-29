@@ -61,10 +61,10 @@ public final class FletchingMenu extends AbstractContainerMenu {
         addDataSlot(tab);
         addDataSlot(shape);
         inputSlot(TIP, 14, 46, "tip", FletchingBatch::isTip);
-        inputSlot(SHAFT, 48, 46, "shaft", stack -> ArrowParts.Body.fromRaw(stack.getItem()) != null || ArrowParts.appearance(stack.getItem()) != null || ShaftUpgrade.forMaterial(stack) != null);
-        inputSlot(FEATHER, 82, 46, "feather", FletchingBatch::isFeather);
+        inputSlot(SHAFT, 48, 46, "shaft", this::acceptsBase);
+        inputSlot(FEATHER, 82, 46, "feather", this::acceptsFeather);
         addSlot(new Slot(result, 0, 143, 46) {
-            @Override public boolean isActive() { return activeTab() == ARROWS_TAB || activeTab() == INLAYS_TAB; }
+            @Override public boolean isActive() { return activeTab() == INLAYS_TAB || activeTab() == ARROWS_TAB && hasAmmoInputs(); }
             @Override public boolean mayPickup(Player player) { return isActive() && hasCurrentResult(); }
             @Override public boolean mayPlace(ItemStack stack) { return false; }
             @Override public boolean isFake() { return true; }
@@ -109,6 +109,35 @@ public final class FletchingMenu extends AbstractContainerMenu {
         inputSlot(INLAY_MATERIAL_INPUT, 74, 46, null, ArrowInlays::ingredient);
     }
 
+    private boolean hasAmmoInputs() {
+        return !inputs.getItem(SHAFT).isEmpty() || !inputs.getItem(TIP).isEmpty() || !inputs.getItem(FEATHER).isEmpty();
+    }
+
+    private boolean acceptsBase(ItemStack stack) {
+        if (stack.is(Items.FEATHER) || HeadMaterial.fromRaw(stack.getItem()) != null)
+            return inputs.getItem(TIP).isEmpty() && inputs.getItem(FEATHER).isEmpty();
+        var parts = ArrowParts.appearance(stack.getItem());
+        if (parts == null) return ArrowParts.Body.fromRaw(stack.getItem()) != null;
+        if (!parts.tipped || !parts.feathered || !stack.has(MeowFletching.BOOSTED_FLIGHT)) return true;
+        var upgrade = ShaftUpgrade.forMaterial(stack);
+        return upgrade != null && !upgrade.active(stack) && supports(upgrade);
+    }
+
+    private boolean acceptsFeather(ItemStack stack) {
+        var parts = ArrowParts.appearance(inputs.getItem(SHAFT).getItem());
+        return parts != null && parts.feathered ? stack.is(MeowFletching.BOOSTED_FLETCHING)
+            && !inputs.getItem(SHAFT).has(MeowFletching.BOOSTED_FLIGHT) : FletchingBatch.isFeather(stack);
+    }
+
+    private boolean showPart(int index) {
+        if (!inputs.getItem(index).isEmpty()) return true; // Leftovers can always be taken back.
+        var base = inputs.getItem(SHAFT);
+        if (ArrowParts.Body.fromRaw(base.getItem()) != null) return true;
+        var parts = ArrowParts.appearance(base.getItem());
+        if (parts == null) return false;
+        return index == TIP ? !parts.tipped : !parts.feathered || !base.has(MeowFletching.BOOSTED_FLIGHT);
+    }
+
     public int activeTab() { return tab.get(); }
     public boolean supports(HeadShape candidate) { return candidate.available(shelf); }
     public boolean supports(ShaftUpgrade candidate) { return shelf.installed(candidate.shelfSlot); }
@@ -129,7 +158,10 @@ public final class FletchingMenu extends AbstractContainerMenu {
 
     public boolean quiversTab() { return tab.get() == QUIVERS_TAB; }
     public ItemStack quiver() { return holder.getItem(0); }
-    public HeadMaterial headMaterial() { return HeadMaterial.fromRaw(inputs.getItem(TIP).getItem()); }
+    public HeadMaterial headMaterial() {
+        var tip = inputs.getItem(TIP);
+        return HeadMaterial.fromRaw((tip.isEmpty() ? inputs.getItem(SHAFT) : tip).getItem());
+    }
     public boolean shapingHead() { return activeTab() == ARROWS_TAB && headMaterial() != null; }
     public HeadShape selectedShape() { return HeadShape.values()[shape.get()]; }
 
@@ -169,7 +201,9 @@ public final class FletchingMenu extends AbstractContainerMenu {
         addSlot(new Slot(inputs, inputIndex, x, y) {
             @Override public boolean isActive() {
                 if (inputIndex >= INLAY_BASE_INPUT) return activeTab() == INLAYS_TAB;
-                return activeTab() == ARROWS_TAB && (inputIndex != UPGRADE_INPUT || hasUpgradeIngredientSlot());
+                if (activeTab() != ARROWS_TAB) return false;
+                if (inputIndex == TIP || inputIndex == FEATHER) return showPart(inputIndex);
+                return inputIndex != UPGRADE_INPUT || hasUpgradeIngredientSlot();
             }
             @Override public boolean mayPickup(Player player) { return isActive(); }
             @Override public boolean mayPlace(ItemStack stack) { return isActive() && accepts.test(stack); }
@@ -188,8 +222,18 @@ public final class FletchingMenu extends AbstractContainerMenu {
             return upgrade.upgrade(inputs.getItem(SHAFT));
         }
         var selected = selectedShape();
-        return FletchingBatch.match(inputs.getItem(SHAFT), inputs.getItem(TIP), inputs.getItem(FEATHER),
-            supports(selected) ? selected : HeadShape.BASIC);
+        var base = inputs.getItem(SHAFT);
+        var tip = inputs.getItem(TIP);
+        var feather = inputs.getItem(FEATHER);
+        var chosen = supports(selected) ? selected : HeadShape.BASIC;
+        if (tip.isEmpty() && feather.isEmpty()) {
+            var head = HeadMaterial.fromRaw(base.getItem());
+            if (head != null || base.is(Items.FEATHER)) {
+                var part = head == null ? MeowFletching.FLETCHING : head.point(chosen);
+                return new FletchingBatch(1, 0, 0, new ItemStack(part, FletchingBatch.PIECES), 0, 0);
+            }
+        }
+        return FletchingBatch.match(base, tip, feather, chosen);
     }
 
     private boolean hasCurrentResult() {

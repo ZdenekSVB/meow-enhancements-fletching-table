@@ -3,6 +3,7 @@ package dev.meow.fletching.client;
 import dev.meow.fletching.ArrowInlays;
 import dev.meow.fletching.ArrowParts;
 import dev.meow.fletching.HeadShape;
+import dev.meow.fletching.EmbeddedArrows;
 import dev.meow.fletching.MeowFletching;
 import dev.meow.fletching.ShaftUpgrade;
 import java.util.List;
@@ -22,6 +23,13 @@ final class ArrowTooltip {
         var inlays = ArrowInlays.of(stack);
         int recovery = inlays.recovery(parts);
         lines.add(text("impact", 100 - recovery, recovery).withStyle(ChatFormatting.YELLOW));
+        if (parts.tipped || parts.feathered) {
+            var salvaged = Component.empty();
+            if (parts.tipped) salvaged.append(text("salvage_head", parts.material.salvageChance));
+            if (parts.tipped && parts.feathered) salvaged.append(" · ");
+            if (parts.feathered) salvaged.append(text("salvage_feather", EmbeddedArrows.featherChance(stack)));
+            lines.add(text("salvage", salvaged).withStyle(ChatFormatting.DARK_AQUA));
+        }
         var body = text("body." + parts.body.name().toLowerCase(Locale.ROOT));
         lines.add(text("shaft", body).withStyle(ChatFormatting.GRAY));
         if (parts.tipped) {
@@ -60,7 +68,7 @@ final class ArrowTooltip {
             lines.add(text("blueprint", name).withStyle(ChatFormatting.LIGHT_PURPLE));
             lines.add(text(blueprint.label).withStyle(ChatFormatting.GRAY));
         }
-        if (!ArrowInlays.complete(stack)) return;
+        if (!ArrowInlays.complete(stack) && inlays.equals(ArrowInlays.EMPTY)) return;
         String slots = inlays.expanded() ? "echo_slots" : "slots";
         lines.add(text(slots, inlays.effects().size(), inlays.capacity()).withStyle(ChatFormatting.GRAY));
         for (var kind : ArrowInlays.Kind.values()) {

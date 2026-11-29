@@ -3,9 +3,11 @@ package dev.meow.fletching.mixin;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import dev.meow.fletching.ArrowParts;
 import dev.meow.fletching.ArrowInlays;
+import dev.meow.fletching.EmbeddedArrows;
 import dev.meow.fletching.MeowFletching;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -94,11 +96,34 @@ abstract class ArrowImpactMixin {
         return meow$survives(arrow) ? original.call(arrow, level, stack, offset) : null;
     }
 
-    // Vanilla handles the ricochet drop separately from terminal hits.
-    @Inject(method = "onHitEntity", at = {
-        @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/projectile/arrow/AbstractArrow;discard()V", ordinal = 0),
-        @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/projectile/arrow/AbstractArrow;discard()V", ordinal = 1)})
+    @WrapOperation(method = "onHitEntity", at = @At(value = "INVOKE",
+        target = "Lnet/minecraft/world/entity/LivingEntity;setArrowCount(I)V"))
+    private void meow$countEmbedded(LivingEntity target, int count, Operation<Void> original) {
+        var arrow = (AbstractArrow) (Object) this;
+        // Our own renderer tracks the exact surviving projectiles on mobs.
+        if (!(target instanceof Mob) || ArrowParts.appearance(arrow.getPickupItemStackOrigin().getItem()) == null)
+            original.call(target, count);
+    }
+
+    // A piercing projectile that has exhausted its enchantment never hits this next target.
+    @Inject(method = "onHitEntity", at = @At(value = "INVOKE",
+        target = "Lnet/minecraft/world/entity/projectile/arrow/AbstractArrow;discard()V", ordinal = 0))
+    private void meow$exhaustedPiercing(EntityHitResult hit, CallbackInfo ci) {
+        if (!(hit.getEntity() instanceof Mob)) meow$dropOnNonMob(hit);
+    }
+
+    @Inject(method = "onHitEntity", at = @At(value = "INVOKE",
+        target = "Lnet/minecraft/world/entity/projectile/arrow/AbstractArrow;discard()V", ordinal = 1))
     private void meow$returnSurvivingArrow(EntityHitResult hit, CallbackInfo ci) {
+        if (hit.getEntity() instanceof Mob mob) {
+            var arrow = (AbstractArrow) (Object) this;
+            var parts = ArrowParts.appearance(arrow.getPickupItemStackOrigin().getItem());
+            if (parts != null && arrow.level() instanceof ServerLevel level)
+                EmbeddedArrows.hit(level, mob, arrow, hit.getLocation(), parts);
+        } else meow$dropOnNonMob(hit);
+    }
+
+    @Unique private void meow$dropOnNonMob(EntityHitResult hit) {
         var arrow = (AbstractArrow) (Object) this;
         var stack = arrow.getPickupItemStackOrigin();
         if (arrow.pickup == AbstractArrow.Pickup.ALLOWED && ArrowParts.appearance(stack.getItem()) != null

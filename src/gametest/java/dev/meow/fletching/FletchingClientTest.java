@@ -44,6 +44,32 @@ public final class FletchingClientTest implements FabricClientGameTest {
         choosePriority(context, "Main inventory first");
         try (var world = context.worldBuilder().create()) {
             context.waitFor(client -> client.player != null && client.level != null);
+            int markedMob = world.getServer().computeOnServer(server -> {
+                var player = server.getPlayerList().getPlayers().getFirst();
+                var level = player.level();
+                var cow = new net.minecraft.world.entity.animal.cow.Cow(net.minecraft.world.entity.EntityTypes.COW, level);
+                var ahead = player.getLookAngle().multiply(1, 0, 1).normalize().scale(3);
+                cow.setPos(player.position().add(ahead).add(0, 0.65, 0));
+                cow.setYRot(player.getYRot() + 90);
+                cow.yBodyRot = cow.getYRot();
+                cow.setNoGravity(true);
+                cow.setNoAi(true);
+                level.addFreshEntity(cow);
+                var ammo = ArrowInlays.apply(new ItemStack(ArrowParts.END_COMPLETE.item), new ItemStack(Items.RESIN_CLUMP)).result();
+                var point = cow.position().add(ahead.normalize().scale(-0.4)).add(0, 0.8, 0);
+                var shot = new Arrow(level, point.x, point.y, point.z, ammo, new ItemStack(Items.BOW)) {
+                    void hit() { onHitEntity(new net.minecraft.world.phys.EntityHitResult(cow, point)); }
+                };
+                shot.pickup = Arrow.Pickup.ALLOWED;
+                shot.setDeltaMovement(ahead.normalize().add(0.5, 0.1, 0));
+                shot.hit();
+                return cow.getId();
+            });
+            context.waitFor(client -> client.level.getEntity(markedMob) instanceof net.minecraft.world.entity.Mob mob
+                && mob.getAttachedOrElse(EmbeddedArrows.MARKS, java.util.List.of()).size() == 1);
+            context.waitTicks(12);
+            context.takeScreenshot("recoverable-arrow-on-mob");
+            world.getServer().runOnServer(server -> server.getPlayerList().getPlayers().getFirst().level().getEntity(markedMob).discard());
             var testDye = new ItemStack(Items.DYE.red());
             var testTool = new ItemStack(Items.IRON_PICKAXE);
             context.runOnClient(client -> {
@@ -200,6 +226,12 @@ public final class FletchingClientTest implements FabricClientGameTest {
             });
             context.waitForScreen(FletchingScreen.class);
             checkTableCenter(context);
+            context.runOnClient(client -> {
+                var menu = (FletchingMenu) client.player.containerMenu;
+                if (!menu.getSlot(FletchingMenu.SHAFT).isActive() || menu.getSlot(FletchingMenu.TIP).isActive()
+                    || menu.getSlot(FletchingMenu.FEATHER).isActive() || menu.getSlot(FletchingMenu.OUTPUT).isActive())
+                    throw new AssertionError("The empty Ammo tab shows only the base");
+            });
             context.takeScreenshot("fletching-empty");
             context.clickScreenButton("Quiver");
             world.getServer().waitFor(server -> ((FletchingMenu) server.getPlayerList().getPlayers().getFirst().containerMenu).quiversTab());

@@ -126,19 +126,27 @@ public final class Quiver {
     }
 
     static boolean insertInto(List<ItemStack> pockets, int size, int capacity, ItemStack stack) {
+        return fillPockets(pockets, size, capacity, stack) == stack.getCount();
+    }
+
+    static int fillPockets(List<ItemStack> pockets, int size, int capacity, ItemStack stack) {
+        if (stack.isEmpty()) return 0;
         int left = stack.getCount();
         int stride = cellsPerPocket(capacity);
         int maxStack = stack.getMaxStackSize();
         int limit = (stride - 1) * Math.min(64, maxStack) + Math.min(maxStack, cellLimit(capacity, stride - 1));
-        for (int i = 0; left > 0 && i < size; i++) {
-            ItemStack existing = pockets.get(i);
-            if (!existing.isEmpty() && !ItemStack.isSameItemSameComponents(existing, stack)) continue;
-            int moved = Math.min(left, limit - existing.getCount());
-            if (moved <= 0) continue;
-            pockets.set(i, stack.copyWithCount(existing.getCount() + moved));
-            left -= moved;
+        // Top up the same ammunition before claiming an empty pocket for it.
+        for (boolean empty : new boolean[]{false, true}) {
+            for (int i = 0; left > 0 && i < size; i++) {
+                ItemStack existing = pockets.get(i);
+                if (empty != existing.isEmpty() || !empty && !ItemStack.isSameItemSameComponents(existing, stack)) continue;
+                int moved = Math.min(left, limit - existing.getCount());
+                if (moved <= 0) continue;
+                pockets.set(i, stack.copyWithCount(existing.getCount() + moved));
+                left -= moved;
+            }
         }
-        return left == 0;
+        return stack.getCount() - left;
     }
 
     public static boolean changeLayout(ItemStack quiver, int size) {
