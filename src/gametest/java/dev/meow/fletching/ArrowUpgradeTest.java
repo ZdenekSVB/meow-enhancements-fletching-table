@@ -42,6 +42,18 @@ public final class ArrowUpgradeTest {
         var upgraded = ArrowInlays.apply(expanded, new ItemStack(Items.AMETHYST_SHARD)).result();
         test.assertTrue(ArrowInlays.of(upgraded).level(ArrowInlays.Kind.AMETHYST) == 2 &&
             ArrowInlays.apply(upgraded, new ItemStack(Items.QUARTZ)) == null, "The second upgrade fills the final socket");
+        for (var kind : ArrowInlays.Kind.values()) {
+            var material = kind.ingredient.getDefaultInstance();
+            var one = ArrowInlays.apply(new ItemStack(Items.ARROW), material).result();
+            test.assertTrue(ArrowInlays.apply(one, material) == null, "Second socket requires echo: " + kind);
+            var two = ArrowInlays.apply(ArrowInlays.apply(one, new ItemStack(Items.ECHO_SHARD)).result(), material).result();
+            test.assertTrue(ArrowInlays.of(two).level(kind) == 2 && ArrowInlays.apply(two, material) == null,
+                "Two upgrades of the same material, no third: " + kind);
+            if (kind == ArrowInlays.Kind.AMETHYST || kind == ArrowInlays.Kind.PRISMARINE || kind == ArrowInlays.Kind.QUARTZ) {
+                test.assertValueEqual(ArrowInlays.of(one).damageBonus(kind), 10, "Level I damage bonus");
+                test.assertValueEqual(ArrowInlays.of(two).damageBonus(kind), kind == ArrowInlays.Kind.AMETHYST ? 15 : 25, "Level II damage bonus");
+            }
+        }
         menu.clickMenuButton(player, ARROWS_TAB);
         test.assertTrue(menu.getSlot(OUTPUT).getItem().is(MeowFletching.WOODEN), "The saved crafting inputs reappear");
         test.succeed();
@@ -93,13 +105,17 @@ public final class ArrowUpgradeTest {
         var mixed = ArrowInlays.apply(ArrowInlays.apply(quartz, new ItemStack(Items.ECHO_SHARD)).result(), new ItemStack(Items.AMETHYST_SHARD)).result();
         test.assertValueEqual(ArrowInlays.of(mixed).damageMultiplier(EntityTypes.BLAZE), 1.2f, "Distinct damage bonuses add");
         var slime = ArrowInlays.apply(plain, new ItemStack(Items.SLIME_BALL)).result();
-        var cow = EntityTypes.COW.create(level, EntitySpawnReason.COMMAND);
-        var hit = new Arrow(level, 0, 100, 0, slime, null) {
-            void strike() { setDeltaMovement(1, 0, 0); onHitEntity(new EntityHitResult(cow)); }
-        };
-        hit.strike();
-        test.assertTrue(cow.getEffect(MobEffects.SLOWNESS).getDuration() == 100 && cow.getEffect(MobEffects.OOZING).getDuration() == 200,
-            "Actual slime impact gives both durations");
+        var slimeII = ArrowInlays.apply(ArrowInlays.apply(slime, new ItemStack(Items.ECHO_SHARD)).result(), new ItemStack(Items.SLIME_BALL)).result();
+        for (var ammo : List.of(slime, slimeII)) {
+            var cow = EntityTypes.COW.create(level, EntitySpawnReason.COMMAND);
+            var hit = new Arrow(level, 0, 100, 0, ammo, null) {
+                void strike() { setDeltaMovement(1, 0, 0); onHitEntity(new EntityHitResult(cow)); }
+            };
+            hit.strike();
+            int ticks = ammo == slime ? 100 : 200;
+            test.assertTrue(cow.getEffect(MobEffects.SLOWNESS).getDuration() == ticks && cow.getEffect(MobEffects.OOZING).getDuration() == ticks,
+                "Actual slime impact gives both effects for " + ticks + " ticks");
+        }
         test.succeed();
     }
 
@@ -112,17 +128,33 @@ public final class ArrowUpgradeTest {
         for (var body : ArrowParts.Body.values()) {
             var stack = new ItemStack(ArrowParts.of(body, HeadShape.BASIC.point(), true).item);
             var resin = ArrowInlays.apply(stack, new ItemStack(Items.RESIN_CLUMP)).result();
-            test.assertValueEqual(ArrowInlays.of(resin).recovery(ArrowParts.appearance(stack.getItem())), body.recovery + 20, "Resin adds twenty percentage points");
-            int survived = 0;
-            for (int seed = 0; seed < 120; seed++) {
-                var arrow = new Arrow(level, pos.getX(), pos.getY()+1, pos.getZ(), stack, null) {
-                    void impact() { onHitBlock(hit); }
-                };
-                arrow.getRandom().setSeed(seed);
-                arrow.impact();
-                if (!arrow.isRemoved()) survived++;
+            var resinII = ArrowInlays.apply(ArrowInlays.apply(resin, new ItemStack(Items.ECHO_SHARD)).result(), new ItemStack(Items.RESIN_CLUMP)).result();
+            int baseline = switch (body) {
+                case WOOD -> 20;
+                case BLAZE, BREEZE -> 35;
+                case BAMBOO -> 40;
+                case BONE -> 50;
+                case COPPER -> 70;
+                case END -> 80;
+            };
+            for (var ammo : List.of(stack, resin, resinII)) {
+                int rank = ammo == stack ? 0 : ammo == resin ? 1 : 2;
+                int expected = Math.min(100, baseline + 20 * rank);
+                test.assertValueEqual(ArrowInlays.of(ammo).recovery(ArrowParts.appearance(ammo.getItem())), expected, "Displayed recovery");
+                int survived = 0, trials = 500;
+                var seeds = new java.util.Random(20261129L);
+                for (int i = 0; i < trials; i++) {
+                    var shot = new Arrow(level, pos.getX(), pos.getY() + 1, pos.getZ(), ammo.copy(), null) {
+                        void impact() { onHitBlock(hit); }
+                    };
+                    shot.getRandom().setSeed(seeds.nextLong());
+                    shot.impact();
+                    if (!shot.isRemoved()) survived++;
+                }
+                com.mojang.logging.LogUtils.getLogger().info("Shaft recovery {} resin {}: {}/{} (expected {}%)", body, rank, survived, trials, expected);
+                test.assertTrue(expected == 100 ? survived == trials : Math.abs(survived * 100.0 / trials - expected) < 7,
+                    body + " resin " + rank + " actual impact survival " + survived + "/" + trials);
             }
-            test.assertTrue(Math.abs(survived / 1.2 - body.recovery) < 12, body + " actual impact survival " + survived + "/120");
         }
         test.succeed();
     }

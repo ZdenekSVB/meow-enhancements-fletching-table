@@ -237,7 +237,48 @@ public final class RecoveryTest {
         test.succeed();
     }
 
+    @GameTest
+    public void survivalAndDeathDropsForEachShaft(GameTestHelper test) {
+        var level = test.getLevel();
+        var origin = Vec3.atCenterOf(test.absolutePos(new BlockPos(1, 2, 1)));
+        var bow = new ItemStack(Items.BOW);
+        for (var body : ArrowParts.Body.values()) {
+            var plain = new ItemStack(ArrowParts.of(body, HeadShape.BASIC.point(), true).item);
+            var resin = ArrowInlays.apply(plain, new ItemStack(Items.RESIN_CLUMP)).result();
+            var doubleResin = ArrowInlays.apply(ArrowInlays.apply(resin, new ItemStack(Items.ECHO_SHARD)).result(),
+                new ItemStack(Items.RESIN_CLUMP)).result();
+            for (var ammo : List.of(plain, resin, doubleResin)) {
+                var target = new Cow(EntityTypes.COW, level);
+                target.setPos(origin);
+                level.addFreshEntity(target);
+                int trials = 250;
+                var seeds = new java.util.Random(630217);
+                for (int i = 0; i < trials; i++)
+                    strike(level, target, ammo, bow, Arrow.Pickup.ALLOWED, seeds.nextLong());
+                int whole = target.getAttachedOrElse(EmbeddedArrows.MARKS, List.of()).size();
+                int rank = ArrowInlays.of(ammo).level(ArrowInlays.Kind.RESIN);
+                int expected = Math.min(100, body.recovery + rank * 20);
+                test.assertTrue(expected == 100 ? whole == trials : Math.abs(whole * 100.0 / trials - expected) < 10,
+                    body + " resin " + rank + " intact after entity impact: " + whole);
+                target.kill(level);
+                int returned = 0;
+                for (var drop : level.getEntitiesOfClass(ItemEntity.class, target.getBoundingBox().inflate(1))) {
+                    if (ItemStack.isSameItemSameComponents(drop.getItem(), ammo)) returned += drop.getItem().getCount();
+                    drop.discard();
+                }
+                test.assertValueEqual(returned, whole, "Death drops exactly the marked whole arrows with their upgrades");
+                com.mojang.logging.LogUtils.getLogger().info("Mob recovery {} resin {}: {}/{}", body, rank, returned, trials);
+                target.discard();
+            }
+        }
+        test.succeed();
+    }
+
     private static void strike(ServerLevel level, Cow cow, ItemStack ammo, ItemStack bow, Arrow.Pickup pickup) {
+        strike(level, cow, ammo, bow, pickup, 42);
+    }
+
+    private static void strike(ServerLevel level, Cow cow, ItemStack ammo, ItemStack bow, Arrow.Pickup pickup, long seed) {
         cow.damageCooldownTime = 0;
         if (cow.getHealth() > 1) cow.setHealth(cow.getMaxHealth());
         var shot = new Arrow(level, cow.getX() - 1, cow.getY() + 1, cow.getZ(), ammo.copy(), bow.copy()) {
@@ -245,7 +286,7 @@ public final class RecoveryTest {
         };
         shot.setDeltaMovement(0.7, 0, 0);
         shot.pickup = pickup;
-        shot.getRandom().setSeed(42);
+        shot.getRandom().setSeed(seed);
         shot.hit();
     }
 }

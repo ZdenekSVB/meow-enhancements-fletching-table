@@ -18,17 +18,16 @@ import net.minecraft.world.item.ItemStack;
 
 public record ArrowInlays(boolean expanded, List<Kind> effects) {
     public enum Kind implements StringRepresentable {
-        RESIN(Items.RESIN_CLUMP, 1), SLIME(Items.SLIME_BALL, 1), PRISMARINE(Items.PRISMARINE_SHARD, 2),
-        QUARTZ(Items.QUARTZ, 2), AMETHYST(Items.AMETHYST_SHARD, 2);
+        RESIN(Items.RESIN_CLUMP), SLIME(Items.SLIME_BALL), PRISMARINE(Items.PRISMARINE_SHARD),
+        QUARTZ(Items.QUARTZ), AMETHYST(Items.AMETHYST_SHARD);
 
         final Item ingredient;
-        final int maxLevel;
-        Kind(Item ingredient, int maxLevel) { this.ingredient = ingredient; this.maxLevel = maxLevel; }
+        Kind(Item ingredient) { this.ingredient = ingredient; }
         public String getSerializedName() { return name().toLowerCase(Locale.ROOT); }
     }
 
     public static final ArrowInlays EMPTY = new ArrowInlays(false, List.of());
-    public static final int RESIN_BONUS = 20, SLOW_TICKS = 100, OOZING_TICKS = 200;
+    public static final int RESIN_BONUS = 20, SLIME_TICKS_PER_LEVEL = 100;
     public static final float BOOST_SPEED = 1.25f;
     public static final TagKey<EntityType<?>> NETHER_MOBS = TagKey.create(Registries.ENTITY_TYPE,
         Identifier.fromNamespaceAndPath(MeowFletching.ID, "nether_mobs"));
@@ -36,7 +35,7 @@ public record ArrowInlays(boolean expanded, List<Kind> effects) {
         Codec.BOOL.optionalFieldOf("expanded", false).forGetter(ArrowInlays::expanded),
         StringRepresentable.fromEnum(Kind::values).listOf(0, 2).fieldOf("effects").forGetter(ArrowInlays::effects)
     ).apply(i, ArrowInlays::new)).validate(value -> {
-        if (value.effects.size() > value.capacity() || value.effects.stream().anyMatch(k -> value.level(k) > k.maxLevel))
+        if (value.effects.size() > value.capacity())
             return DataResult.error(() -> "Invalid arrow upgrade levels");
         return DataResult.success(value);
     });
@@ -64,7 +63,7 @@ public record ArrowInlays(boolean expanded, List<Kind> effects) {
             if (old.effects.size() >= old.capacity()) return null;
             Kind kind = null;
             for (var candidate : Kind.values()) if (material.is(candidate.ingredient)) kind = candidate;
-            if (kind == null || old.level(kind) >= kind.maxLevel) return null;
+            if (kind == null) return null;
             var slots = new ArrayList<>(old.effects);
             slots.add(kind);
             next = new ArrowInlays(old.expanded, slots);
@@ -74,7 +73,9 @@ public record ArrowInlays(boolean expanded, List<Kind> effects) {
         output.set(MeowFletching.INLAYS, next);
         return new FletchingBatch(count, 1, 0, output, 0, 0);
     }
-    public int recovery(ArrowParts parts) { return Math.min(100, parts.body.recovery + RESIN_BONUS * level(Kind.RESIN)); }
+    public int slimeTicks() { return SLIME_TICKS_PER_LEVEL * level(Kind.SLIME); }
+    public int resinBonus() { return RESIN_BONUS * level(Kind.RESIN); }
+    public int recovery(ArrowParts parts) { return Math.min(100, parts.body.recovery + resinBonus()); }
 
     public float damageMultiplier(EntityType<?> target) {
         int bonus = damageBonus(Kind.AMETHYST);

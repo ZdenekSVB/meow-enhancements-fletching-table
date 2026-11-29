@@ -74,10 +74,11 @@ final class ArrowTooltip {
         for (var kind : ArrowInlays.Kind.values()) {
             int level = inlays.level(kind);
             if (level == 0) continue;
+            String rank = level == 1 ? "I" : "II";
             var line = switch (kind) {
-                case RESIN -> text("resin", ArrowInlays.RESIN_BONUS);
-                case SLIME -> text("slime", ArrowInlays.SLOW_TICKS / 20, ArrowInlays.OOZING_TICKS / 20);
-                case QUARTZ, AMETHYST, PRISMARINE -> text(kind.getSerializedName(), level == 1 ? "I" : "II", inlays.damageBonus(kind));
+                case RESIN -> text("resin", rank, inlays.resinBonus());
+                case SLIME -> text("slime", rank, inlays.slimeTicks() / 20);
+                case QUARTZ, AMETHYST, PRISMARINE -> text(kind.getSerializedName(), rank, inlays.damageBonus(kind));
             };
             lines.add(line.withStyle(ChatFormatting.AQUA));
             if (kind == ArrowInlays.Kind.PRISMARINE)

@@ -2,7 +2,13 @@
 
 Nové číslo verze dostává větší herní změna nebo ucelená sada funkcí. Drobné úpravy textů a vzhledu sbíráme do příštího vydání.
 
-## Připraveno pro příští vydání
+## 1.11.0-preview.1 · pracovní deska a vylepšení šípů
+
+- Vložené suroviny, katalyzátor, toulec a vzory zůstávají u konkrétního stolu i po zavření a načtení světa. Při rozbití stolu vypadnou. Hráči u stejného stolu mají společné vstupy.
+- Pracovní místa jsou vyznačena přímo na dřevěné desce. Levou ikonou vpravo v záhlaví lze vyzkoušet krátké záložky vlevo, horní záložky, záložky po stranách a desku s klikacími předměty. Pravá ikona přepíná kartičku s příklady a střídání předmětů v prázdném poli.
+- Pryskyřice zvyšuje přežití celého šípu o 20 nebo 40 procentních bodů, nejvýše na 100 %. Sliz dává zpomalení i slizovatění na 5 nebo 10 sekund. Echo shard jednou otevře druhý slot pro dvě stejné nebo dvě různé přísady.
+
+### Další změny od 1.10.1
 
 - V brusném kameni můžeš odčarovat celý stack stejných šípů nebo dříků se schopností ze vzoru. Při Shift + kliknutí se zpracuje jen množství, které se vejde do inventáře. Zbytek zůstane očarovaný ve vstupu.
 

@@ -23,11 +23,39 @@ public final class BlueprintShelf extends SimpleContainer {
     private static final List<Item> PATTERNS = List.of(MeowFletching.BARBED_PATTERN, MeowFletching.PIERCING_PATTERN,
         MeowFletching.EMBER_PATTERN, MeowFletching.RIFT_PATTERN, MeowFletching.CROSSWIND_PATTERN, MeowFletching.PULSE_PATTERN);
     public static final int SIZE = PATTERNS.size();
-    static final Codec<BlueprintShelf> CODEC = ItemContainerContents.CODEC.xmap(contents -> {
+    private static final Codec<BlueprintShelf> LEGACY_SHELF = ItemContainerContents.CODEC.xmap(contents -> {
         var shelf = new BlueprintShelf();
         contents.copyInto(shelf.getItems());
         return shelf;
     }, shelf -> ItemContainerContents.fromItems(shelf.getItems()));
+    final java.util.Set<Runnable> viewers = new java.util.HashSet<>();
+    final SimpleContainer inputs = new SimpleContainer(6) {
+        @Override public void setChanged() {
+            super.setChanged();
+            BlueprintShelf.this.setChanged();
+            viewers.forEach(Runnable::run);
+        }
+    };
+    final SimpleContainer holder = new SimpleContainer(1) {
+        @Override public void setChanged() {
+            super.setChanged();
+            BlueprintShelf.this.setChanged();
+        }
+    };
+    static final Codec<BlueprintShelf> CODEC = Codec.withAlternative(
+        com.mojang.serialization.codecs.RecordCodecBuilder.create(instance -> instance.group(
+            ItemContainerContents.CODEC.fieldOf("patterns").forGetter(s -> ItemContainerContents.fromItems(s.getItems())),
+            ItemContainerContents.CODEC.fieldOf("inputs").forGetter(s -> ItemContainerContents.fromItems(s.inputs.getItems())),
+            ItemContainerContents.CODEC.fieldOf("holder").forGetter(s -> ItemContainerContents.fromItems(s.holder.getItems()))
+        ).apply(instance, BlueprintShelf::new)), LEGACY_SHELF);
+
+    private BlueprintShelf(ItemContainerContents patterns, ItemContainerContents work, ItemContainerContents quiver) {
+        this();
+        patterns.copyInto(getItems());
+        work.copyInto(inputs.getItems());
+        quiver.copyInto(holder.getItems());
+    }
+
     private static final AttachmentType<Map<String, BlueprintShelf>> SHELVES = AttachmentRegistry.create(
         Identifier.fromNamespaceAndPath(MeowFletching.ID, "blueprint_shelves"),
         builder -> builder.persistent(Codec.unboundedMap(Codec.STRING, CODEC)));
@@ -85,7 +113,11 @@ public final class BlueprintShelf extends SimpleContainer {
         else chunk.setAttached(SHELVES, Map.copyOf(shelves));
         shelf.removed = true;
         Containers.dropContents(chunk.getLevel(), pos, shelf);
+        Containers.dropContents(chunk.getLevel(), pos, shelf.inputs);
+        Containers.dropContents(chunk.getLevel(), pos, shelf.holder);
         shelf.clearContent();
+        shelf.inputs.clearContent();
+        shelf.holder.clearContent();
         shelf.chunk = null;
     }
 

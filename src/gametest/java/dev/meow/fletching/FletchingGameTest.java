@@ -205,7 +205,12 @@ public final class FletchingGameTest {
         menu.clicked(OUTPUT, 0, ContainerInput.SWAP, player);
         player.closeContainer();
         context.assertValueEqual(player.getInventory().countItem(MeowFletching.WOODEN), 4, "Hotbar swap pays for one batch");
-        context.assertValueEqual(player.getInventory().countItem(Items.STICK), 1, "Closing returns unused input, not the preview");
+        context.assertValueEqual(player.getInventory().countItem(Items.STICK), 0, "Closing leaves the stick in the table");
+        context.useBlock(pos, player);
+        var reopened = (FletchingMenu) player.containerMenu;
+        context.assertValueEqual(reopened.getSlot(SHAFT).getItem().getCount(), 1, "Opening restores the remaining stick");
+        context.assertValueEqual(reopened.getSlot(OUTPUT).getItem().getCount(), 4, "Opening recalculates the preview");
+        player.closeContainer();
         context.succeed();
     }
 
@@ -238,6 +243,12 @@ public final class FletchingGameTest {
         work.clicked(OUTPUT, 0, ContainerInput.QUICK_MOVE, b);
         context.assertTrue(work.getSlot(TIP).hasItem() && !work.supports(HeadShape.PIERCING), "Removing the scroll invalidates an open preview");
         storage.clicked(FIRST_PATTERN_SLOT + 1, 0, ContainerInput.PICKUP, a);
+        var quiver = new ItemStack(MeowFletching.COPPER_QUIVER);
+        Quiver.store(quiver, List.of(new ItemStack(Items.ARROW, 19)));
+        work.getSlot(HOLDER).set(quiver.copy());
+        work.getSlot(INLAY_MATERIAL).set(new ItemStack(Items.RESIN_CLUMP, 5));
+        context.assertTrue(ItemStack.matches(storage.getSlot(HOLDER).getItem(), quiver) && !other.getSlot(HOLDER).hasItem(),
+            "Shared work belongs to precisely one table");
         var chunk = level.getChunkAt(pos);
         var saved = net.minecraft.world.level.chunk.storage.SerializableChunkData.copyOf(level, chunk).write();
         var decoded = net.minecraft.world.level.chunk.storage.SerializableChunkData.parse(level, level.palettedContainerFactory(), saved);
@@ -245,7 +256,15 @@ public final class FletchingGameTest {
             new net.minecraft.world.level.chunk.storage.RegionStorageInfo("test", level.dimension(), "chunk"), chunk.getPos());
         context.assertTrue(ItemStack.isSameItemSameComponents(BlueprintShelf.at(restored.getWrapped(), pos).getItem(1), scroll),
             "Real chunk save and load keep the named scroll");
+        var restoredTable = BlueprintShelf.at(restored.getWrapped(), pos);
+        context.assertTrue(ItemStack.matches(restoredTable.holder.getItem(0), quiver)
+            && restoredTable.inputs.getItem(TIP).is(Items.FLINT)
+            && restoredTable.inputs.getItem(5).getCount() == 5, "Chunk round-trip preserves ingredients and loaded quiver");
         level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+        var spilled = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+            new net.minecraft.world.phys.AABB(pos).inflate(0.5), drop -> drop.getItem().is(MeowFletching.COPPER_QUIVER));
+        context.assertTrue(spilled.size() == 1 && ItemStack.matches(spilled.getFirst().getItem(), quiver),
+            "Breaking the table returns the stored quiver with its contents once");
         var drops = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
             new net.minecraft.world.phys.AABB(pos).inflate(0.5), drop -> ItemStack.isSameItemSameComponents(drop.getItem(), scroll));
         context.assertTrue(drops.size() == 1 && drops.getFirst().getItem().getCount() == 1, "Breaking the table drops its scroll once");
@@ -292,8 +311,8 @@ public final class FletchingGameTest {
             int beforeRefund = player.getInventory().countItem(upgrade.ingredient);
             menu.getSlot(FIRST_PATTERN_SLOT + upgrade.shelfSlot).set(ItemStack.EMPTY);
             menu.broadcastChanges();
-            context.assertFalse(menu.getSlot(UPGRADE_SLOT).isActive() || menu.getSlot(UPGRADE_SLOT).hasItem(), "Removing the scroll hides and empties the slot");
-            context.assertValueEqual(player.getInventory().countItem(upgrade.ingredient), beforeRefund + 3, "Unused catalyst returned once");
+            context.assertTrue(menu.getSlot(UPGRADE_SLOT).isActive() && menu.getSlot(UPGRADE_SLOT).getItem().getCount() == 3, "Unused catalyst stays accessible");
+            context.assertValueEqual(player.getInventory().countItem(upgrade.ingredient), beforeRefund, "A viewer cannot receive another player's catalyst");
             menu.getSlot(FIRST_PATTERN_SLOT + upgrade.shelfSlot).set(new ItemStack(BlueprintShelf.pattern(upgrade.shelfSlot)));
             menu.getSlot(UPGRADE_SLOT).set(new ItemStack(upgrade.ingredient, 3));
             player.giveExperienceLevels(-2);

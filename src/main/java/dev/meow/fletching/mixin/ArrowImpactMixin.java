@@ -163,9 +163,10 @@ abstract class ArrowImpactMixin {
         var upgrades = ArrowInlays.of(stack);
         float adjusted = damage * (parts.tipped ? parts.material.damage : 0.5f) * upgrades.damageMultiplier(target.getType());
         boolean hit = original.call(target, source, adjusted);
-        if (hit && upgrades.level(ArrowInlays.Kind.SLIME) > 0 && target instanceof LivingEntity living && target.level() instanceof ServerLevel) {
-            living.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, ArrowInlays.SLOW_TICKS), arrow.getOwner());
-            living.addEffect(new MobEffectInstance(MobEffects.OOZING, ArrowInlays.OOZING_TICKS), arrow.getOwner());
+        int slimeTicks = upgrades.slimeTicks();
+        if (hit && slimeTicks > 0 && target instanceof LivingEntity living && target.level() instanceof ServerLevel) {
+            living.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, slimeTicks), arrow.getOwner());
+            living.addEffect(new MobEffectInstance(MobEffects.OOZING, slimeTicks), arrow.getOwner());
         }
         return hit;
     }

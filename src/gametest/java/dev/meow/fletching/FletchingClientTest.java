@@ -269,6 +269,7 @@ public final class FletchingClientTest implements FabricClientGameTest {
                     throw new AssertionError("The empty Ammo tab shows only the base");
             });
             context.takeScreenshot("fletching-empty");
+            checkWorkbenchPresentations(context);
             context.clickScreenButton("Quiver");
             world.getServer().waitFor(server -> ((FletchingMenu) server.getPlayerList().getPlayers().getFirst().containerMenu).quiversTab());
             checkTableCenter(context);
@@ -459,8 +460,17 @@ public final class FletchingClientTest implements FabricClientGameTest {
                 menu.broadcastChanges();
             });
             context.waitFor(client -> ShaftUpgrade.REDSTONE_PULSE.active(client.player.containerMenu.getSlot(FletchingMenu.OUTPUT).getItem()));
-            context.runOnClient(client -> client.player.closeContainer());
+            context.clickScreenButton("Quiver");
+            world.getServer().waitFor(server -> ((FletchingMenu) server.getPlayerList().getPlayers().getFirst().containerMenu).quiversTab());
+            context.runOnClient(client -> client.gameMode.handleContainerInput(client.player.containerMenu.containerId,
+                FletchingMenu.HOLDER, 0, ContainerInput.QUICK_MOVE, client.player));
+            world.getServer().waitFor(server -> {
+                var player = server.getPlayerList().getPlayers().getFirst();
+                return !player.containerMenu.getSlot(FletchingMenu.HOLDER).hasItem() && Quiver.isQuiver(Quiver.find(player));
+            });
             context.waitFor(client -> Quiver.isQuiver(Quiver.find(client.player)));
+            context.runOnClient(client -> client.player.closeContainer());
+            context.waitFor(client -> client.gui.screen() == null);
             world.getServer().runOnServer(server -> {
                 var player = server.getPlayerList().getPlayers().getFirst();
                 var inventory = player.getInventory();
@@ -710,6 +720,35 @@ public final class FletchingClientTest implements FabricClientGameTest {
         }
     }
 
+    private static void checkWorkbenchPresentations(ClientGameTestContext context) {
+        context.getInput().setCursorPos(0, 0);
+        context.waitTicks(3);
+        context.takeScreenshot("bench-a-side");
+        hoverSlot(context, FletchingMenu.SHAFT);
+        context.takeScreenshot("bench-hint-card");
+        context.clickScreenButton("Slot hints");
+        hoverSlot(context, FletchingMenu.SHAFT);
+        context.waitFor(client -> client.level.getGameTime() / 25 % 14 == 0);
+        context.takeScreenshot("bench-hint-cycle-1");
+        context.waitTicks(25);
+        context.takeScreenshot("bench-hint-cycle-2");
+        context.clickScreenButton("Slot hints");
+        for (String file : java.util.List.of("bench-b-top", "bench-c-split", "bench-d-desk")) {
+            context.clickScreenButton("Table layout");
+            context.getInput().setCursorPos(0, 0);
+            context.waitTicks(4);
+            context.takeScreenshot(file);
+        }
+        for (String page : java.util.List.of("Ammo", "Quiver", "Patterns", "Upgrades")) {
+            context.clickScreenButton(page);
+            context.waitFor(client -> ((FletchingMenu) client.player.containerMenu).activeTab() != FletchingMenu.DESK);
+            context.clickScreenButton("Back to workbench");
+            context.waitFor(client -> ((FletchingMenu) client.player.containerMenu).activeTab() == FletchingMenu.DESK);
+        }
+        context.clickScreenButton("Table layout");
+        context.waitFor(client -> ((FletchingMenu) client.player.containerMenu).activeTab() == FletchingMenu.ARROWS_TAB);
+    }
+
     private static void altScroll(ClientGameTestContext context, int steps) {
         int alt = com.mojang.blaze3d.platform.InputConstants.KEY_LALT;
         context.getInput().holdKey(alt);
@@ -727,11 +766,11 @@ public final class FletchingClientTest implements FabricClientGameTest {
             int left = position.meow$left();
             if (left != (screen.width - 176) / 2 || position.meow$top() != (screen.height - 184) / 2)
                 throw new AssertionError("The workbench panel must be centered independently of its tabs");
-            for (String name : java.util.List.of("Ammo", "Quiver")) {
+            for (String name : java.util.List.of("Ammo", "Quiver", "Patterns", "Upgrades")) {
                 var tab = screen.children().stream().filter(w -> w instanceof net.minecraft.client.gui.components.Button)
                     .map(w -> (net.minecraft.client.gui.components.Button) w)
                     .filter(b -> b.getMessage().getString().equals(name)).findFirst().orElseThrow();
-                if (tab.getX() < 0 || tab.getX() + tab.getWidth() != left)
+                if (tab.getX() < 0 || tab.getX() + tab.getWidth() != left || tab.getY() + tab.getHeight() > position.meow$top() + 89)
                     throw new AssertionError("Tab must fit against the left edge of the panel: " + name);
             }
         });
