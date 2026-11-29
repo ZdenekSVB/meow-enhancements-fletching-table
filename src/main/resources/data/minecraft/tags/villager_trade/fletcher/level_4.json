@@ -1,6 +1,10 @@
 {
   "replace": true,
   "values": [
-    "meow_fletching:fletcher/copper_quiver"
+    "meow_fletching:fletcher/leather_quiver",
+    "meow_fletching:fletcher/copper_quiver",
+    "meow_fletching:fletcher/gold_quiver",
+    "meow_fletching:fletcher/prismarine_shards",
+    "meow_fletching:fletcher/quartz"
   ]
 }

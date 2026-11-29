@@ -2,10 +2,15 @@
 
 Nové číslo verze dostává větší herní změna nebo ucelená sada funkcí. Drobné úpravy textů a vzhledu sbíráme do příštího vydání.
 
+## 1.11.0-preview.2 · kořist střelců a nabídky šípaře
+
+- Když mobovi padnou šípy, odpovídají jeho nabité kuši nebo poslednímu vystřelenému šípu včetně hrotu, dříku a vylepšení. I střelec zabitý před prvním výstřelem používá svoji dostupnou munici. Počet šípů dál určuje tabulka kořisti a Looting.
+- Šípař na 3. úrovni nabízí dvě z možností pryskyřice, sliz a ametyst. Na 4. úrovni losuje jedinou nabídku z pěti stejně pravděpodobných možností. Kožený toulec stojí 2–4 smaragdy, měděný 4–10 a zlatý 12–20. Zbývající dvě nabídky jsou prismarinový střep a křemen. Materiály se prodávají po 1–2 kusech za 2–4 smaragdy. Echo shard si hráč dál shání jinde. Již vylosované obchody si vesničané ponechají.
+
 ## 1.11.0-preview.1 · pracovní deska a vylepšení šípů
 
 - Vložené suroviny, katalyzátor, toulec a vzory zůstávají u konkrétního stolu i po zavření a načtení světa. Při rozbití stolu vypadnou. Hráči u stejného stolu mají společné vstupy.
-- Pracovní místa jsou vyznačena přímo na dřevěné desce. Levou ikonou vpravo v záhlaví lze vyzkoušet krátké záložky vlevo, horní záložky, záložky po stranách a desku s klikacími předměty. Pravá ikona přepíná kartičku s příklady a střídání předmětů v prázdném poli.
+- Pracovní místa jsou vyznačena přímo na dřevěné desce. Prozatím je vybraná varianta A1 s krátkými záložkami vlevo a kartičkou s ukázkami surovin. D2 zůstává hratelnou alternativou s klikacími předměty na desce a střídáním ukázek přímo v prázdném poli. Ze dvou ikon vpravo v záhlaví mění levá rozložení stolu a pravá nápovědu.
 - Pryskyřice zvyšuje přežití celého šípu o 20 nebo 40 procentních bodů, nejvýše na 100 %. Sliz dává zpomalení i slizovatění na 5 nebo 10 sekund. Echo shard jednou otevře druhý slot pro dvě stejné nebo dvě různé přísady.
 
 ### Další změny od 1.10.1

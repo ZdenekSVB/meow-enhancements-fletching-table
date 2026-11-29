@@ -216,6 +216,12 @@ public final class ArrowUpgradeTest {
                 test.assertValueEqual(shots.size(), 1, "A ranged attack creates one projectile");
                 var arrow = shots.getFirst();
                 var ammo = arrow.getPickupItemStackOrigin();
+                var drop = new ArrayList<ItemStack>();
+                MobArrows.matchArrowDrops(mob, drop::add).accept(new ItemStack(Items.ARROW, 3));
+                var expectedDrop = ammo.copyWithCount(3);
+                expectedDrop.remove(net.minecraft.core.component.DataComponents.INTANGIBLE_PROJECTILE);
+                test.assertTrue(drop.size() == 1 && ItemStack.matches(drop.getFirst(), expectedDrop),
+                    "A skeleton or pillager arrow loot roll follows this specific shot");
                 sawAmethyst |= ArrowInlays.of(ammo).level(ArrowInlays.Kind.AMETHYST) == 1;
                 sawSpecial |= !ammo.is(Items.ARROW);
                 arrow.discard();
@@ -228,28 +234,41 @@ public final class ArrowUpgradeTest {
     @GameTest
     public void fletcherRolledOffers(GameTestHelper test) {
         var level = test.getLevel();
+        var observed = new java.util.HashSet<net.minecraft.world.item.Item>();
         for (int rank = 1; rank <= 5; rank++) {
-            var villager = EntityTypes.VILLAGER.create(level, EntitySpawnReason.COMMAND);
-            villager.setVillagerData(villager.getVillagerData().withProfession(level.registryAccess(), VillagerProfession.FLETCHER).withLevel(rank));
-            for (var trade : villager.getOffers()) {
-                var price = trade.getBaseCostA();
-                var result = trade.getResult();
-                int cost = price.getCount(), sold = result.getCount();
-                boolean valid = switch (rank) {
-                    case 1 -> price.is(Items.COBWEB) ? cost >= 15 && cost <= 20 && result.is(Items.EMERALD)
-                        : cost == 1 && result.is(Items.ARROW) && sold >= 8 && sold <= 16 && ArrowInlays.of(result).level(ArrowInlays.Kind.RESIN) == 1;
-                    case 2 -> price.is(Items.FEATHER) ? cost >= 10 && cost <= 15 && result.is(Items.EMERALD)
-                        : result.is(Items.BOW) && cost >= 2 && cost <= 3;
-                    case 3 -> result.is(Items.RESIN_CLUMP) && cost >= 2 && cost <= 4 && sold >= 1 && sold <= 2;
-                    case 4 -> result.is(MeowFletching.COPPER_QUIVER) && cost >= 4 && cost <= 10;
-                    default -> result.is(MeowFletching.ANCIENT_QUIVER_CLASP)
-                        || (result.is(MeowFletching.BARBED_PATTERN) || result.is(MeowFletching.PIERCING_PATTERN)) && cost == 12 && sold == 1
-                        || ArrowInlays.complete(result) && sold >= 8 && sold <= 16 && cost >= 2 && cost <= 6;
-                };
-                test.assertTrue(valid, "Unexpected offer at level " + rank + ": " + price + " for " + result);
+            int samples = rank == 3 || rank == 4 ? 100 : 1;
+            for (int sample = 0; sample < samples; sample++) {
+                var villager = EntityTypes.VILLAGER.create(level, EntitySpawnReason.COMMAND);
+                villager.setVillagerData(villager.getVillagerData().withProfession(level.registryAccess(), VillagerProfession.FLETCHER).withLevel(rank));
+                for (var trade : villager.getOffers()) {
+                    var price = trade.getBaseCostA();
+                    var result = trade.getResult();
+                    int cost = price.getCount(), sold = result.getCount();
+                    observed.add(result.getItem());
+                    test.assertFalse(result.is(Items.ECHO_SHARD), "Fletchers never sell echo shards");
+                    boolean valid = switch (rank) {
+                        case 1 -> price.is(Items.COBWEB) ? cost >= 15 && cost <= 20 && result.is(Items.EMERALD)
+                            : cost == 1 && result.is(Items.ARROW) && sold >= 8 && sold <= 16 && ArrowInlays.of(result).level(ArrowInlays.Kind.RESIN) == 1;
+                        case 2 -> price.is(Items.FEATHER) ? cost >= 10 && cost <= 15 && result.is(Items.EMERALD)
+                            : result.is(Items.BOW) && cost >= 2 && cost <= 3;
+                        case 3 -> (result.is(Items.RESIN_CLUMP) || result.is(Items.SLIME_BALL) || result.is(Items.AMETHYST_SHARD))
+                            && cost >= 2 && cost <= 4 && sold >= 1 && sold <= 2;
+                        case 4 -> result.is(MeowFletching.QUIVER) && sold == 1 && cost >= 2 && cost <= 4
+                            || result.is(MeowFletching.COPPER_QUIVER) && sold == 1 && cost >= 4 && cost <= 10
+                            || result.is(MeowFletching.GOLD_QUIVER) && sold == 1 && cost >= 12 && cost <= 20
+                            || (result.is(Items.PRISMARINE_SHARD) || result.is(Items.QUARTZ)) && sold >= 1 && sold <= 2 && cost >= 2 && cost <= 4;
+                        default -> result.is(MeowFletching.ANCIENT_QUIVER_CLASP)
+                            || (result.is(MeowFletching.BARBED_PATTERN) || result.is(MeowFletching.PIERCING_PATTERN)) && cost == 12 && sold == 1
+                            || ArrowInlays.complete(result) && sold >= 8 && sold <= 16 && cost >= 2 && cost <= 6;
+                    };
+                    test.assertTrue(valid, "Unexpected offer at level " + rank + ": " + price + " for " + result);
+                }
+                test.assertValueEqual(villager.getOffers().size(), rank == 5 ? 3 : rank == 4 ? 1 : 2, "Offers generated at level " + rank);
             }
-            test.assertValueEqual(villager.getOffers().size(), rank == 5 ? 3 : rank >= 3 ? 1 : 2, "Offers generated at level " + rank);
         }
+        test.assertTrue(observed.containsAll(List.of(MeowFletching.QUIVER, MeowFletching.COPPER_QUIVER, MeowFletching.GOLD_QUIVER,
+            Items.RESIN_CLUMP, Items.SLIME_BALL, Items.AMETHYST_SHARD, Items.PRISMARINE_SHARD, Items.QUARTZ)),
+            "Actual merchants roll every quiver tier, every material and experts without quivers");
         test.succeed();
     }
 }

@@ -10,6 +10,7 @@
       "dev.meow.fletching.FletchingGameTest",
       "dev.meow.fletching.ArrowheadBalanceTest",
       "dev.meow.fletching.ArrowUpgradeTest",
+      "dev.meow.fletching.MobArrowLootTest",
       "dev.meow.fletching.PayloadTest",
       "dev.meow.fletching.BreezeArrowTest",
       "dev.meow.fletching.CopperArrowTest",

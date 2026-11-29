@@ -1,6 +1,8 @@
 {
   "replace": true,
   "values": [
-    "meow_fletching:fletcher/resin_clumps"
+    "meow_fletching:fletcher/resin_clumps",
+    "meow_fletching:fletcher/slime_balls",
+    "meow_fletching:fletcher/amethyst_shards"
   ]
 }

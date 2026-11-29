@@ -120,6 +120,7 @@ public final class MeowFletching implements ModInitializer {
         BlueprintShelf.initialize();
         ArrowGrindstone.initialize();
         EmbeddedArrows.initialize();
+        MobArrows.initialize();
         BlazeEmbers.initialize();
         RedstonePulse.initialize();
         ServerLivingEntityEvents.AFTER_DAMAGE.register(PiercingArrows::afterDamage);
