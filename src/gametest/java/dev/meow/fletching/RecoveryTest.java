@@ -224,6 +224,45 @@ public final class RecoveryTest {
     }
 
     @GameTest
+    public void withdrawSelectedQuiverPocket(GameTestHelper test) {
+        var player = test.makeMockPlayer(GameType.SURVIVAL);
+        var menu = player.inventoryMenu;
+        var quiver = new ItemStack(MeowFletching.ECHO_QUIVER);
+        Quiver.changeLayout(quiver, 4);
+        var named = new ItemStack(Items.ARROW);
+        named.set(DataComponents.CUSTOM_NAME, Component.literal("Marked arrows"));
+        Quiver.store(quiver, List.of(ItemStack.EMPTY, new ItemStack(Items.SPECTRAL_ARROW, 70), named.copyWithCount(100)));
+        menu.setCarried(quiver);
+
+        menu.clicked(9, 1, ContainerInput.PICKUP, player);
+        test.assertTrue(menu.getCarried() == quiver && !menu.getSlot(9).hasItem(), "An empty manual pocket never falls back to other ammunition");
+        Quiver.cycle(quiver, true);
+        Quiver.cycle(quiver, true);
+        menu.clicked(5, 1, ContainerInput.PICKUP, player);
+        test.assertTrue(!menu.getSlot(5).hasItem() && Quiver.contents(quiver).get(2).getCount() == 100, "Armor slots cannot consume arrows");
+        menu.clicked(9, 1, ContainerInput.PICKUP, player);
+        test.assertTrue(ItemStack.matches(menu.getSlot(9).getItem(), named.copyWithCount(64))
+            && Quiver.contents(quiver).get(2).getCount() == 36, "One legal stack with its data leaves the selected oversized pocket");
+
+        quiver.set(MeowFletching.POCKET_ORDER, PocketOrder.FULLEST);
+        menu.clicked(10, 1, ContainerInput.PICKUP, player);
+        test.assertTrue(ItemStack.matches(menu.getSlot(10).getItem(), new ItemStack(Items.SPECTRAL_ARROW, 64))
+            && Quiver.selection(quiver) == 2, "Fullest withdraws from the largest pocket and recomputes its priority");
+        quiver.set(MeowFletching.POCKET_ORDER, PocketOrder.FIRST);
+        menu.clicked(11, 1, ContainerInput.PICKUP, player);
+        test.assertTrue(ItemStack.matches(menu.getSlot(11).getItem(), new ItemStack(Items.SPECTRAL_ARROW, 6))
+            && Quiver.selection(quiver) == 2, "In order empties the first nonempty pocket without mixing arrow types");
+        menu.clicked(12, 1, ContainerInput.PICKUP, player);
+        menu.clicked(13, 1, ContainerInput.PICKUP, player);
+        test.assertTrue(ItemStack.matches(menu.getSlot(12).getItem(), named.copyWithCount(36)) && !menu.getSlot(13).hasItem()
+            && Quiver.contents(quiver).stream().allMatch(ItemStack::isEmpty) && menu.getCarried() == quiver,
+            "The last stack is available exactly once and the empty quiver stays on the cursor");
+        menu.clicked(13, 0, ContainerInput.PICKUP, player);
+        test.assertTrue(menu.getCarried().isEmpty() && Quiver.isQuiver(menu.getSlot(13).getItem()), "Left click places the quiver normally");
+        test.succeed();
+    }
+
+    @GameTest
     public void brokenArrowSalvage(GameTestHelper test) {
         var random = RandomSource.create(7563);
         int[] expected = {20, 60, 90, 100};

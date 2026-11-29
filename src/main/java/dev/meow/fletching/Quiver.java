@@ -43,7 +43,7 @@ public final class Quiver {
         return order(stack) == PocketOrder.MANUAL ? manualPocket(stack) : selection(stack, contents(stack));
     }
 
-    private static int selection(ItemStack quiver, List<ItemStack> items) {
+    static int selection(ItemStack quiver, List<ItemStack> items) {
         PocketOrder order = order(quiver);
         if (order == PocketOrder.MANUAL) return manualPocket(quiver);
         int best = 0, largest = 0;

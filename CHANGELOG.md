@@ -4,6 +4,7 @@ Nové číslo verze dostává větší herní změna nebo ucelená sada funkcí.
 
 ## Připraveno pro další vydání
 
+- Pravým kliknutím toulcem na prázdný slot v inventáři vyndáš až jeden stack šípů z přihrádky, ze které bys právě střílel. Toulec zůstane na kurzoru.
 - Při rozebrání šípu plížením a pravým kliknutím vypadnou součástky před brusný kámen. Zvednout je lze po jedné sekundě.
 - Za odebrání vylepšení dříku podle vzoru vrací brusný kámen přibližně osminu zaplacených XP. Při odčarování části dávky vyplatí jen podíl odebraných kusů. Starší šípy počítají s cenou dávky čtyř šípů na druhé úrovni.
 - Při smytí barvy z toulce v kotli s vodou se ozve krátké šplouchnutí. Funguje při použití toulce v ruce i při jeho vhození do vody.

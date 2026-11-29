@@ -5,6 +5,7 @@ import net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Inventory;
@@ -31,8 +32,23 @@ public final class QuiverItem extends Item {
 
     @Override
     public boolean overrideStackedOnOther(ItemStack quiver, Slot slot, ClickAction action, Player player) {
+        if (!slot.isActive()) return false;
         var ammo = slot.getItem();
-        if (action != ClickAction.PRIMARY || !slot.isActive() || !Quiver.isArrow(ammo)) return false;
+        if (action == ClickAction.SECONDARY && ammo.isEmpty()) {
+            var pockets = Quiver.contents(quiver);
+            var selected = pockets.get(Quiver.selection(quiver, pockets));
+            if (Quiver.isArrow(selected)) {
+                int offered = Math.min(selected.getCount(), selected.getMaxStackSize());
+                int accepted = offered - slot.safeInsert(selected.copyWithCount(offered)).getCount();
+                if (accepted > 0) {
+                    selected.shrink(accepted);
+                    Quiver.store(quiver, pockets);
+                    player.playSound(SoundEvents.BUNDLE_REMOVE_ONE, 0.8F, 0.8F + player.getRandom().nextFloat() * 0.4F);
+                }
+            }
+            return true;
+        }
+        if (action != ClickAction.PRIMARY || !Quiver.isArrow(ammo)) return false;
         var pockets = Quiver.contents(quiver);
         int count = Quiver.fillPockets(pockets, Quiver.slots(quiver), Quiver.capacity(quiver), ammo);
         if (count > 0) {
