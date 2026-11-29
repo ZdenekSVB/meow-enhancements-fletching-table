@@ -14,6 +14,10 @@ import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.decoration.Cushion;
+import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.component.DyedItemColor;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
@@ -76,9 +80,12 @@ public final class CrossbowPayload extends ThrowableItemProjectile {
             try {
                 if (hit instanceof BlockHitResult block && mayAct(level, player, block.getBlockPos())) {
                     applyBlockHit(level, player, cargo, block, recoverable);
-                } else if (player.mayBuild() && hit instanceof EntityHitResult entity && cargo.is(Items.GOLDEN_DANDELION)
-                    && entity.getEntity() instanceof Mob mob && mob.isBaby() && mayAct(level, player, mob.blockPosition())) {
-                    mob.interact(player, InteractionHand.MAIN_HAND, hit.getLocation().subtract(mob.position()));
+                } else if (player.mayBuild() && hit instanceof EntityHitResult entity && mayAct(level, player, entity.getEntity().blockPosition())) {
+                    if (cargo.has(DataComponents.DYE) && recolorEntity(player, entity, cargo.get(DataComponents.DYE))) {
+                        cargo.consume(1, player);
+                    } else if (cargo.is(Items.GOLDEN_DANDELION) && entity.getEntity() instanceof Mob mob && mob.isBaby()) {
+                        mob.interact(player, InteractionHand.MAIN_HAND, hit.getLocation().subtract(mob.position()));
+                    }
                 }
                 cargo = player.getMainHandItem();
             } finally {
@@ -90,6 +97,36 @@ public final class CrossbowPayload extends ThrowableItemProjectile {
             spawnAtLocation(level, cargo);
         }
         discard();
+    }
+
+    private static boolean recolorEntity(ServerPlayer player, EntityHitResult hit, DyeColor color) {
+        if (hit.getEntity() instanceof Cushion cushion) {
+            if (cushion.getColor() == color) return false;
+            cushion.setColor(color);
+            return true;
+        }
+        if (!(hit.getEntity() instanceof LivingEntity target) || !target.isAlive() || target.isSpectator()
+            || target instanceof Player other && !player.canHarmPlayer(other)) return false;
+        var box = target.getBoundingBox();
+        double height = (hit.getLocation().y - box.minY) / box.getYsize();
+        if (target.isFallFlying() || target.isVisuallySwimming() || target.isSleeping()) {
+            var facing = target.getLookAngle().multiply(1, 0, 1).normalize();
+            height = 0.5 + hit.getLocation().subtract(box.getCenter()).dot(facing) / Math.max(box.getXsize(), box.getZsize());
+        }
+        EquipmentSlot slot;
+        if (height > 0.2 && !target.getItemBySlot(EquipmentSlot.BODY).isEmpty()) slot = EquipmentSlot.BODY;
+        else if (height >= 0.78) slot = EquipmentSlot.HEAD;
+        else if (height >= 0.44) slot = EquipmentSlot.CHEST;
+        else if (height >= 0.20) slot = EquipmentSlot.LEGS;
+        else slot = EquipmentSlot.FEET;
+        var armor = target.getItemBySlot(slot);
+        if (!armor.is(ItemTags.CAULDRON_CAN_REMOVE_DYE)) return false;
+        var dyed = new DyedItemColor(color.getTextureDiffuseColor() & 0xFFFFFF);
+        if (dyed.equals(armor.get(DataComponents.DYED_COLOR))) return false;
+        var replacement = armor.copy();
+        replacement.set(DataComponents.DYED_COLOR, dyed);
+        target.setItemSlot(slot, replacement);
+        return true;
     }
 
     static boolean mayAct(ServerLevel level, ServerPlayer player, BlockPos pos) {

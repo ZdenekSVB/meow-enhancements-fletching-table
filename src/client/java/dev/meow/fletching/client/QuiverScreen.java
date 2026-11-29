@@ -1,7 +1,6 @@
 package dev.meow.fletching.client;
 
 import dev.meow.fletching.QuiverMenu;
-import dev.meow.fletching.PocketOrder;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
@@ -30,9 +29,7 @@ public final class QuiverScreen extends AbstractContainerScreen<QuiverMenu> {
         g.fill(x + 1, y + 1, x + imageWidth - 2, y + imageHeight - 2, 0xFFF8F2DF);
         g.fill(x + 3, y + 3, x + imageWidth - 3, y + imageHeight - 3, 0xFFD7CCB5);
         var mode = menu.pocketOrder();
-        if (mode != PocketOrder.MANUAL) {
-            g.text(font, QuiverPreview.automaticMode(mode), x + 8, y + 16, 0xFF64533E, false);
-        }
+        g.text(font, QuiverPreview.selectionMode(mode), x + 8, y + 16, 0xFF64533E, false);
         int selected = menu.selectedPocket();
         for (var slot : menu.slots) {
             int left = x + slot.x, top = y + slot.y;

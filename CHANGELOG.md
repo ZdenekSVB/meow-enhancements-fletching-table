@@ -2,8 +2,11 @@
 
 Nové číslo verze dostává větší herní změna nebo ucelená sada funkcí. Drobné úpravy textů a vzhledu sbíráme do příštího vydání.
 
-## Připraveno pro další vydání
+## 1.11.0-preview.3 · zásahy šípů, barviva, toulce a brusný kámen
 
+- Střela s barvivem obarví zasažený kus kožené zbroje podle výšky zásahu. Nově obarví také položený polštář a podklad stojící nebo nástěnné vlajky.
+- Boční poryv při dopadu Breeze šípu i při průletu šípu s vylepšením Crosswind odhodí běžného blízkého moba na rovině přibližně o pět bloků.
+- Tolerance kolize šípů kolem hitboxu je nejvýše 1/16 bloku. Zabodnuté šípy se přichytí k povrchu modelu moba a pohybují se se zasaženou částí. Toulec zobrazuje i ruční režim výběru přihrádky.
 - Pravým kliknutím toulcem na prázdný slot v inventáři vyndáš až jeden stack šípů z přihrádky, ze které bys právě střílel. Toulec zůstane na kurzoru.
 - Při rozebrání šípu plížením a pravým kliknutím vypadnou součástky před brusný kámen. Zvednout je lze po jedné sekundě.
 - Za odebrání vylepšení dříku podle vzoru vrací brusný kámen přibližně osminu zaplacených XP. Při odčarování části dávky vyplatí jen podíl odebraných kusů. Starší šípy počítají s cenou dávky čtyř šípů na druhé úrovni.

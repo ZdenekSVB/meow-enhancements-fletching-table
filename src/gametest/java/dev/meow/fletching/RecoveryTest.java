@@ -287,6 +287,31 @@ public final class RecoveryTest {
     }
 
     @GameTest
+    public void arrowGrazingDistance(GameTestHelper test) {
+        var level = test.getLevel();
+        var cow = new Cow(EntityTypes.COW, level);
+        cow.setPos(Vec3.atBottomCenterOf(test.absolutePos(new BlockPos(1, 28, 1))));
+        cow.setNoGravity(true);
+        cow.setNoAi(true);
+        level.addFreshEntity(cow);
+        var center = cow.getBoundingBox().getCenter();
+        var edge = cow.getBoundingBox().maxZ;
+        for (double offset : new double[]{0.16, -0.02}) {
+            var shot = new Arrow(level, center.x - 2, center.y, edge + offset, new ItemStack(ArrowParts.END_COMPLETE.item), null);
+            shot.tickCount = 20;
+            shot.setNoGravity(true);
+            shot.setDeltaMovement(3, 0, 0);
+            level.addFreshEntity(shot);
+            float health = cow.getHealth();
+            shot.tick();
+            test.assertTrue((cow.getHealth() < health) == (offset < 0), "An arrow misses just outside and hits just inside the flank");
+            shot.discard();
+        }
+        cow.discard();
+        test.succeed();
+    }
+
+    @GameTest
     public void arrowsOnMobDeath(GameTestHelper test) {
         var level = test.getLevel();
         var pos = Vec3.atCenterOf(test.absolutePos(new BlockPos(2, 12, 2)));

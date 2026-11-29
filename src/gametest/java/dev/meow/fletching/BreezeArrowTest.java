@@ -201,9 +201,7 @@ public final class BreezeArrowTest {
             for (int tick = 0; tick < 40; tick++) target.tick();
             double distance = target.position().subtract(before).horizontalDistance();
             com.mojang.logging.LogUtils.getLogger().info("Breeze horizontal displacement on stone at 1.25 blocks, {}: {}", impact ? "impact" : "single crosswind pass", distance);
-            // Previous tuning moved the same target 3.42 blocks on impact or 0.74 in a single pass.
-            if (impact) test.assertTrue(distance >= 2, "A nearby mob is knocked sideways by the burst");
-            else test.assertTrue(distance >= 2.0 && distance <= 3.0, "One crosswind pass moves the mob two to three blocks");
+            test.assertTrue(distance >= 4.5 && distance <= 5.5, "A nearby mob travels about five blocks sideways: " + distance);
             target.discard();
             if (impact) level.removeBlock(wall, false);
         }

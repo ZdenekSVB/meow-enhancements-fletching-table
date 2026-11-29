@@ -104,6 +104,7 @@
   "meow_fletching.quiver.order.manual": "Ručně",
   "meow_fletching.quiver.order.first": "Postupně",
   "meow_fletching.quiver.order.fullest": "Nejplnější",
+  "meow_fletching.quiver.order.manual_info": "Ruční výběr",
   "meow_fletching.quiver.order.automatic": "Automaticky · %s",
   "meow_fletching.quiver.order.chosen": "%s, vybraný režim",
   "meow_fletching.quiver.order.manual.hint": "Podrž Alt a kolečkem vyber přihrádku v přednostním toulci.",

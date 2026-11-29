@@ -104,6 +104,7 @@
   "meow_fletching.quiver.order.manual": "Manual",
   "meow_fletching.quiver.order.first": "In order",
   "meow_fletching.quiver.order.fullest": "Fullest",
+  "meow_fletching.quiver.order.manual_info": "Manual selection",
   "meow_fletching.quiver.order.automatic": "Auto-select · %s",
   "meow_fletching.quiver.order.chosen": "%s, selected",
   "meow_fletching.quiver.order.manual.hint": "Hold Alt and scroll to choose a pocket in your preferred quiver.",

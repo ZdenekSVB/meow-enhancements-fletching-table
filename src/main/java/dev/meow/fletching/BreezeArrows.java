@@ -28,8 +28,8 @@ import net.minecraft.world.phys.Vec3;
 
 public final class BreezeArrows {
     private static final double RADIUS = 2.0;
-    private static final float IMPACT_KNOCKBACK = 1.25f;
-    private static final double CROSSWIND_STRENGTH = 1.55;
+    private static final float IMPACT_KNOCKBACK = 2.5f;
+    private static final double CROSSWIND_STRENGTH = 3.10;
     private static final SimpleExplosionDamageCalculator BURST = new SimpleExplosionDamageCalculator(
         true, false, Optional.of(IMPACT_KNOCKBACK), BuiltInRegistries.BLOCK.get(BlockTags.BLOCKS_WIND_CHARGE_EXPLOSIONS).map(tag -> tag));
 
@@ -38,7 +38,7 @@ public final class BreezeArrows {
         if (hit instanceof BlockHitResult block)
             position = position.add(Vec3.atLowerCornerOf(block.getDirection().getUnitVec3i()).scale(0.25));
         // Use the vanilla charge as the explosion source so its block interactions and game rules apply.
-        var charge = new SideBurst(level, incoming.normalize(), hit instanceof EntityHitResult entityHit ? entityHit.getEntity() : null);
+        var charge = new SideBurst(level, ProjectileUtil.computeMargin(arrow), incoming.normalize(), hit instanceof EntityHitResult entityHit ? entityHit.getEntity() : null);
         charge.setOwner(arrow.getOwner());
         charge.setPos(position);
         level.explode(charge, null, BURST, position.x, position.y, position.z, 3.0f, false,
@@ -48,11 +48,13 @@ public final class BreezeArrows {
 
     /** An explosion source used only by Breeze shafts. Vanilla wind charges keep their radial impulse. */
     public static final class SideBurst extends BreezeWindCharge {
+        private final float margin;
         private final Vec3 flight;
         private final Entity directHit;
 
-        private SideBurst(ServerLevel level, Vec3 flight, Entity directHit) {
+        private SideBurst(ServerLevel level, float margin, Vec3 flight, Entity directHit) {
             super(EntityTypes.BREEZE_WIND_CHARGE, level);
+            this.margin = margin;
             this.flight = flight;
             this.directHit = directHit;
         }
@@ -61,20 +63,20 @@ public final class BreezeArrows {
             if (!(target instanceof LivingEntity)) return impulse;
             if (target == directHit || flight.lengthSqr() == 0 || impulse.lengthSqr() == 0) return Vec3.ZERO;
             var offset = target.getBoundingBox().getCenter().subtract(position());
-            var side = sideDirection(flight, offset, target.getBoundingBox());
+            var side = sideDirection(flight, offset, target.getBoundingBox(), margin);
             if (Math.abs(offset.dot(flight)) > offset.dot(side)) return Vec3.ZERO;
             return side.scale(impulse.length());
         }
     }
 
-    private static Vec3 sideDirection(Vec3 flight, Vec3 offset, AABB box) {
+    private static Vec3 sideDirection(Vec3 flight, Vec3 offset, AABB box, float margin) {
         var side = flight.horizontalDistanceSqr() < 1.0e-8
             ? new Vec3(offset.x, 0, offset.z).normalize()
             : new Vec3(-flight.z, 0, flight.x).normalize();
         double signed = offset.dot(side);
         double halfWidth = (Math.abs(side.x) * box.getXsize() + Math.abs(side.z) * box.getZsize()) * 0.5;
         // Leave the entire hittable width of the mob clear, including a glancing shot.
-        if (Math.abs(signed) <= halfWidth + ProjectileUtil.DEFAULT_ENTITY_HIT_RESULT_MARGIN) return Vec3.ZERO;
+        if (Math.abs(signed) <= halfWidth + margin) return Vec3.ZERO;
         return signed < 0 ? side.scale(-1) : side;
     }
 
@@ -96,14 +98,15 @@ public final class BreezeArrows {
             double halfLength = (Math.abs(flight.x) * box.getXsize() + Math.abs(flight.y) * box.getYsize()
                 + Math.abs(flight.z) * box.getZsize()) * 0.5;
             if (along + halfLength < 0 || along - halfLength > segment.length()) continue;
-            var direction = sideDirection(flight, offset, box);
+            var direction = sideDirection(flight, offset, box, ProjectileUtil.computeMargin(arrow));
             if (direction.lengthSqr() == 0) continue;
             double fraction = Mth.clamp(offset.dot(segment) / lengthSqr, 0.0, 1.0);
             var nearest = from.add(segment.scale(fraction));
-            var outward = center.subtract(nearest);
-            double distance = outward.length();
+            // A shaft passing the feet or head is still alongside a tall mob.
+            var alongside = new Vec3(center.x, Mth.clamp(nearest.y, box.minY, box.maxY), center.z);
+            double distance = alongside.distanceTo(nearest);
             if (distance >= RADIUS) continue;
-            if (level.clip(new ClipContext(nearest, center, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, arrow))
+            if (level.clip(new ClipContext(nearest, alongside, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, arrow))
                 .getType() != HitResult.Type.MISS) continue;
             double fractionOfRadius = distance / RADIUS;
             double strength = CROSSWIND_STRENGTH * (1 - fractionOfRadius * fractionOfRadius)

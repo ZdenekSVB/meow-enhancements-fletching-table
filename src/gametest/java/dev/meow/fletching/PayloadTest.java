@@ -29,6 +29,10 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.AbstractBedBlock;
 import net.minecraft.world.level.block.VaultBlock;
 import net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity;
+import net.minecraft.world.level.block.entity.BannerBlockEntity;
+import net.minecraft.world.level.block.entity.BannerPatterns;
+import net.minecraft.world.level.block.entity.BannerPatternLayers;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.block.entity.vault.VaultState;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.phys.AABB;
@@ -407,6 +411,86 @@ public final class PayloadTest {
         flower.onHit(new EntityHitResult(calf));
         test.assertTrue(calf.isAgeLocked(), "Golden dandelion reaches the calf");
         test.assertTrue(player.getMainHandItem() == bow, "Impact restores original held item");
+        test.succeed();
+    }
+
+    @GameTest
+    public void dyedEquipmentByImpact(GameTestHelper test) {
+        var level = test.getLevel();
+        var shooter = (ServerPlayer)test.makeMockServerPlayer(GameType.SURVIVAL);
+        var target = new net.minecraft.world.entity.monster.zombie.Zombie(EntityTypes.ZOMBIE, level);
+        var feet = Vec3.atBottomCenterOf(test.absolutePos(new BlockPos(1, 16, 1)));
+        target.setPos(feet);
+        target.setNoAi(true);
+        level.addFreshEntity(target);
+        var slots = List.of(net.minecraft.world.entity.EquipmentSlot.HEAD, net.minecraft.world.entity.EquipmentSlot.CHEST,
+            net.minecraft.world.entity.EquipmentSlot.LEGS, net.minecraft.world.entity.EquipmentSlot.FEET);
+        var leather = List.of(Items.LEATHER_HELMET, Items.LEATHER_CHESTPLATE, Items.LEATHER_LEGGINGS, Items.LEATHER_BOOTS);
+        double[] heights = {0.88, 0.62, 0.32, 0.12};
+        for (int i = 0; i < slots.size(); i++) {
+            var piece = new ItemStack(leather.get(i));
+            piece.setDamageValue(4);
+            piece.set(DataComponents.CUSTOM_NAME, Component.literal("Worn leather"));
+            target.setItemSlot(slots.get(i), piece);
+        }
+        for (int i = 0; i < slots.size(); i++) {
+            var shot = new CrossbowPayload(level, shooter, new ItemStack(Items.DYE.red()));
+            shot.setPos(feet.add(-2, target.getBbHeight() * heights[i], 0));
+            shot.setNoGravity(true);
+            shot.setDeltaMovement(3, 0, 0);
+            level.addFreshEntity(shot);
+            shot.tick();
+            test.assertTrue(shot.isRemoved(), "Dye must reach the actual equipment target in flight");
+            for (int j = 0; j < slots.size(); j++) {
+                var worn = target.getItemBySlot(slots.get(j));
+                test.assertTrue(worn.has(DataComponents.DYED_COLOR) == (j <= i) && worn.getDamageValue() == 4
+                    && worn.has(DataComponents.CUSTOM_NAME), "Only the struck leather item changes colour");
+            }
+        }
+        var head = slots.getFirst();
+        target.setItemSlot(head, new ItemStack(Items.IRON_HELMET));
+        var missed = new CrossbowPayload(level, shooter, new ItemStack(Items.DYE.blue()));
+        missed.onHit(new EntityHitResult(target, feet.add(0, target.getBbHeight() * 0.9, 0)));
+        test.assertTrue(!target.getItemBySlot(head).has(DataComponents.DYED_COLOR) && level.getEntitiesOfClass(ItemEntity.class,
+            target.getBoundingBox().inflate(1), e -> e.getItem().is(Items.DYE.blue())).size() == 1,
+            "An iron helmet returns the dye and does not redirect it to the chest");
+        target.discard();
+        test.succeed();
+    }
+
+    @GameTest
+    public void dyeTargetsFromInventory(GameTestHelper test) {
+        var player = (ServerPlayer)test.makeMockServerPlayer(GameType.SURVIVAL);
+        var level = test.getLevel();
+        var pos = test.absolutePos(new BlockPos(1, 15, 1));
+        var stripe = level.registryAccess().lookupOrThrow(Registries.BANNER_PATTERN).getOrThrow(BannerPatterns.STRIPE_CENTER);
+        var patterns = new BannerPatternLayers(List.of(new BannerPatternLayers.Layer(stripe, DyeColor.BLUE)));
+        for (var family : List.of(Blocks.WOOL, Blocks.WOOL_STAIRS, Blocks.WOOL_SLAB, Blocks.CARPET, Blocks.CONCRETE_POWDER,
+            Blocks.DYED_CANDLE, Blocks.BANNER, Blocks.WALL_BANNER)) {
+            level.setBlock(pos, family.white().defaultBlockState(), 18);
+            if (level.getBlockEntity(pos) instanceof BannerBlockEntity banner) {
+                var decorated = new ItemStack(Items.BANNER.white());
+                decorated.set(DataComponents.BANNER_PATTERNS, patterns);
+                decorated.set(DataComponents.CUSTOM_NAME, Component.literal("Workshop"));
+                banner.applyComponentsFromItemStack(decorated);
+            }
+            hit(test, player, pos, Items.DYE.red());
+            test.assertTrue(level.getBlockState(pos).is(family.red()), "Recolour " + family.white());
+            if (level.getBlockEntity(pos) instanceof BannerBlockEntity banner)
+                test.assertTrue(banner.getBaseColor() == DyeColor.RED && patterns.equals(banner.getPatterns())
+                    && banner.getName().getString().equals("Workshop"), "Banner cloth changes colour and keeps its pattern and name");
+        }
+        var cushion = new net.minecraft.world.entity.decoration.Cushion(EntityTypes.CUSHION, level);
+        cushion.setPos(Vec3.atBottomCenterOf(pos.above()));
+        level.addFreshEntity(cushion);
+        var shot = new CrossbowPayload(level, player, new ItemStack(Items.DYE.purple()));
+        shot.setPos(cushion.getBoundingBox().getCenter().add(-2, 0, 0));
+        shot.setNoGravity(true);
+        shot.setDeltaMovement(3, 0, 0);
+        level.addFreshEntity(shot);
+        shot.tick();
+        test.assertTrue(cushion.getColor() == DyeColor.PURPLE && cushion.isAlive(), "A placed cushion is dyed in flight");
+        cushion.discard();
         test.succeed();
     }
 

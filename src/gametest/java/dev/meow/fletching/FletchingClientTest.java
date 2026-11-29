@@ -105,7 +105,47 @@ public final class FletchingClientTest implements FabricClientGameTest {
                 throw new AssertionError("Expected a wooden shaft to break on stone");
             });
             context.waitFor(client -> woodenBreakBursts == 2);
-            world.getServer().runOnServer(server -> server.getPlayerList().getPlayers().getFirst().level().getEntity(markedMob).discard());
+            world.getServer().runOnServer(server -> {
+                var level = server.getPlayerList().getPlayers().getFirst().level();
+                var cow = level.getEntity(markedMob);
+                level.removeBlock(cow.blockPosition().relative(Direction.EAST), false);
+                cow.discard();
+            });
+            int golemId = world.getServer().computeOnServer(server -> {
+                var player = server.getPlayerList().getPlayers().getFirst();
+                var level = player.level();
+                var forward = player.getLookAngle().multiply(1, 0, 1).normalize();
+                var golem = new net.minecraft.world.entity.animal.golem.IronGolem(net.minecraft.world.entity.EntityTypes.IRON_GOLEM, level);
+                golem.snapTo(player.position().add(forward.scale(3.3)), player.getYRot() + 160, 0);
+                golem.setYHeadRot(golem.getYRot());
+                golem.setYBodyRot(golem.getYRot());
+                golem.setNoAi(true);
+                level.addFreshEntity(golem);
+                return golem.getId();
+            });
+            context.waitFor(client -> client.level.getEntity(golemId) != null);
+            context.waitTicks(30);
+            world.getServer().runOnServer(server -> {
+                var player = server.getPlayerList().getPlayers().getFirst();
+                var level = player.level();
+                var golem = (net.minecraft.world.entity.Mob)level.getEntity(golemId);
+                var forward = player.getLookAngle().multiply(1, 0, 1).normalize();
+                var side = new Vec3(forward.z, 0, -forward.x);
+                var ammo = new ItemStack(ArrowParts.END_COMPLETE.item);
+                var shot = new Arrow(level, golem.getX(), golem.getY(), golem.getZ(), ammo, null);
+                shot.setDeltaMovement(forward.add(side.scale(-0.9)).add(0, -0.12, 0));
+                var marks = new java.util.ArrayList<EmbeddedArrows.Mark>();
+                for (var offset : new Vec3[]{new Vec3(0.13, 2.51, -0.64), new Vec3(0.37, 1.74, -0.68), new Vec3(-0.66, 1.47, -0.45)}) {
+                    var point = golem.position().add(side.scale(offset.x)).add(forward.scale(offset.z)).add(0, offset.y, 0);
+                    marks.add(EmbeddedArrows.Mark.at(shot, golem, point));
+                }
+                golem.setAttached(EmbeddedArrows.MARKS, java.util.List.copyOf(marks));
+            });
+            context.waitFor(client -> client.level.getEntity(golemId) instanceof net.minecraft.world.entity.Mob mob
+                && mob.getAttachedOrElse(EmbeddedArrows.MARKS, java.util.List.of()).size() == 3);
+            context.waitTicks(12);
+            context.takeScreenshot("golem-arrow-contacts");
+            world.getServer().runOnServer(server -> server.getPlayerList().getPlayers().getFirst().level().getEntity(golemId).discard());
             var testDye = new ItemStack(Items.DYE.red());
             var testTool = new ItemStack(Items.IRON_PICKAXE);
             context.runOnClient(client -> {
@@ -550,8 +590,9 @@ public final class FletchingClientTest implements FabricClientGameTest {
                     instanceof dev.meow.fletching.client.QuiverPreview)) throw new AssertionError("Graphical quiver tooltip is missing");
                 var tooltipContext = net.minecraft.world.item.Item.TooltipContext.of(client.level);
                 var lines = quiver.getTooltipLines(tooltipContext, client.player, net.minecraft.world.item.TooltipFlag.NORMAL);
-                if (lines.size() != 1 || !lines.getFirst().getString().equals(quiver.getHoverName().getString()))
-                    throw new AssertionError("Expected only the quiver name above the preview: " + lines);
+                if (lines.size() != 2 || !lines.getFirst().getString().equals(quiver.getHoverName().getString())
+                    || !lines.get(1).getString().equals("Manual selection"))
+                    throw new AssertionError("Expected the quiver name and manual selection mode: " + lines);
                 client.player.closeContainer();
             });
             context.waitFor(client -> client.gui.screen() == null);
