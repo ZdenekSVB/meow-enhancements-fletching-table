@@ -223,7 +223,7 @@ public final class FletchingMenu extends AbstractContainerMenu {
         if (!ingredient.isEmpty() && upgrade != null) {
             if (!ingredient.is(upgrade.ingredient) || !supports(upgrade) || ingredient.getCount() < ShaftUpgrade.INGREDIENT_COUNT
                 || (!crafter.hasInfiniteMaterials() && crafter.experienceLevel < ShaftUpgrade.LEVELS)) return null;
-            return upgrade.upgrade(inputs.getItem(SHAFT));
+            return upgrade.upgrade(inputs.getItem(SHAFT), crafter);
         }
         var selected = selectedShape();
         var base = inputs.getItem(SHAFT);

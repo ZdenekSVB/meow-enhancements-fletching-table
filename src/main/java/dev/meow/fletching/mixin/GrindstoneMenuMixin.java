@@ -32,6 +32,7 @@ abstract class GrindstoneMenuMixin {
         }
         var clean = arrow.copy();
         clean.remove(MeowFletching.ATTUNED);
+        clean.remove(MeowFletching.ATTUNEMENT_REFUND);
         clean.remove(DataComponents.ENCHANTMENT_GLINT_OVERRIDE);
         result.setReturnValue(removeNonCursesFrom(clean));
     }

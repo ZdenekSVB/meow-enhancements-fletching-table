@@ -65,7 +65,7 @@ public final class RecoveryTest {
         var level = test.getLevel();
         var pos = test.absolutePos(new BlockPos(1, 3, 1));
         level.setBlockAndUpdate(pos, net.minecraft.world.level.block.Blocks.GRINDSTONE.defaultBlockState());
-        var hit = new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(pos), net.minecraft.core.Direction.UP, pos, false);
+        var hit = new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(pos).add(0, 0, 0.5), net.minecraft.core.Direction.SOUTH, pos, false);
         var ammo = ArrowInlays.apply(ShaftUpgrade.RIFT_STRIKE.upgrade(new ItemStack(ArrowParts.END_PIERCING.item)).result(),
             new ItemStack(Items.AMETHYST_SHARD)).result();
         ammo.set(MeowFletching.BOOSTED_FLIGHT, Unit.INSTANCE);
@@ -78,10 +78,16 @@ public final class RecoveryTest {
         test.assertTrue(use.interact(player, level, hand, hit).consumesAction(), "Sneak-use dismantles");
         var shaft = ArrowParts.of(ArrowParts.Body.END, Items.AIR, false);
         var inventory = player.getInventory();
-        var stick = inventory.getNonEquipmentItems().stream().filter(i -> i.is(shaft.item)).findFirst().orElseThrow();
+        var drops = level.getEntitiesOfClass(ItemEntity.class, new net.minecraft.world.phys.AABB(pos).inflate(1));
+        test.assertTrue(drops.size() == 3 && drops.stream().allMatch(drop -> drop.getZ() > pos.getZ() + 1
+            && drop.hasPickUpDelay() && drop.getItem().getCount() == 1), "All three parts fall in front with pickup delay");
+        var stick = drops.stream().map(ItemEntity::getItem).filter(i -> i.is(shaft.item)).findFirst().orElseThrow();
         test.assertTrue(ItemStack.matches(ammo, player.getItemInHand(hand)) && ShaftUpgrade.RIFT_STRIKE.active(stick)
             && !stick.has(MeowFletching.BOOSTED_FLIGHT) && ArrowInlays.of(stick).level(ArrowInlays.Kind.AMETHYST) == 1
-            && inventory.countItem(MeowFletching.PIERCING_POINT) == 1 && inventory.countItem(MeowFletching.BOOSTED_FLETCHING) == 1,
+            && inventory.countItem(shaft.item) == 0 && inventory.countItem(MeowFletching.PIERCING_POINT) == 0
+            && inventory.countItem(MeowFletching.BOOSTED_FLETCHING) == 0
+            && drops.stream().anyMatch(drop -> drop.getItem().is(MeowFletching.PIERCING_POINT))
+            && drops.stream().anyMatch(drop -> drop.getItem().is(MeowFletching.BOOSTED_FLETCHING)),
             "One arrow becomes its exact three components and upgrades stay on the shaft");
         var menu = new GrindstoneMenu(2, inventory);
         for (int i : new int[]{0, 1}) {
@@ -100,6 +106,54 @@ public final class RecoveryTest {
         test.succeed();
     }
 
+    private static int collectOrbValue(ServerLevel level, BlockPos pos) {
+        int total = 0;
+        for (var orb : level.getEntitiesOfClass(ExperienceOrb.class, new net.minecraft.world.phys.AABB(pos).inflate(1))) {
+            var saved = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, level.registryAccess());
+            orb.saveWithoutId(saved);
+            total += orb.getValue() * saved.buildResult().getIntOr("Count", 1);
+            orb.discard();
+        }
+        return total;
+    }
+
+    @GameTest
+    public void grindstonePatternRefund(GameTestHelper test) {
+        var level = test.getLevel();
+        var player = test.makeMockPlayer(GameType.SURVIVAL);
+        var pos = test.absolutePos(new BlockPos(1, 18, 1));
+        var menu = new GrindstoneMenu(1, player.getInventory(), ContainerLevelAccess.create(level, pos));
+        player.giveExperienceLevels(30);
+        var table = new FletchingMenu(2, player.getInventory());
+        table.getSlot(FletchingMenu.FIRST_PATTERN_SLOT + ShaftUpgrade.CROSSWIND.shelfSlot).set(new ItemStack(MeowFletching.CROSSWIND_PATTERN));
+        table.getSlot(FletchingMenu.SHAFT).set(new ItemStack(Items.BREEZE_ROD));
+        table.getSlot(FletchingMenu.UPGRADE_SLOT).set(new ItemStack(Items.LAPIS_LAZULI, ShaftUpgrade.INGREDIENT_COUNT));
+        table.clicked(FletchingMenu.OUTPUT, 0, ContainerInput.PICKUP, player);
+        var attuned = table.getCarried();
+        table.setCarried(ItemStack.EMPTY);
+        test.assertTrue(attuned.getCount() == 4 && player.experienceLevel == 28, "The workbench charged one batch");
+        var legacy = attuned.copyWithCount(64);
+        legacy.remove(MeowFletching.ATTUNEMENT_REFUND);
+        menu.getSlot(1).set(attuned);
+        test.assertTrue(menu.getSlot(2).hasItem() && !menu.getSlot(2).getItem().has(MeowFletching.ATTUNEMENT_REFUND),
+            "Clean output has no refund credit");
+        test.assertValueEqual(collectOrbValue(level, pos), 0, "Preview pays nothing");
+        menu.clicked(2, 0, ContainerInput.PICKUP, player);
+        test.assertValueEqual(collectOrbValue(level, pos), 26, "Four pattern-only shafts refund one eighth of the 209 XP paid at level thirty");
+        menu.getSlot(1).set(menu.getCarried());
+        menu.setCarried(ItemStack.EMPTY);
+        test.assertFalse(menu.getSlot(2).hasItem(), "Clean shafts cannot pay a second time");
+        menu.getSlot(1).set(ItemStack.EMPTY);
+        menu.getSlot(0).set(legacy);
+        menu.clicked(2, 0, ContainerInput.PICKUP, player);
+        test.assertValueEqual(collectOrbValue(level, pos), 32, "Older stacks use the minimum four-shaft batch price");
+        menu.setCarried(ItemStack.EMPTY);
+        menu.getSlot(1).set(ShaftUpgrade.CROSSWIND.upgrade(new ItemStack(Items.BREEZE_ROD)).result());
+        menu.clicked(2, 0, ContainerInput.PICKUP, player);
+        test.assertValueEqual(collectOrbValue(level, pos), 2, "A standard creative sample also produces visible pattern XP");
+        test.succeed();
+    }
+
     @GameTest
     public void grindstoneBatchQuickMove(GameTestHelper test) {
         var level = test.getLevel();
@@ -107,7 +161,8 @@ public final class RecoveryTest {
         var pos = test.absolutePos(new BlockPos(1, 20, 1));
         var menu = new GrindstoneMenu(1, player.getInventory(), ContainerLevelAccess.create(level, pos));
         var shaft = ArrowParts.of(ArrowParts.Body.END, Items.AIR, false);
-        var enchanted = ShaftUpgrade.RIFT_STRIKE.upgrade(new ItemStack(shaft.item)).result().copyWithCount(64);
+        player.giveExperienceLevels(2);
+        var enchanted = ShaftUpgrade.RIFT_STRIKE.upgrade(new ItemStack(shaft.item, 2), player).result().copyWithCount(64);
         // Power I on a test item yields exactly one vanilla XP per piece.
         enchanted.enchant(level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.POWER), 1);
         for (int i = 3; i < menu.slots.size(); i++) menu.getSlot(i).set(new ItemStack(Items.STONE, 64));
@@ -126,9 +181,7 @@ public final class RecoveryTest {
         test.assertTrue(ItemStack.matches(clean, menu.getSlot(38).getItem())
             && ItemStack.matches(enchanted.copyWithCount(61), menu.getSlot(0).getItem())
             && ItemStack.matches(clean.copyWithCount(61), menu.getSlot(2).getItem()), "Three fit and 61 stay enchanted");
-        var xp = level.getEntitiesOfClass(ExperienceOrb.class, new net.minecraft.world.phys.AABB(pos).inflate(1));
-        test.assertTrue(xp.size() == 1 && xp.getFirst().getValue() == 3, "XP awarded for exactly the three transferred shafts");
-        xp.getFirst().discard();
+        test.assertValueEqual(collectOrbValue(level, pos), 6, "Three transferred shafts refund three pattern XP plus three vanilla XP");
         menu.clicked(2, 0, ContainerInput.QUICK_MOVE, player);
         test.assertTrue(menu.getSlot(0).getItem().getCount() == 61
             && level.getEntitiesOfClass(ExperienceOrb.class, new net.minecraft.world.phys.AABB(pos).inflate(1)).isEmpty(),
@@ -137,6 +190,7 @@ public final class RecoveryTest {
         menu.clicked(2, 0, ContainerInput.QUICK_MOVE, player);
         test.assertTrue(ItemStack.matches(clean.copyWithCount(61), menu.getSlot(3).getItem())
             && !menu.getSlot(0).hasItem() && !menu.getSlot(2).hasItem(), "Freeing space transfers the remainder exactly once");
+        test.assertValueEqual(collectOrbValue(level, pos), 122, "The remaining shafts each pay one pattern and one vanilla XP");
         test.succeed();
     }
 

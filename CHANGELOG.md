@@ -4,6 +4,8 @@ Nové číslo verze dostává větší herní změna nebo ucelená sada funkcí.
 
 ## Připraveno pro další vydání
 
+- Při rozebrání šípu plížením a pravým kliknutím vypadnou součástky před brusný kámen. Zvednout je lze po jedné sekundě.
+- Za odebrání vylepšení dříku podle vzoru vrací brusný kámen přibližně osminu zaplacených XP. Při odčarování části dávky vyplatí jen podíl odebraných kusů. Starší šípy počítají s cenou dávky čtyř šípů na druhé úrovni.
 - Při smytí barvy z toulce v kotli s vodou se ozve krátké šplouchnutí. Funguje při použití toulce v ruce i při jeho vhození do vody.
 
 ## 1.11.0-preview.2 · kořist střelců a nabídky šípaře

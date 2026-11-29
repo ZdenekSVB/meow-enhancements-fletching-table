@@ -63,6 +63,9 @@ public final class MeowFletching implements ModInitializer {
     public static final DataComponentType<net.minecraft.util.Unit> ATTUNED = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE,
         Identifier.fromNamespaceAndPath(ID, "attuned_shaft"), DataComponentType.<net.minecraft.util.Unit>builder()
             .persistent(net.minecraft.util.Unit.CODEC).networkSynchronized(StreamCodec.unit(net.minecraft.util.Unit.INSTANCE)).build());
+    public static final DataComponentType<Integer> ATTUNEMENT_REFUND = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE,
+        Identifier.fromNamespaceAndPath(ID, "attunement_refund"), DataComponentType.<Integer>builder()
+            .persistent(Codec.intRange(0, Integer.MAX_VALUE)).networkSynchronized(ByteBufCodecs.VAR_INT).build());
     public static final DataComponentType<Integer> POCKET = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE,
         Identifier.fromNamespaceAndPath(ID, "quiver_pocket"), DataComponentType.<Integer>builder()
             .persistent(Codec.intRange(Quiver.SINGLE, Quiver.POCKETS - 1)).networkSynchronized(ByteBufCodecs.VAR_INT).build());
