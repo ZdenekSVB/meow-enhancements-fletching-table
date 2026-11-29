@@ -4,7 +4,7 @@ A stick, a piece of flint and a feather make **six arrows** at the fletching tab
 
 Put the **head on the left, shaft in the middle and vane on the right**, then take the arrows from the output slot. You can also split each raw material into four parts and finish arrows one at a time. A shaft without a head deals half damage. Adding a vane gives it full speed and accuracy.
 
-Choose a head material from **flint, iron, diamond and netherite**. Standard heads work from the start. A **barbed** head hits unarmored mobs hardest. A **piercing** head trades base damage for better penetration and has a 50% chance to deal half a heart through a raised shield. Every master fletcher sells one arrowhead pattern for a base price of 12 emeralds. Each new master has an equal chance to offer Rending or Armor Piercing. The piercing pattern can also be found in pillager outpost chests. Store either one in the table to share it with everyone who crafts there.
+Choose a head material from **flint, iron, diamond and netherite**. Standard heads work from the start. A **barbed** head hits unarmored mobs hardest. A **piercing** head trades base damage for better penetration and has a 50% chance to deal half a heart through a raised shield. Alongside their two regular master trades, each master fletcher has one permanent specialty. Rending and Armor Piercing each cost 12 emeralds, and the Ancient Quiver Clasp costs 24. All three specialties are equally likely. The piercing pattern can also be found in pillager outpost chests. Store either one in the table to share it with everyone who crafts there.
 
 ## Match the shaft to the shot
 
@@ -25,11 +25,11 @@ Craft a quiver from **four leather, two string and an empty bundle** at a crafti
 
 Dye up to four parts in a single craft. Place dye above the quiver for the upper panel, below for the lower panel, to its left for the shoulder strap and to its right for the bands. Leave a position empty to keep its color. Repeat a dye for a richer shade or use a different dye to blend that section. The clasp keeps its material color.
 
-Upgrade quivers at a crafting table. Copper combines two leather quivers, and each later tier uses the previous one. Your arrows and draw setting carry over. For the echo tier, trade with a **master fletcher** for an **Ancient Quiver Clasp**. Every master fletcher stocks the clasp alongside their usual trades, with a base price of 24 emeralds.
+Upgrade quivers at a crafting table. Copper combines two leather quivers, and each later tier uses the previous one. Your arrows and draw setting carry over. For the echo tier, trade with a **master fletcher** for an **Ancient Quiver Clasp**. Look for a master whose specialty is the clasp.
 
 ## Load a crossbow with a tool
 
-Hold a supported item in the hand opposite your crossbow while loading. Fire a pickaxe to mine a suitable block, dye to recolor wool, or a torch to light a landing spot.
+Hold a supported item in the hand opposite your crossbow while loading. A fired pickaxe mines for its shooter. Fortune affects ore drops, Silk Touch preserves the block, and the tool lands at the impact point with its remaining durability. Shoot dye to recolor a bed or wool, or a torch to light a landing spot.
 
 To unlock **tools**, kill two phantoms with a single crossbow arrow and earn **Two Birds, One Arrow**. To unlock **dyes**, kill a pillager with a crossbow and earn **Who's the Pillager Now?**. A private notification shows what you unlocked. A crossbow passed to another player uses that player's unlocks.
 

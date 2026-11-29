@@ -1,5 +1,6 @@
 package dev.meow.fletching;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -22,6 +23,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.VaultBlock;
@@ -67,14 +69,14 @@ public final class CrossbowPayload extends ThrowableItemProjectile {
         var cargo = getItem().copy();
         boolean recoverable = cargo.remove(DataComponents.INTANGIBLE_PROJECTILE) == null;
         if (getOwner() instanceof ServerPlayer player && player.level() == level && player.isAlive()
-            && player.mayBuild() && (recoverable || player.hasInfiniteMaterials())) {
+            && !player.isSpectator() && (recoverable || player.hasInfiniteMaterials())) {
             // Vanilla tools, vaults and baby mobs read and sometimes replace the stack in the acting hand.
             var held = player.getMainHandItem();
             player.setItemInHand(InteractionHand.MAIN_HAND, cargo);
             try {
                 if (hit instanceof BlockHitResult block && mayAct(level, player, block.getBlockPos())) {
                     applyBlockHit(level, player, cargo, block, recoverable);
-                } else if (hit instanceof EntityHitResult entity && cargo.is(Items.GOLDEN_DANDELION)
+                } else if (player.mayBuild() && hit instanceof EntityHitResult entity && cargo.is(Items.GOLDEN_DANDELION)
                     && entity.getEntity() instanceof Mob mob && mob.isBaby() && mayAct(level, player, mob.blockPosition())) {
                     mob.interact(player, InteractionHand.MAIN_HAND, hit.getLocation().subtract(mob.position()));
                 }
@@ -90,7 +92,7 @@ public final class CrossbowPayload extends ThrowableItemProjectile {
         discard();
     }
 
-    static boolean mayAct(ServerLevel level, ServerPlayer player, net.minecraft.core.BlockPos pos) {
+    static boolean mayAct(ServerLevel level, ServerPlayer player, BlockPos pos) {
         return level.isInWorldBounds(pos) && level.getWorldBorder().isWithinBounds(pos) && level.mayInteract(player, pos);
     }
 
@@ -107,6 +109,12 @@ public final class CrossbowPayload extends ThrowableItemProjectile {
     private static void useOnBlock(ServerLevel level, ServerPlayer player, ItemStack cargo, BlockHitResult hit) {
         var pos = hit.getBlockPos();
         var state = level.getBlockState(pos);
+        if (!player.mayBuild()) {
+            if (player.gameMode.getGameModeForPlayer() == GameType.ADVENTURE && isTool(cargo) && toolMatches(cargo, state)) {
+                harvest(player, cargo, pos, state);
+            }
+            return;
+        }
         if (cargo.has(DataComponents.DYE)) {
             if (DyeBlocks.recolor(level, player, pos, cargo.get(DataComponents.DYE))) cargo.consume(1, player);
             return;
@@ -127,8 +135,13 @@ public final class CrossbowPayload extends ThrowableItemProjectile {
         boolean useFirst = !miningTarget || cargo.is(ItemTags.SHOVELS) || cargo.is(ItemTags.HOES);
         if (useFirst && mayAct(level, player, pos.relative(hit.getDirection()))
             && cargo.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, hit)).consumesAction()) return;
-        if (miningTarget && state.getDestroySpeed(level, pos) >= 0
+        if (miningTarget) harvest(player, cargo, pos, state);
+    }
+
+    private static void harvest(ServerPlayer player, ItemStack cargo, BlockPos pos, BlockState state) {
+        if (state.getDestroySpeed(player.level(), pos) >= 0
             && (!state.requiresCorrectToolForDrops() || cargo.isCorrectToolForDrops(state))) {
+            // Vanilla snapshots the fired tool for loot and XP before applying mining wear to it.
             player.gameMode.destroyBlock(pos);
         }
     }

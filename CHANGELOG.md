@@ -4,7 +4,9 @@ Nové číslo verze dostává větší herní změna nebo ucelená sada funkcí.
 
 ## Připraveno pro příští vydání
 
-- Každý mistr šípař má jeden stálý vzor hrotu za základních 12 smaragdů. Šance jsou 50 % pro ozubený a 50 % pro průrazný. Na mistrovské úrovni má také obchod se šípy a zaručenou starobylou sponu. Nižší úrovně vzory neprodávají. Při načtení staršího světa se nabídky upraví i dosavadním šípařům.
+- Ke dvěma běžným mistrovským obchodům přibude jeden stálý bonus. Se stejnou pravděpodobností šípař nabídne vzor ozubeného hrotu za 12 smaragdů, vzor průrazného hrotu za 12 nebo prastarou sponu toulce za 24. Nabídky se upraví i šípařům ze starších světů.
+- Barvivo vystřelené z kuše přebarví obě poloviny volné postele při zásahu do čela i do nohou. Obsazenost se kontroluje na obou polovinách.
+- U vystřelených krumpáčů je ověřená stejná kořist jako při ruční těžbě. Fortune násobí výnos podle typu rudy, Silk Touch zachová blok i při posledním použití krumpáče. Vytěžení se počítá střelci. V režimu Adventure se respektuje seznam bloků, které smí vystřelený nástroj těžit.
 - Ve střeleckém stole, názvech předmětů, nápovědách a popiscích šípů se používá jednotný název *Pattern*, česky *vzor*. Redstonový vzor dříku se dál vyrábí u pracovního stolu.
 
 ## 1.10.1 · Přihrádky toulce a rozbití šípů

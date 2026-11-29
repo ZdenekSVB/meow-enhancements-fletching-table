@@ -40,7 +40,9 @@ final class DyeBlocks {
         if (state.getBlock() instanceof AbstractBedBlock) {
             var other = pos.relative(AbstractBedBlock.getConnectedDirection(state));
             var second = level.getBlockState(other);
-            if (state.getValue(AbstractBedBlock.OCCUPIED) || !second.is(state.getBlock())
+            if (!second.is(state.getBlock()) || second.getValue(AbstractBedBlock.FACING) != state.getValue(AbstractBedBlock.FACING)
+                || second.getValue(AbstractBedBlock.PART) == state.getValue(AbstractBedBlock.PART)
+                || state.getValue(AbstractBedBlock.OCCUPIED) || second.getValue(AbstractBedBlock.OCCUPIED)
                 || !CrossbowPayload.mayAct(level, player, other)) return false;
             changeColor(level, other, second, result);
         }

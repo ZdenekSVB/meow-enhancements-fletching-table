@@ -1,6 +1,7 @@
 package dev.meow.fletching.mixin;
 
 import dev.meow.fletching.MasterFletcherTrade;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.npc.villager.AbstractVillager;
 import net.minecraft.world.level.Level;
@@ -16,6 +17,9 @@ abstract class MasterFletcherMixin extends AbstractVillager {
 
     @Inject(method = {"updateTrades", "readAdditionalSaveData", "setOffers"}, at = @At("TAIL"))
     private void meow$updateFletcherOffers(CallbackInfo callback) {
-        if (offers != null && !level().isClientSide()) MasterFletcherTrade.update((Villager) (Object) this, offers);
+        if (offers == null || !(level() instanceof ServerLevel level)) return;
+        var villager = (Villager) (Object) this;
+        MasterFletcherTrade.update(villager, offers,
+            candidates -> addOffersFromTradeSet(level, candidates, villager.getVillagerData().profession().value().getTrades(5)));
     }
 }

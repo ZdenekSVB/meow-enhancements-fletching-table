@@ -1,6 +1,8 @@
 package dev.meow.fletching;
 
+import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.advancements.predicates.BlockPredicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
@@ -10,10 +12,13 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.stats.Stats;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.animal.cow.Cow;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.AdventureModePredicate;
 import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -157,18 +162,12 @@ public final class PayloadTest {
         var expected = axe.copy();
         player.setItemInHand(bowHand, bow);
         player.setItemInHand(toolHand, axe);
-        var weapon = (CrossbowItem) bow.getItem();
-        weapon.use(level, player, bowHand);
-        weapon.onUseTick(level, player, bow, bow.getUseDuration(player) - CrossbowItem.getChargeDuration(bow, player) - 1);
+        chargeHeldCrossbow(player, bowHand, bow);
         var charged = bow.get(DataComponents.CHARGED_PROJECTILES).items();
         test.assertTrue(player.getItemInHand(toolHand).isEmpty() && charged.size() == 1
             && ItemStack.matches(charged.getFirst().create(), expected), "The charge owns the exact tool");
         player.setItemInHand(toolHand, new ItemStack(Items.APPLE));
-        weapon.performShooting(level, player, bowHand, bow, 3.15f, 0f, null);
-        var shots = level.getEntitiesOfClass(CrossbowPayload.class, player.getBoundingBox().inflate(2));
-        test.assertValueEqual(shots.size(), 1, "One physical tool, even with Multishot");
-        var shot = shots.getFirst();
-        for (int tick = 0; tick < 6 && !shot.isRemoved(); tick++) shot.tick();
+        fireHeldTool(test, player, bowHand, bow);
         var drops = level.getEntitiesOfClass(ItemEntity.class, new AABB(target).inflate(1));
         expected.setDamageValue(18);
         test.assertTrue(level.getBlockState(target).isAir() && drops.stream().anyMatch(e -> e.getItem().is(Items.OAK_LOG)),
@@ -178,6 +177,118 @@ public final class PayloadTest {
         test.assertTrue(player.getItemInHand(bowHand) == bow && player.getItemInHand(toolHand).is(Items.APPLE),
             "The impact preserves both current hands");
         test.assertTrue(player.hasInfiniteMaterials() == (mode == GameType.CREATIVE), "Game mode restored after impact");
+        test.succeed();
+    }
+
+    @GameTest
+    public void crossbowPickUsesPlayerMiningLoot(GameTestHelper test) {
+        var level = test.getLevel();
+        var player = (ServerPlayer) test.makeMockServerPlayer(GameType.SURVIVAL);
+        setProgress(player, "two_birds_one_arrow", true);
+        var origin = test.absolutePos(new BlockPos(1, 4, 1));
+        var target = origin.south(4);
+        player.setPos(origin.getX() + .5, origin.getY() - 1.1, origin.getZ() + .5);
+        player.setXRot(0);
+        player.setYRot(0);
+        var enchantments = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
+        var pick = new ItemStack(Items.DIAMOND_PICKAXE);
+        pick.enchant(enchantments.getOrThrow(Enchantments.FORTUNE), 3);
+        pick.setDamageValue(17);
+        var oreLoot = level.getServer().getRandomSequence(Identifier.withDefaultNamespace("blocks/diamond_ore"));
+        var mined = Stats.BLOCK_MINED.get(Blocks.DIAMOND_ORE);
+        int before = player.getStats().getValue(mined);
+        int maximum = 0;
+        for (int seed = 1; seed <= 12; seed++) {
+            level.setBlockAndUpdate(target, Blocks.DIAMOND_ORE.defaultBlockState());
+            player.setItemInHand(InteractionHand.MAIN_HAND, pick.copy());
+            oreLoot.setSeed(seed);
+            test.assertTrue(player.gameMode.destroyBlock(target), "Hand mining harvested the control ore");
+            int manual = collectOreLoot(test, target, Items.DIAMOND, true);
+            level.setBlockAndUpdate(target, Blocks.DIAMOND_ORE.defaultBlockState());
+            oreLoot.setSeed(seed);
+            firePickIntoOre(test, player, target, pick);
+            int shot = collectOreLoot(test, target, Items.DIAMOND, true);
+            test.assertValueEqual(shot, manual, "Fortune III matched hand mining for roll " + seed);
+            maximum = Math.max(maximum, shot);
+        }
+        test.assertTrue(maximum > 1, "Fortune actually produced bonus diamonds");
+        var silk = new ItemStack(Items.DIAMOND_PICKAXE);
+        silk.enchant(enchantments.getOrThrow(Enchantments.SILK_TOUCH), 1);
+        silk.setDamageValue(silk.getMaxDamage() - 1);
+        level.setBlockAndUpdate(target, Blocks.DIAMOND_ORE.defaultBlockState());
+        firePickIntoOre(test, player, target, silk);
+        test.assertValueEqual(collectOreLoot(test, target, Items.DIAMOND_ORE, false), 1, "Silk Touch applies on the final use");
+        test.assertValueEqual(player.getStats().getValue(mined) - before, 25, "Every ore was mined by the shooter");
+        test.succeed();
+    }
+
+    private static void firePickIntoOre(GameTestHelper test, ServerPlayer player, BlockPos target, ItemStack pick) {
+        var level = test.getLevel();
+        var bow = new ItemStack(Items.CROSSBOW);
+        player.setItemInHand(InteractionHand.MAIN_HAND, bow);
+        player.setItemInHand(InteractionHand.OFF_HAND, pick.copy());
+        chargeHeldCrossbow(player, InteractionHand.MAIN_HAND, bow);
+        test.assertTrue(player.getOffhandItem().isEmpty(), "The charged pick left the inventory");
+        fireHeldTool(test, player, InteractionHand.MAIN_HAND, bow);
+        test.assertTrue(level.getBlockState(target).isAir(), "The fired pick mined the target ore");
+        var tools = level.getEntitiesOfClass(ItemEntity.class, new AABB(target).inflate(1), e -> e.getItem().is(pick.getItem()));
+        var expected = pick.copy();
+        expected.setDamageValue(pick.getDamageValue() + 1);
+        if (expected.getDamageValue() == expected.getMaxDamage()) {
+            test.assertTrue(tools.isEmpty(), "The broken pick left no duplicate tool");
+        } else {
+            test.assertTrue(tools.size() == 1 && ItemStack.matches(tools.getFirst().getItem(), expected),
+                "The original enchantments and one use of wear were returned at impact");
+            tools.getFirst().discard();
+        }
+    }
+
+    private static void chargeHeldCrossbow(ServerPlayer player, InteractionHand hand, ItemStack bow) {
+        var weapon = (CrossbowItem) bow.getItem();
+        weapon.use(player.level(), player, hand);
+        weapon.onUseTick(player.level(), player, bow, bow.getUseDuration(player) - CrossbowItem.getChargeDuration(bow, player) - 1);
+        player.stopUsingItem();
+    }
+
+    private static void fireHeldTool(GameTestHelper test, ServerPlayer player, InteractionHand hand, ItemStack bow) {
+        ((CrossbowItem) bow.getItem()).performShooting(player.level(), player, hand, bow, 3.15f, 0f, null);
+        var shots = player.level().getEntitiesOfClass(CrossbowPayload.class, player.getBoundingBox().inflate(2));
+        test.assertValueEqual(shots.size(), 1, "Exactly one physical tool is fired");
+        var shot = shots.getFirst();
+        for (int tick = 0; tick < 6 && !shot.isRemoved(); tick++) shot.tick();
+    }
+
+    private static int collectOreLoot(GameTestHelper test, BlockPos pos, Item item, boolean grantsXp) {
+        var area = new AABB(pos).inflate(1);
+        var level = test.getLevel();
+        int count = 0;
+        for (var drop : level.getEntitiesOfClass(ItemEntity.class, area)) {
+            test.assertTrue(drop.getItem().is(item), "Only the expected ore loot dropped");
+            count += drop.getItem().getCount();
+            drop.discard();
+        }
+        var orbs = level.getEntitiesOfClass(ExperienceOrb.class, area);
+        test.assertValueEqual(!orbs.isEmpty(), grantsXp, "Ore XP follows the pick enchantment");
+        orbs.forEach(ExperienceOrb::discard);
+        return count;
+    }
+
+    @GameTest
+    public void adventurePickRespectsCanBreak(GameTestHelper test) {
+        var level = test.getLevel();
+        var player = test.makeMockServerPlayerInLevel();
+        player.setGameMode(GameType.ADVENTURE);
+        var pos = test.absolutePos(new BlockPos(1, 3, 1));
+        var pick = new ItemStack(Items.DIAMOND_PICKAXE);
+        var stone = BlockPredicate.Builder.block().of(level.registryAccess().lookupOrThrow(Registries.BLOCK), Blocks.STONE).build();
+        pick.set(DataComponents.CAN_BREAK, new AdventureModePredicate(List.of(stone)));
+        var impact = new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false);
+        level.setBlockAndUpdate(pos, Blocks.DIAMOND_ORE.defaultBlockState());
+        new CrossbowPayload(level, player, pick.copy()).onHit(impact);
+        test.assertTrue(level.getBlockState(pos).is(Blocks.DIAMOND_ORE), "Adventure protects blocks outside can_break");
+        level.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
+        new CrossbowPayload(level, player, pick.copy()).onHit(impact);
+        test.assertTrue(level.getBlockState(pos).isAir(), "Adventure uses the fired tool's can_break permission");
         test.succeed();
     }
 
@@ -253,7 +364,17 @@ public final class PayloadTest {
         level.setBlock(pos, bed.setValue(AbstractBedBlock.PART, BedPart.FOOT), 18);
         level.setBlock(pos.east(), bed.setValue(AbstractBedBlock.PART, BedPart.HEAD), 18);
         hit(test, player, pos.east(), Items.DYE.red());
-        test.assertTrue(level.getBlockState(pos).is(Blocks.BED.red()) && level.getBlockState(pos.east()).is(Blocks.BED.red()), "Both bed halves dyed");
+        test.assertTrue(level.getBlockState(pos).is(Blocks.BED.red()) && level.getBlockState(pos.east()).is(Blocks.BED.red()), "Hitting the head recolors both halves");
+        hit(test, player, pos, Items.DYE.blue());
+        var foot = level.getBlockState(pos);
+        var head = level.getBlockState(pos.east());
+        test.assertTrue(foot.is(Blocks.BED.blue()) && head.is(Blocks.BED.blue()) && foot.getValue(AbstractBedBlock.PART) == BedPart.FOOT
+            && head.getValue(AbstractBedBlock.PART) == BedPart.HEAD && foot.getValue(AbstractBedBlock.FACING) == Direction.EAST
+            && head.getValue(AbstractBedBlock.FACING) == Direction.EAST, "Hitting the foot changes the color without moving the bed");
+        level.setBlock(pos.east(), head.setValue(AbstractBedBlock.OCCUPIED, true), 18);
+        hit(test, player, pos, Items.DYE.red());
+        test.assertTrue(level.getBlockState(pos).is(Blocks.BED.blue()) && level.getBlockState(pos.east()).is(Blocks.BED.blue())
+            && level.getBlockState(pos.east()).getValue(AbstractBedBlock.OCCUPIED), "An occupied bed is protected when hit at the foot");
         level.setBlockAndUpdate(pos, Blocks.VAULT.defaultBlockState());
         hit(test, player, pos, Items.OMINOUS_TRIAL_KEY);
         test.assertTrue(level.getBlockState(pos).getValue(VaultBlock.STATE) == VaultState.INACTIVE, "Wrong key leaves vault idle");
