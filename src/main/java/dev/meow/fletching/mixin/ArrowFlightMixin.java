@@ -1,5 +1,7 @@
 package dev.meow.fletching.mixin;
 
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import dev.meow.fletching.ArrowParts;
 import dev.meow.fletching.ArrowAppearance;
 import dev.meow.fletching.BreezeArrows;
@@ -31,13 +33,16 @@ abstract class ArrowFlightMixin {
     @Shadow protected abstract boolean canHitEntity(Entity entity);
     @Shadow protected abstract ProjectileDeflection hitTargetOrDeflectSelf(HitResult hit);
 
-    @Inject(method = "onHit", at = @At("TAIL"))
-    private void meow$shaftImpact(HitResult hit, CallbackInfo ci) {
+    @WrapMethod(method = "onHit")
+    private void meow$shaftImpact(HitResult hit, Operation<Void> original) {
+        // A block hit zeroes the arrow velocity before its impact effect runs.
+        var incoming = ((Projectile) (Object) this).getDeltaMovement();
+        original.call(hit);
         if (!((Object) this instanceof AbstractArrow arrow) || !(arrow instanceof ArrowAppearance appearance)
             || !(arrow.level() instanceof ServerLevel level) || hit.getType() == HitResult.Type.MISS) return;
         var parts = appearance.meow$visibleArrow();
         if (parts == null) return;
-        if (parts.body == ArrowParts.Body.BREEZE) BreezeArrows.burst(level, arrow, hit);
+        if (parts.body == ArrowParts.Body.BREEZE) BreezeArrows.burst(level, arrow, hit, incoming);
         if (parts.body == ArrowParts.Body.COPPER) CopperArrows.onImpact(level, arrow, hit);
     }
 

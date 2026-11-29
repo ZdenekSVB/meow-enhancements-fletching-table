@@ -4,7 +4,7 @@ Nové číslo verze dostává větší herní změna nebo ucelená sada funkcí.
 
 ## Připraveno pro příští vydání
 
-- Boční vítr při jednom průletu odhodí běžného moba na rovném kameni přibližně o 2–3 bloky ve vzdálenosti 1,25 bloku od dráhy. Síla odhozu při nárazu větrného šípu vzrostla o 25 %.
+- Boční vítr při jednom průletu odhodí běžného moba na rovném kameni přibližně o 2–3 bloky ve vzdálenosti 1,25 bloku od dráhy. Za letu i při nárazu poryv odhazuje tvory do stran a nechává prostor před šípem volný pro přímý zásah.
 - Vystřelená lopata vykope zasažený blok. Z travnatého bloku získá běžná lopata hlínu, se Silk Touch celý travnatý blok.
 - Náhled a otevřený toulec zobrazují aktivní automatický režim výběru přihrádky. Alt + kolečko jej připomene i při hraní. Ruční režim ponechá náhled bez popisku.
 - Obarvený toulec lze vyprat pravým kliknutím na kotel s vodou nebo vhozením dovnitř. Jedna hladina vody smyje všechny barvy a zachová obsah i nastavení.

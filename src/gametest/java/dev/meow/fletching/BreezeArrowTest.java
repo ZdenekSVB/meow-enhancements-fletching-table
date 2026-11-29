@@ -117,6 +117,38 @@ public final class BreezeArrowTest {
     }
 
     @GameTest
+    public void crosswindLeavesTheShotLaneClear(GameTestHelper test) {
+        var level = test.getLevel();
+        var origin = Vec3.atCenterOf(test.absolutePos(new BlockPos(1, 61, 1)));
+        var flight = new Vec3(0.8, 0, 0.6);
+        var left = new Vec3(-flight.z, 0, flight.x);
+        var target = cow(level, origin.add(flight.scale(3)).add(left.scale(0.15)).add(0, -0.65, 0));
+        var beside = cow(level, origin.add(flight.scale(1.3)).add(left.scale(1.3)).add(0, -0.65, 0));
+        var behindTarget = cow(level, origin.add(flight.scale(5)).add(0, -0.65, 0));
+        var ammo = ShaftUpgrade.CROSSWIND.upgrade(new ItemStack(ArrowParts.BREEZE_COMPLETE.item)).result();
+        var arrow = shoot(level, ammo, origin);
+        arrow.setDeltaMovement(flight.scale(1.1));
+        float health = target.getHealth();
+        for (int tick = 0; tick < 6 && target.getHealth() == health; tick++) {
+            arrow.tick();
+            if (target.getHealth() == health) {
+                test.assertTrue(target.getDeltaMovement().lengthSqr() == 0, "The wake leaves the intended target in place before impact");
+            }
+        }
+        test.assertTrue(target.getHealth() < health, "The arrow hits the intended mob");
+        var wind = beside.getDeltaMovement();
+        test.assertTrue(wind.dot(left) > 0 && Math.abs(wind.dot(flight)) < 1e-5 && wind.y == 0,
+            "A diagonal shot sends the bystander sideways without a forward or vertical impulse");
+        test.assertTrue(behindTarget.getDeltaMovement().lengthSqr() == 0, "The burst leaves the next mob in the firing lane alone");
+        test.assertTrue(target.getDeltaMovement().horizontalDistance() < 0.6, "The intended target receives no extra wind knockback");
+        target.discard();
+        beside.discard();
+        behindTarget.discard();
+        arrow.discard();
+        test.succeed();
+    }
+
+    @GameTest
     public void crosswindHalvesDrop(GameTestHelper test) {
         var level = test.getLevel();
         var origin = Vec3.atCenterOf(test.absolutePos(new BlockPos(1, 42, 1)));
@@ -170,7 +202,7 @@ public final class BreezeArrowTest {
             double distance = target.position().subtract(before).horizontalDistance();
             com.mojang.logging.LogUtils.getLogger().info("Breeze horizontal displacement on stone at 1.25 blocks, {}: {}", impact ? "impact" : "single crosswind pass", distance);
             // Previous tuning moved the same target 3.42 blocks on impact or 0.74 in a single pass.
-            if (impact) test.assertTrue(distance > 3.8, "A direct burst carries the bystander farther than before");
+            if (impact) test.assertTrue(distance >= 2, "A nearby mob is knocked sideways by the burst");
             else test.assertTrue(distance >= 2.0 && distance <= 3.0, "One crosswind pass moves the mob two to three blocks");
             target.discard();
             if (impact) level.removeBlock(wall, false);
