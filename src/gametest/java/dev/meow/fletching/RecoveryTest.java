@@ -13,9 +13,12 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.util.Unit;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.animal.cow.Cow;
+import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.projectile.arrow.Arrow;
 import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.ContainerLevelAccess;
+import net.minecraft.world.inventory.GrindstoneMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantments;
@@ -80,19 +83,60 @@ public final class RecoveryTest {
             && !stick.has(MeowFletching.BOOSTED_FLIGHT) && ArrowInlays.of(stick).level(ArrowInlays.Kind.AMETHYST) == 1
             && inventory.countItem(MeowFletching.PIERCING_POINT) == 1 && inventory.countItem(MeowFletching.BOOSTED_FLETCHING) == 1,
             "One arrow becomes its exact three components and upgrades stay on the shaft");
-        var menu = new net.minecraft.world.inventory.GrindstoneMenu(2, inventory);
+        var menu = new GrindstoneMenu(2, inventory);
         for (int i : new int[]{0, 1}) {
-            menu.setCarried(ammo.copyWithCount(3));
+            int count = i == 0 ? 64 : 1;
+            menu.setCarried(ammo.copyWithCount(count));
             menu.clicked(i, 0, ContainerInput.PICKUP, player);
-            test.assertTrue(menu.getSlot(i).getItem().getCount() == 1 && menu.getCarried().getCount() == 2, "Each input accepts one enchanted arrow");
-            menu.setCarried(ItemStack.EMPTY);
+            test.assertTrue(menu.getSlot(i).getItem().getCount() == count && menu.getCarried().isEmpty(), "A whole input stack fits");
+            test.assertValueEqual(menu.getSlot(2).getItem().getCount(), count, "Preview shows the full batch");
             menu.clicked(2, 0, ContainerInput.PICKUP, player);
             var result = menu.getCarried();
-            test.assertTrue(result.is(ammo.getItem()) && !result.has(MeowFletching.ATTUNED) && !result.hasFoil()
+            test.assertTrue(result.getCount() == count && result.is(ammo.getItem()) && !result.has(MeowFletching.ATTUNED) && !result.hasFoil()
                 && result.has(MeowFletching.BOOSTED_FLIGHT) && ArrowInlays.of(result).equals(ArrowInlays.of(ammo))
                 && result.getHoverName().equals(ammo.getHoverName()) && !menu.getSlot(i).hasItem(),
                 "Grinding removes only enchantment and consumes input");
         }
+        test.succeed();
+    }
+
+    @GameTest
+    public void grindstoneBatchQuickMove(GameTestHelper test) {
+        var level = test.getLevel();
+        var player = test.makeMockPlayer(GameType.SURVIVAL);
+        var pos = test.absolutePos(new BlockPos(1, 20, 1));
+        var menu = new GrindstoneMenu(1, player.getInventory(), ContainerLevelAccess.create(level, pos));
+        var shaft = ArrowParts.of(ArrowParts.Body.END, Items.AIR, false);
+        var enchanted = ShaftUpgrade.RIFT_STRIKE.upgrade(new ItemStack(shaft.item)).result().copyWithCount(64);
+        // Power I on a test item yields exactly one vanilla XP per piece.
+        enchanted.enchant(level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.POWER), 1);
+        for (int i = 3; i < menu.slots.size(); i++) menu.getSlot(i).set(new ItemStack(Items.STONE, 64));
+        menu.getSlot(3).set(enchanted.copy());
+        menu.clicked(3, 0, ContainerInput.QUICK_MOVE, player);
+        test.assertTrue(ItemStack.matches(enchanted, menu.getSlot(0).getItem()), "Shift-click loads 64 attuned shafts");
+        menu.getSlot(3).set(new ItemStack(Items.STONE, 64));
+        menu.getSlot(1).set(new ItemStack(Items.IRON_AXE));
+        test.assertTrue(!menu.getSlot(2).hasItem() && ItemStack.matches(enchanted, menu.getSlot(0).getItem()), "Mixed inputs cannot consume a batch");
+        menu.getSlot(1).set(ItemStack.EMPTY);
+        var clean = menu.getSlot(2).getItem().copy();
+        test.assertTrue(clean.getCount() == 64 && !clean.has(MeowFletching.ATTUNED) && !clean.isEnchanted(), "All shafts lose their pattern and ordinary enchantment");
+
+        menu.getSlot(38).set(clean.copyWithCount(61));
+        menu.clicked(2, 0, ContainerInput.QUICK_MOVE, player);
+        test.assertTrue(ItemStack.matches(clean, menu.getSlot(38).getItem())
+            && ItemStack.matches(enchanted.copyWithCount(61), menu.getSlot(0).getItem())
+            && ItemStack.matches(clean.copyWithCount(61), menu.getSlot(2).getItem()), "Three fit and 61 stay enchanted");
+        var xp = level.getEntitiesOfClass(ExperienceOrb.class, new net.minecraft.world.phys.AABB(pos).inflate(1));
+        test.assertTrue(xp.size() == 1 && xp.getFirst().getValue() == 3, "XP awarded for exactly the three transferred shafts");
+        xp.getFirst().discard();
+        menu.clicked(2, 0, ContainerInput.QUICK_MOVE, player);
+        test.assertTrue(menu.getSlot(0).getItem().getCount() == 61
+            && level.getEntitiesOfClass(ExperienceOrb.class, new net.minecraft.world.phys.AABB(pos).inflate(1)).isEmpty(),
+            "Retry with no free space consumes nothing and grants no XP");
+        menu.getSlot(3).set(ItemStack.EMPTY);
+        menu.clicked(2, 0, ContainerInput.QUICK_MOVE, player);
+        test.assertTrue(ItemStack.matches(clean.copyWithCount(61), menu.getSlot(3).getItem())
+            && !menu.getSlot(0).hasItem() && !menu.getSlot(2).hasItem(), "Freeing space transfers the remainder exactly once");
         test.succeed();
     }
 

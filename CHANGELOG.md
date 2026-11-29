@@ -4,6 +4,8 @@ Nové číslo verze dostává větší herní změna nebo ucelená sada funkcí.
 
 ## Připraveno pro příští vydání
 
+- V brusném kameni můžeš odčarovat celý stack stejných šípů nebo dříků se schopností ze vzoru. Při Shift + kliknutí se zpracuje jen množství, které se vejde do inventáře. Zbytek zůstane očarovaný ve vstupu.
+
 - Boční vítr při jednom průletu odhodí běžného moba na rovném kameni přibližně o 2–3 bloky ve vzdálenosti 1,25 bloku od dráhy. Za letu i při nárazu poryv odhazuje tvory do stran a nechává prostor před šípem volný pro přímý zásah.
 - Vystřelená lopata vykope zasažený blok. Z travnatého bloku získá běžná lopata hlínu, se Silk Touch celý travnatý blok.
 - Náhled a otevřený toulec zobrazují aktivní automatický režim výběru přihrádky. Alt + kolečko jej připomene i při hraní. Ruční režim ponechá náhled bez popisku.

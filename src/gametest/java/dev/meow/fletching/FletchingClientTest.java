@@ -682,6 +682,31 @@ public final class FletchingClientTest implements FabricClientGameTest {
                     return player.containerMenu == player.inventoryMenu;
                 });
             }
+            world.getServer().runOnServer(server -> {
+                var player = server.getPlayerList().getPlayers().getFirst();
+                var level = player.level();
+                var pos = player.blockPosition().relative(Direction.NORTH);
+                level.setBlockAndUpdate(pos, Blocks.GRINDSTONE.defaultBlockState());
+                level.getBlockState(pos).useWithoutItem(level, player, new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false));
+                var shaft = ArrowParts.of(ArrowParts.Body.END, Items.AIR, false);
+                var batch = ShaftUpgrade.RIFT_STRIKE.upgrade(new ItemStack(shaft.item)).result().copyWithCount(64);
+                player.containerMenu.getSlot(3).set(batch);
+                player.containerMenu.broadcastChanges();
+            });
+            context.waitFor(client -> client.player.containerMenu instanceof net.minecraft.world.inventory.GrindstoneMenu menu
+                && ShaftUpgrade.RIFT_STRIKE.active(menu.getSlot(3).getItem()));
+            context.runOnClient(client -> client.gameMode.handleContainerInput(client.player.containerMenu.containerId, 3, 0, ContainerInput.QUICK_MOVE, client.player));
+            context.waitFor(client -> client.player.containerMenu.getSlot(2).getItem().getCount() == 64);
+            context.getInput().setCursorPos(0, 0);
+            context.waitTicks(3);
+            context.takeScreenshot("grindstone-batch");
+            context.runOnClient(client -> client.gameMode.handleContainerInput(client.player.containerMenu.containerId, 2, 0, ContainerInput.PICKUP, client.player));
+            world.getServer().waitFor(server -> {
+                var menu = server.getPlayerList().getPlayers().getFirst().containerMenu;
+                return !menu.getSlot(0).hasItem() && !menu.getSlot(2).hasItem() && menu.getCarried().getCount() == 64
+                    && !menu.getCarried().has(MeowFletching.ATTUNED);
+            });
+            context.runOnClient(client -> client.player.closeContainer());
         }
     }
 
