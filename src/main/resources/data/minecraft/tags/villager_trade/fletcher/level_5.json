@@ -1,0 +1,21 @@
+{
+  "replace": true,
+  "values": [
+    "meow_fletching:fletcher/barbed_arrow",
+    "meow_fletching:fletcher/piercing_arrow",
+    "meow_fletching:fletcher/wood_iron_barbed_arrow",
+    "meow_fletching:fletcher/wood_iron_piercing_arrow",
+    "meow_fletching:fletcher/copper_barbed_arrow",
+    "meow_fletching:fletcher/copper_piercing_arrow",
+    "meow_fletching:fletcher/copper_iron_barbed_arrow",
+    "meow_fletching:fletcher/copper_iron_piercing_arrow",
+    "meow_fletching:fletcher/bone_barbed_arrow",
+    "meow_fletching:fletcher/bone_piercing_arrow",
+    "meow_fletching:fletcher/bone_iron_barbed_arrow",
+    "meow_fletching:fletcher/bone_iron_piercing_arrow",
+    "meow_fletching:fletcher/bamboo_barbed_arrow",
+    "meow_fletching:fletcher/bamboo_piercing_arrow",
+    "meow_fletching:fletcher/bamboo_iron_barbed_arrow",
+    "meow_fletching:fletcher/bamboo_iron_piercing_arrow"
+  ]
+}

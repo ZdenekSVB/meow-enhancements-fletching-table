@@ -287,6 +287,15 @@ public final class FletchingClientTest implements FabricClientGameTest {
             });
             context.waitFor(client -> ((FletchingMenu) client.player.containerMenu).supports(ShaftUpgrade.CROSSWIND));
             context.takeScreenshot("blueprint-storage");
+            context.clickScreenButton("Upgrades");
+            context.waitFor(client -> ((FletchingMenu) client.player.containerMenu).activeTab() == FletchingMenu.INLAYS_TAB);
+            world.getServer().runOnServer(server -> {
+                var menu = server.getPlayerList().getPlayers().getFirst().containerMenu;
+                menu.getSlot(FletchingMenu.INLAY_ARROW).set(new ItemStack(Items.ARROW, 4));
+                menu.getSlot(FletchingMenu.INLAY_MATERIAL).set(new ItemStack(Items.AMETHYST_SHARD));
+            });
+            context.waitFor(client -> ArrowInlays.of(client.player.containerMenu.getSlot(FletchingMenu.OUTPUT).getItem()).level(ArrowInlays.Kind.AMETHYST) == 1);
+            context.takeScreenshot("arrow-upgrades");
             context.clickScreenButton("Ammo");
             world.getServer().runOnServer(server -> {
                 var player = server.getPlayerList().getPlayers().getFirst();

@@ -1,0 +1,16 @@
+{
+  "wants": {
+    "id": "minecraft:feather",
+    "count": {
+      "type": "minecraft:uniform",
+      "min": 10,
+      "max": 15
+    }
+  },
+  "gives": {
+    "id": "minecraft:emerald"
+  },
+  "max_uses": 12,
+  "reputation_discount": 0.05,
+  "xp": 5
+}

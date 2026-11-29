@@ -1,0 +1,7 @@
+{
+  "replace": true,
+  "values": [
+    "meow_fletching:fletcher/buy_feathers",
+    "meow_fletching:fletcher/bow"
+  ]
+}

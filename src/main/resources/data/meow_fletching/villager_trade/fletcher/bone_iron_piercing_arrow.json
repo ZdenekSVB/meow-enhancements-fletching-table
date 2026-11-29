@@ -1,0 +1,24 @@
+{
+  "wants": {
+    "id": "minecraft:emerald",
+    "count": {
+      "type": "minecraft:uniform",
+      "min": 2,
+      "max": 6
+    }
+  },
+  "gives": {
+    "id": "meow_fletching:bone_iron_piercing_arrow"
+  },
+  "max_uses": 12,
+  "reputation_discount": 0.05,
+  "xp": 30,
+  "given_item_modifier": {
+    "type": "minecraft:set_count",
+    "count": {
+      "type": "minecraft:uniform",
+      "min": 8,
+      "max": 16
+    }
+  }
+}

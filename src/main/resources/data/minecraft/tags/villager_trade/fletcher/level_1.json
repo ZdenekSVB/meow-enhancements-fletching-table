@@ -1,0 +1,7 @@
+{
+  "replace": true,
+  "values": [
+    "meow_fletching:fletcher/buy_cobweb",
+    "meow_fletching:fletcher/resin_arrows"
+  ]
+}

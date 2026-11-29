@@ -47,6 +47,13 @@ public final class MeowFletching implements ModInitializer {
     public static final ArrowItem UNFLETCHED_PIERCING = arrow("unfletched_piercing_arrow");
     public static final ArrowItem UNFLETCHED_BARBED = arrow("unfletched_barbed_arrow");
     public static final Item FLETCHING = part("fletching");
+    public static final Item BOOSTED_FLETCHING = part("boosted_fletching");
+    public static final DataComponentType<ArrowInlays> INLAYS = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE,
+        Identifier.fromNamespaceAndPath(ID, "arrow_inlays"), DataComponentType.<ArrowInlays>builder()
+            .persistent(ArrowInlays.CODEC).networkSynchronized(ByteBufCodecs.fromCodec(ArrowInlays.CODEC)).build());
+    public static final DataComponentType<net.minecraft.util.Unit> BOOSTED_FLIGHT = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE,
+        Identifier.fromNamespaceAndPath(ID, "boosted_flight"), DataComponentType.<net.minecraft.util.Unit>builder()
+            .persistent(net.minecraft.util.Unit.CODEC).networkSynchronized(StreamCodec.unit(net.minecraft.util.Unit.INSTANCE)).build());
     public static final Item BARBED_PATTERN = part("barbed_pattern");
     public static final Item PIERCING_PATTERN = part("piercing_pattern");
     public static final Item EMBER_PATTERN = part("ember_trail_pattern");
@@ -105,6 +112,7 @@ public final class MeowFletching implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, Identifier.fromNamespaceAndPath(ID, "sew_quiver"), SewQuiverRecipe.SERIALIZER);
         Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, Identifier.fromNamespaceAndPath(ID, "dye_quiver"), QuiverDyeRecipe.SERIALIZER);
         Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, Identifier.fromNamespaceAndPath(ID, "upgrade_quiver"),
             QuiverUpgradeRecipe.SERIALIZER);
@@ -128,6 +136,7 @@ public final class MeowFletching implements ModInitializer {
                 entries.accept(ECHO_QUIVER);
                 entries.accept(ANCIENT_QUIVER_CLASP);
                 entries.accept(FLETCHING);
+                entries.accept(BOOSTED_FLETCHING);
                 for (var material : HeadMaterial.values())
                     for (var shape : HeadShape.values()) entries.accept(material.point(shape));
                 entries.accept(BARBED_PATTERN);

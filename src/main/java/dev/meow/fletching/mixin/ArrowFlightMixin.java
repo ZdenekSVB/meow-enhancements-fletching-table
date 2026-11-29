@@ -76,6 +76,8 @@ abstract class ArrowFlightMixin {
 
     @ModifyVariable(method = "getMovementToShoot", at = @At("HEAD"), argsOnly = true, ordinal = 0)
     private float meow$launchSpeed(float speed) {
+        if ((Object) this instanceof AbstractArrow arrow && arrow.getPickupItemStackOrigin().has(dev.meow.fletching.MeowFletching.BOOSTED_FLIGHT))
+            return speed * dev.meow.fletching.ArrowInlays.BOOST_SPEED;
         return meow$unfletched() ? speed * ArrowParts.UNFLETCHED_SPEED : speed;
     }
 

@@ -49,9 +49,16 @@ public final class BreezeArrowTest {
         var plain = new ItemStack(ArrowParts.BREEZE_PIERCING.item);
         var enchanted = ShaftUpgrade.CROSSWIND.upgrade(plain).result();
         var hit = cow(level, origin.add(3, -0.6, 0));
-        shoot(level, enchanted.copy(), origin).tick();
-        var recovered = level.getEntitiesOfClass(ItemEntity.class, hit.getBoundingBox().inflate(4),
-            drop -> ItemStack.matches(drop.getItem(), enchanted));
+        java.util.List<ItemEntity> recovered = java.util.List.of();
+        for (int seed = 0; seed < 40 && recovered.isEmpty(); seed++) {
+            hit.setHealth(hit.getMaxHealth());
+            hit.damageCooldownTime = 0;
+            var first = shoot(level, enchanted.copy(), origin);
+            first.getRandom().setSeed(seed);
+            first.tick();
+            recovered = level.getEntitiesOfClass(ItemEntity.class, hit.getBoundingBox().inflate(4),
+                drop -> ItemStack.matches(drop.getItem(), enchanted));
+        }
         test.assertTrue(recovered.size() == 1 && recovered.getFirst().getItem().hasFoil(), "One attuned arrow survives the hit");
         var nextShot = recovered.getFirst().getItem().copy();
         recovered.getFirst().discard();

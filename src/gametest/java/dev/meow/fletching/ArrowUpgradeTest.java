@@ -1,0 +1,221 @@
+package dev.meow.fletching;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.npc.villager.VillagerProfession;
+import net.minecraft.world.entity.projectile.arrow.Arrow;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.phys.EntityHitResult;
+import static dev.meow.fletching.FletchingMenu.*;
+
+public final class ArrowUpgradeTest {
+    @GameTest
+    public void tableKeepsIndependentSlots(GameTestHelper test) {
+        var player = test.makeMockPlayer(GameType.SURVIVAL);
+        var menu = new FletchingMenu(1, player.getInventory());
+        var base = ShaftUpgrade.CROSSWIND.upgrade(new ItemStack(ArrowParts.BREEZE_COMPLETE.item, 4)).result();
+        menu.getSlot(SHAFT).set(new ItemStack(Items.STICK));
+        menu.clickMenuButton(player, INLAYS_TAB);
+        test.assertTrue(menu.getSlot(OUTPUT).getItem().isEmpty() && !menu.getSlot(SHAFT).isActive(), "The previous recipe stays on Ammo");
+        menu.getSlot(INLAY_ARROW).set(base);
+        menu.getSlot(INLAY_MATERIAL).set(new ItemStack(Items.AMETHYST_SHARD, 3));
+        menu.clicked(OUTPUT, 0, ContainerInput.PICKUP, player);
+        var first = menu.getCarried();
+        test.assertTrue(first.getCount() == 4 && ArrowInlays.of(first).level(ArrowInlays.Kind.AMETHYST) == 1
+            && ShaftUpgrade.CROSSWIND.active(first), "Four arrows keep both their blueprint and gemstone");
+        test.assertTrue(!menu.getSlot(INLAY_ARROW).hasItem() && menu.getSlot(INLAY_MATERIAL).getItem().getCount() == 2, "Only one shard is paid");
+        test.assertTrue(ArrowInlays.apply(first, new ItemStack(Items.SLIME_BALL)) == null, "One socket without echo");
+        var expanded = ArrowInlays.apply(first, new ItemStack(Items.ECHO_SHARD)).result();
+        test.assertTrue(ArrowInlays.apply(expanded, new ItemStack(Items.ECHO_SHARD)) == null, "A second echo shard cannot be used");
+        var upgraded = ArrowInlays.apply(expanded, new ItemStack(Items.AMETHYST_SHARD)).result();
+        test.assertTrue(ArrowInlays.of(upgraded).level(ArrowInlays.Kind.AMETHYST) == 2 &&
+            ArrowInlays.apply(upgraded, new ItemStack(Items.QUARTZ)) == null, "The second upgrade fills the final socket");
+        menu.clickMenuButton(player, ARROWS_TAB);
+        test.assertTrue(menu.getSlot(OUTPUT).getItem().is(MeowFletching.WOODEN), "The saved crafting inputs reappear");
+        test.succeed();
+    }
+
+    @GameTest
+    public void windFeatherRecipeAndFlight(GameTestHelper test) {
+        var level = test.getLevel();
+        var grid = new ArrayList<>(Collections.nCopies(9, new ItemStack(Items.WIND_CHARGE)));
+        for (int corner : List.of(0, 2, 6, 8)) grid.set(corner, ItemStack.EMPTY);
+        grid.set(4, new ItemStack(MeowFletching.FLETCHING));
+        var input = CraftingInput.of(3, 3, grid);
+        var feather = level.getServer().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, level).orElseThrow().value().assemble(input);
+        test.assertTrue(feather.is(MeowFletching.BOOSTED_FLETCHING) && feather.getCount() == 1, "Four wind charges boost one feather");
+        var bulk = new ArrayList<>(Collections.nCopies(9, new ItemStack(Items.WIND_CHARGE)));
+        bulk.set(4, new ItemStack(Items.FEATHER));
+        var bulkInput = CraftingInput.of(3, 3, bulk);
+        var four = level.getServer().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, bulkInput, level).orElseThrow().value().assemble(bulkInput);
+        test.assertTrue(ItemStack.isSameItemSameComponents(feather, four) && four.getCount() == 4, "A whole feather and eight charges give four identical trims");
+        bulk.set(4, new ItemStack(MeowFletching.FLETCHING));
+        test.assertFalse(level.getServer().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, CraftingInput.of(3, 3, bulk), level).isPresent(),
+            "The eight-charge batch requires an ordinary feather");
+        var ammo = FletchingBatch.match(new ItemStack(Items.ARROW), ItemStack.EMPTY, feather, HeadShape.BASIC).result();
+        var plain = new Arrow(level, 0, 100, 0, new ItemStack(Items.ARROW), null);
+        var boosted = new Arrow(level, 0, 100, 0, ammo, null);
+        plain.shoot(1, 0, 0, 2, 0);
+        boosted.shoot(1, 0, 0, 2, 0);
+        test.assertTrue(Math.abs(boosted.getDeltaMovement().x / plain.getDeltaMovement().x - 1.25) < 0.00001, "25 percent faster at launch");
+        test.succeed();
+    }
+
+    @GameTest
+    public void impactModifiersAndWaterDrag(GameTestHelper test) {
+        var level = test.getLevel();
+        var plain = new ItemStack(Items.ARROW);
+        var first = ArrowInlays.apply(plain, new ItemStack(Items.PRISMARINE_SHARD)).result();
+        var second = ArrowInlays.apply(ArrowInlays.apply(first, new ItemStack(Items.ECHO_SHARD)).result(), new ItemStack(Items.PRISMARINE_SHARD)).result();
+        for (var stack : List.of(plain, first, second)) {
+            var shot = new Arrow(level, 0, 100, 0, stack, null) {
+                float drag() { return getWaterInertia(); }
+            };
+            float drag = stack == plain ? 0.6f : stack == first ? 0.99f : 0.999f;
+            test.assertValueEqual(shot.drag(), drag, "Water drag for this level");
+        }
+        test.assertValueEqual(ArrowInlays.of(second).damageMultiplier(EntityTypes.COD), 1.25f, "Prismarine II on fish");
+        test.assertValueEqual(ArrowInlays.of(second).damageMultiplier(EntityTypes.COW), 1f, "No prismarine bonus on land mobs");
+        var quartz = ArrowInlays.apply(plain, new ItemStack(Items.QUARTZ)).result();
+        test.assertValueEqual(ArrowInlays.of(quartz).damageMultiplier(EntityTypes.BLAZE), 1.1f, "Quartz on a Nether mob");
+        var mixed = ArrowInlays.apply(ArrowInlays.apply(quartz, new ItemStack(Items.ECHO_SHARD)).result(), new ItemStack(Items.AMETHYST_SHARD)).result();
+        test.assertValueEqual(ArrowInlays.of(mixed).damageMultiplier(EntityTypes.BLAZE), 1.2f, "Distinct damage bonuses add");
+        var slime = ArrowInlays.apply(plain, new ItemStack(Items.SLIME_BALL)).result();
+        var cow = EntityTypes.COW.create(level, EntitySpawnReason.COMMAND);
+        var hit = new Arrow(level, 0, 100, 0, slime, null) {
+            void strike() { setDeltaMovement(1, 0, 0); onHitEntity(new EntityHitResult(cow)); }
+        };
+        hit.strike();
+        test.assertTrue(cow.getEffect(MobEffects.SLOWNESS).getDuration() == 100 && cow.getEffect(MobEffects.OOZING).getDuration() == 200,
+            "Actual slime impact gives both durations");
+        test.succeed();
+    }
+
+    @GameTest
+    public void survivalOnBlockImpact(GameTestHelper test) {
+        var level = test.getLevel();
+        var pos = test.absolutePos(new net.minecraft.core.BlockPos(0, 3, 0));
+        level.setBlockAndUpdate(pos, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+        var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(pos), net.minecraft.core.Direction.UP, pos, false);
+        for (var body : ArrowParts.Body.values()) {
+            var stack = new ItemStack(ArrowParts.of(body, HeadShape.BASIC.point(), true).item);
+            var resin = ArrowInlays.apply(stack, new ItemStack(Items.RESIN_CLUMP)).result();
+            test.assertValueEqual(ArrowInlays.of(resin).recovery(ArrowParts.appearance(stack.getItem())), body.recovery + 20, "Resin adds twenty percentage points");
+            int survived = 0;
+            for (int seed = 0; seed < 120; seed++) {
+                var arrow = new Arrow(level, pos.getX(), pos.getY()+1, pos.getZ(), stack, null) {
+                    void impact() { onHitBlock(hit); }
+                };
+                arrow.getRandom().setSeed(seed);
+                arrow.impact();
+                if (!arrow.isRemoved()) survived++;
+            }
+            test.assertTrue(Math.abs(survived / 1.2 - body.recovery) < 12, body + " actual impact survival " + survived + "/120");
+        }
+        test.succeed();
+    }
+
+    @GameTest
+    public void mobAmmunition(GameTestHelper test) {
+        var level = test.getLevel();
+        for (boolean pillager : List.of(false, true)) {
+            var mob = pillager ? EntityTypes.PILLAGER.create(level, EntitySpawnReason.COMMAND) : EntityTypes.SKELETON.create(level, EntitySpawnReason.COMMAND);
+            var weapon = new ItemStack(pillager ? Items.CROSSBOW : Items.BOW);
+            mob.getRandom().setSeed(702);
+            int[] bodies = new int[ArrowParts.Body.values().length];
+            int[] shapes = new int[HeadShape.values().length];
+            int amethyst = 0;
+            for (int i = 0; i < 10000; i++) {
+                var ammo = mob.getProjectile(weapon);
+                var parts = ArrowParts.appearance(ammo.getItem());
+                bodies[parts.body.ordinal()]++;
+                shapes[parts.shape.ordinal()]++;
+                amethyst += ArrowInlays.of(ammo).level(ArrowInlays.Kind.AMETHYST);
+            }
+            int[] expected = pillager ? new int[]{70, 0, 0, 0, 0, 20, 10} : new int[]{25, 0, 0, 0, 5, 60, 10};
+            for (var body : ArrowParts.Body.values())
+                test.assertTrue(Math.abs(bodies[body.ordinal()] - expected[body.ordinal()] * 100) < 160, "Shaft rate " + body);
+            for (var shape : HeadShape.values()) {
+                int rate = pillager ? (shape == HeadShape.BASIC ? 50 : 25) : (shape == HeadShape.BASIC ? 100 : 0);
+                test.assertTrue(Math.abs(shapes[shape.ordinal()] - rate * 100) < 160, "Head rate " + shape);
+            }
+            test.assertTrue(Math.abs(amethyst - 2000) < 160, "Independent 20 percent amethyst roll");
+            var special = new ItemStack(Items.SPECTRAL_ARROW);
+            mob.setItemSlot(EquipmentSlot.OFFHAND, special);
+            test.assertTrue(mob.getProjectile(weapon) == special, "Explicitly equipped ammunition wins");
+        }
+        test.succeed();
+    }
+
+    @GameTest
+    public void realMobShotsCarryUpgrades(GameTestHelper test) {
+        var level = test.getLevel();
+        var from = test.absoluteVec(new net.minecraft.world.phys.Vec3(1, 12, 1));
+        var cow = EntityTypes.COW.create(level, EntitySpawnReason.COMMAND);
+        cow.setPos(from.add(6, 0, 0));
+        var skeleton = EntityTypes.SKELETON.create(level, EntitySpawnReason.COMMAND);
+        var pillager = EntityTypes.PILLAGER.create(level, EntitySpawnReason.COMMAND);
+        for (var mob : List.of(skeleton, pillager)) {
+            mob.setPos(from);
+            mob.getRandom().setSeed(94);
+            var weapon = new ItemStack(mob == skeleton ? Items.BOW : Items.CROSSBOW);
+            mob.setItemSlot(EquipmentSlot.MAINHAND, weapon);
+            boolean sawSpecial = false, sawAmethyst = false;
+            for (int i = 0; i < 60 && !(sawSpecial && sawAmethyst); i++) {
+                if (mob == skeleton) skeleton.performRangedAttack(cow, 1);
+                else {
+                    var crossbow = (net.minecraft.world.item.CrossbowItem) weapon.getItem();
+                    crossbow.onUseTick(level, pillager, weapon, weapon.getUseDuration(pillager) - net.minecraft.world.item.CrossbowItem.getChargeDuration(weapon, pillager) - 1);
+                    crossbow.performShooting(level, pillager, net.minecraft.world.InteractionHand.MAIN_HAND, weapon, 2f, 0f, cow);
+                }
+                var shots = level.getEntitiesOfClass(Arrow.class, mob.getBoundingBox().inflate(3), a -> a.getOwner() == mob);
+                test.assertValueEqual(shots.size(), 1, "A ranged attack creates one projectile");
+                var arrow = shots.getFirst();
+                var ammo = arrow.getPickupItemStackOrigin();
+                sawAmethyst |= ArrowInlays.of(ammo).level(ArrowInlays.Kind.AMETHYST) == 1;
+                sawSpecial |= !ammo.is(Items.ARROW);
+                arrow.discard();
+            }
+            test.assertTrue(sawSpecial && sawAmethyst, "The actual mob projectile retains its rolled shaft and gem");
+        }
+        test.succeed();
+    }
+
+    @GameTest
+    public void fletcherRolledOffers(GameTestHelper test) {
+        var level = test.getLevel();
+        for (int rank = 1; rank <= 5; rank++) {
+            var villager = EntityTypes.VILLAGER.create(level, EntitySpawnReason.COMMAND);
+            villager.setVillagerData(villager.getVillagerData().withProfession(level.registryAccess(), VillagerProfession.FLETCHER).withLevel(rank));
+            for (var trade : villager.getOffers()) {
+                var price = trade.getBaseCostA();
+                var result = trade.getResult();
+                int cost = price.getCount(), sold = result.getCount();
+                boolean valid = switch (rank) {
+                    case 1 -> price.is(Items.COBWEB) ? cost >= 15 && cost <= 20 && result.is(Items.EMERALD)
+                        : cost == 1 && result.is(Items.ARROW) && sold >= 8 && sold <= 16 && ArrowInlays.of(result).level(ArrowInlays.Kind.RESIN) == 1;
+                    case 2 -> price.is(Items.FEATHER) ? cost >= 10 && cost <= 15 && result.is(Items.EMERALD)
+                        : result.is(Items.BOW) && cost >= 2 && cost <= 3;
+                    case 3 -> result.is(MeowFletching.BARBED_PATTERN) || result.is(Items.RESIN_CLUMP) && cost >= 2 && cost <= 4 && sold >= 1 && sold <= 2;
+                    case 4 -> result.is(MeowFletching.PULSE_PATTERN) ? cost >= 10 && cost <= 18 : result.is(MeowFletching.COPPER_QUIVER) && cost >= 4 && cost <= 10;
+                    default -> result.is(MeowFletching.ANCIENT_QUIVER_CLASP) || ArrowInlays.complete(result) && sold >= 8 && sold <= 16 && cost >= 2 && cost <= 6;
+                };
+                test.assertTrue(valid, "Unexpected offer at level " + rank + ": " + price + " for " + result);
+            }
+            test.assertValueEqual(villager.getOffers().size(), rank == 5 ? 3 : 2, "Offers generated at level " + rank);
+        }
+        test.succeed();
+    }
+}

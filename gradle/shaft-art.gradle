@@ -39,6 +39,18 @@ def shaftArt = tasks.register('generateShaftArt') {
             }
         }
         def rgba = { String hex -> (0xFF000000L | Long.parseLong(hex, 16)) as int }
+        def feather = ImageIO.read(file('src/main/resources/assets/meow_fletching/textures/item/fletching.png'))
+        for (int y = 0; y < feather.height; y++) {
+            for (int x = 0; x < feather.width; x++) {
+                def color = new java.awt.Color(feather.getRGB(x, y), true)
+                if (!color.alpha || color.red > color.green + 7) continue
+                int light = color.green
+                feather.setRGB(x, y, rgba(light < 105 ? '425476' : light < 152 ? '7088A9' : light < 205 ? 'ADBFE2' : 'E4EFFF'))
+            }
+        }
+        def featherFile = new File(assets, 'textures/item/boosted_fletching.png')
+        featherFile.parentFile.mkdirs()
+        ImageIO.write(feather, 'png', featherFile)
         shafts.each { material, palette ->
             def colors = [:]
             wood.eachWithIndex { hex, i -> colors[rgba(hex)] = rgba(palette[i]) }

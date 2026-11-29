@@ -49,8 +49,22 @@ public final class FletchingGameTest {
         var result = recipe.assemble(grid);
         context.assertTrue(result.is(MeowFletching.QUIVER) && result.getCount() == 1, "The shaped recipe yields one quiver");
 
+        context.assertFalse(result.has(MeowFletching.QUIVER_PAINT), "An uncolored bundle leaves both leather panels natural");
+        for (var color : net.minecraft.world.item.DyeColor.VALUES) {
+            var dyed = new ItemStack(Items.DYED_BUNDLE.pick(color));
+            var dyedGrid = CraftingInput.of(3, 3, List.of(empty, leather, empty, string, dyed, string, leather, leather, leather));
+            context.assertTrue(recipe.matches(dyedGrid, level), "The quiver recipe accepts an empty " + color + " bundle");
+            var actual = recipes.getRecipeFor(RecipeType.CRAFTING, dyedGrid, level).orElseThrow().value().assemble(dyedGrid);
+            int rgb = color.getTextureDiffuseColor() & 0xffffff;
+            var panels = new QuiverPaint(java.util.Map.of(QuiverPaint.Part.UPPER, rgb, QuiverPaint.Part.LOWER, rgb));
+            context.assertTrue(actual.is(MeowFletching.QUIVER) && panels.equals(actual.get(MeowFletching.QUIVER_PAINT)), "Both leather panels inherit " + color);
+            dyed.set(DataComponents.BUNDLE_CONTENTS, BundleContents.EMPTY.copyWithContents(List.of(leather.copy()).stream()));
+            var filledColor = CraftingInput.of(3, 3, List.of(empty, leather, empty, string, dyed, string, leather, leather, leather));
+            context.assertFalse(recipes.getRecipeFor(RecipeType.CRAFTING, filledColor, level).isPresent(), "Filled " + color + " bundle is protected");
+        }
+
         var filled = bundle.copy();
-        filled.set(DataComponents.BUNDLE_CONTENTS, BundleContents.EMPTY.copyWithContents(List.of(leather).stream()));
+        filled.set(DataComponents.BUNDLE_CONTENTS, BundleContents.EMPTY.copyWithContents(List.of(leather.copy()).stream()));
         var filledGrid = CraftingInput.of(3, 3, List.of(
             empty, leather, empty, string, filled, string, leather, leather, leather));
         context.assertFalse(recipe.matches(filledGrid, level), "Crafting cannot consume a player's stored items");
@@ -308,7 +322,7 @@ public final class FletchingGameTest {
         plain.applyOnProjectileSpawned(level, new ItemStack(Items.BOW));
         float health = cow.getHealth();
         context.assertTrue(health == cow.getMaxHealth() && !plain.isRemoved(), "Base End ammunition takes ordinary flight");
-        var enhanced = ShaftUpgrade.RIFT_STRIKE.upgrade(basic).result();
+        var enhanced = ArrowInlays.apply(ShaftUpgrade.RIFT_STRIKE.upgrade(basic).result(), new ItemStack(Items.RESIN_CLUMP)).result();
         var wall = BlockPos.containing(from.add(2, 0, 0));
         level.setBlockAndUpdate(wall, Blocks.STONE.defaultBlockState());
         var blocked = new TestShot(level, enhanced.copy(), Items.CROSSBOW);
@@ -350,7 +364,7 @@ public final class FletchingGameTest {
         menu.clicked(HOLDER, 0, ContainerInput.PICKUP, player);
         menu.getSlot(4).set(new ItemStack(Items.ARROW, 8));
         menu.clicked(4, 0, ContainerInput.QUICK_MOVE, player);
-        context.assertValueEqual(menu.slots.size(), FIRST_PATTERN_SLOT + BlueprintShelf.SIZE, "The table has no editable pockets");
+        context.assertTrue(menu.slots.stream().filter(slot -> slot.index >= HOLDER && slot.isActive()).count() == 1, "Only the quiver holder is editable on its tab");
         context.assertFalse(menu.clickMenuButton(player, FIRST_LAYOUT + 2), "The retired three-pocket layout cannot be requested");
         context.assertValueEqual(Quiver.contents(menu.quiver()).getFirst().getCount(), 49, "Table shift-click leaves ammunition in inventory");
         context.assertTrue(menu.clickMenuButton(player, FIRST_LAYOUT + 3), "The table can reconfigure a filled quiver");
@@ -967,7 +981,7 @@ public final class FletchingGameTest {
             "Unrecoverable arrows cannot create ammunition");
         var floor = context.absolutePos(new BlockPos(1, 1, 1));
         level.setBlockAndUpdate(floor, Blocks.STONE.defaultBlockState());
-        var embedded = new TestShot(level, ArrowParts.END_COMPLETE.item, Items.BOW);
+        var embedded = new TestShot(level, ArrowInlays.apply(new ItemStack(ArrowParts.END_COMPLETE.item), new ItemStack(Items.RESIN_CLUMP)).result(), Items.BOW);
         embedded.setPos(pos);
         embedded.setDeltaMovement(0, -1, 0);
         level.addFreshEntity(embedded);

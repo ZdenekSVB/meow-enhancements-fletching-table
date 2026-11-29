@@ -2,6 +2,15 @@ package dev.meow.fletching.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import dev.meow.fletching.ArrowParts;
+import dev.meow.fletching.ArrowInlays;
+import dev.meow.fletching.MeowFletching;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.damagesource.DamageSource;
 import dev.meow.fletching.ArrowAppearance;
 import dev.meow.fletching.BlazeEmbers;
 import dev.meow.fletching.BreezeArrows;
@@ -20,7 +29,6 @@ import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.ModifyArg;
 
 @Mixin(AbstractArrow.class)
 abstract class ArrowImpactMixin {
@@ -73,15 +81,31 @@ abstract class ArrowImpactMixin {
         }
     }
 
-    // Vanilla already returns the stack on a failed, slow ricochet. Handle only terminal successful hits.
+    @Unique private static boolean meow$survives(AbstractArrow arrow) {
+        var stack = arrow.getPickupItemStackOrigin();
+        var parts = ArrowParts.appearance(stack.getItem());
+        return parts == null || arrow.getRandom().nextInt(100) < ArrowInlays.of(stack).recovery(parts);
+    }
+
+    @WrapOperation(method = "onHitEntity", at = @At(value = "INVOKE",
+        target = "Lnet/minecraft/world/entity/projectile/arrow/AbstractArrow;spawnAtLocation(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/item/ItemStack;F)Lnet/minecraft/world/entity/item/ItemEntity;"))
+    private ItemEntity meow$recoverRicochet(AbstractArrow arrow, ServerLevel level, ItemStack stack, float offset,
+                                            Operation<ItemEntity> original) {
+        return meow$survives(arrow) ? original.call(arrow, level, stack, offset) : null;
+    }
+
+    // Vanilla handles the ricochet drop separately from terminal hits.
     @Inject(method = "onHitEntity", at = {
         @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/projectile/arrow/AbstractArrow;discard()V", ordinal = 0),
         @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/projectile/arrow/AbstractArrow;discard()V", ordinal = 1)})
-    private void meow$returnAttunedArrow(EntityHitResult hit, CallbackInfo ci) {
+    private void meow$returnSurvivingArrow(EntityHitResult hit, CallbackInfo ci) {
         var arrow = (AbstractArrow) (Object) this;
         var stack = arrow.getPickupItemStackOrigin();
-        if (arrow.pickup == AbstractArrow.Pickup.ALLOWED && stack.has(dev.meow.fletching.MeowFletching.ATTUNED)
-            && arrow.level() instanceof ServerLevel level) arrow.spawnAtLocation(level, stack.copyWithCount(1));
+        if (arrow.pickup == AbstractArrow.Pickup.ALLOWED && ArrowParts.appearance(stack.getItem()) != null
+            && arrow.level() instanceof ServerLevel level && meow$survives(arrow)) {
+            var drop = arrow.spawnAtLocation(level, stack.copyWithCount(1));
+            if (drop != null) drop.setPos(hit.getLocation());
+        }
     }
 
     @Inject(method = "onHitBlock", at = @At("TAIL"))
@@ -89,21 +113,32 @@ abstract class ArrowImpactMixin {
         var arrow = (AbstractArrow) (Object) this;
         if (meow$isBlaze() && arrow.level() instanceof ServerLevel level && !arrow.isInWater())
             BlazeEmbers.ignite(level, arrow, hit);
+        if (arrow.level() instanceof ServerLevel && !meow$survives(arrow)) arrow.discard();
     }
     // Vanilla scales impact by speed. Normalize our launch penalty before vanilla rounds and rolls a crit.
     @ModifyExpressionValue(method = "onHitEntity", at = @At(value = "INVOKE",
         target = "Lnet/minecraft/world/phys/Vec3;length()D", ordinal = 0))
     private double meow$referenceSpeed(double speed) {
         var arrow = (AbstractArrow) (Object) this;
+        if (arrow.getPickupItemStackOrigin().has(MeowFletching.BOOSTED_FLIGHT)) return speed / ArrowInlays.BOOST_SPEED;
         ArrowParts parts = ArrowParts.incomplete(arrow.getPickupItemStackOrigin());
         return parts != null && !parts.feathered ? speed / ArrowParts.UNFLETCHED_SPEED : speed;
     }
 
-    @ModifyArg(method = "onHitEntity", at = @At(value = "INVOKE",
-        target = "Lnet/minecraft/world/entity/Entity;hurtOrSimulate(Lnet/minecraft/world/damagesource/DamageSource;F)Z"), index = 1)
-    private float meow$tipDamage(float damage) {
+    @WrapOperation(method = "onHitEntity", at = @At(value = "INVOKE",
+        target = "Lnet/minecraft/world/entity/Entity;hurtOrSimulate(Lnet/minecraft/world/damagesource/DamageSource;F)Z"))
+    private boolean meow$tipDamage(Entity target, DamageSource source, float damage, Operation<Boolean> original) {
         var arrow = (AbstractArrow) (Object) this;
-        var parts = ArrowParts.appearance(arrow.getPickupItemStackOrigin().getItem());
-        return parts == null ? damage : damage * (parts.tipped ? parts.material.damage : 0.5f);
+        var stack = arrow.getPickupItemStackOrigin();
+        var parts = ArrowParts.appearance(stack.getItem());
+        if (parts == null) return original.call(target, source, damage);
+        var upgrades = ArrowInlays.of(stack);
+        float adjusted = damage * (parts.tipped ? parts.material.damage : 0.5f) * upgrades.damageMultiplier(target.getType());
+        boolean hit = original.call(target, source, adjusted);
+        if (hit && upgrades.level(ArrowInlays.Kind.SLIME) > 0 && target instanceof LivingEntity living && target.level() instanceof ServerLevel) {
+            living.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 100), arrow.getOwner());
+            living.addEffect(new MobEffectInstance(MobEffects.OOZING, 200), arrow.getOwner());
+        }
+        return hit;
     }
 }

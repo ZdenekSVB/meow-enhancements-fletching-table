@@ -5,32 +5,16 @@ import net.minecraft.core.NonNullList;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemContainerContents;
-import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.CraftingInput;
-import net.minecraft.world.item.crafting.CraftingRecipe;
-import net.minecraft.world.item.crafting.PlacementInfo;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.ShapedRecipe;
-import net.minecraft.world.item.crafting.display.RecipeDisplay;
-import net.minecraft.world.level.Level;
 
-public record QuiverUpgradeRecipe(ShapedRecipe shape) implements CraftingRecipe {
+public record QuiverUpgradeRecipe(ShapedRecipe shape) implements ShapedQuiverRecipe {
     public static final RecipeSerializer<QuiverUpgradeRecipe> SERIALIZER = new RecipeSerializer<>(
         ShapedRecipe.MAP_CODEC.xmap(QuiverUpgradeRecipe::new, QuiverUpgradeRecipe::shape),
         ShapedRecipe.STREAM_CODEC.map(QuiverUpgradeRecipe::new, QuiverUpgradeRecipe::shape));
 
     @Override public RecipeSerializer<QuiverUpgradeRecipe> getSerializer() { return SERIALIZER; }
-    @Override public CraftingBookCategory category() { return shape.category(); }
-    @Override public String group() { return shape.group(); }
-    @Override public boolean showNotification() { return shape.showNotification(); }
-    @Override public PlacementInfo placementInfo() { return shape.placementInfo(); }
-    @Override public List<RecipeDisplay> display() { return shape.display(); }
-
-    @Override
-    public boolean matches(CraftingInput input, Level level) {
-        return shape.matches(input, level) && !assemble(input).isEmpty();
-    }
-
     @Override
     public ItemStack assemble(CraftingInput input) {
         ItemStack primary = ItemStack.EMPTY;

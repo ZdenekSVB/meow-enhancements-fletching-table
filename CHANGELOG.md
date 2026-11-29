@@ -2,6 +2,26 @@
 
 Nové číslo verze dostává větší herní změna nebo ucelená sada funkcí. Drobné úpravy textů a vzhledu sbíráme do příštího vydání.
 
+## 1.9.0 · Vylepšování a návrat šípů
+
+- Na nové boční záložce **Vylepšení** polož vlevo kompletní šíp a vedle něj materiál. Jeden kus materiálu vystačí až na čtyři stejné šípy. Cena se odečte při převzetí výsledku.
+- Dřík při dopadu na blok nebo po konečném zásahu tvora rozhoduje o přežití šípu. Dřevo má 20 %, ohnivá a větrná tyč po 35 %, bambus 40 %, kost 50 %, měď 70 % a endová tyč 80 %. Přeživší šíp si uchová výbavu i jméno. Běžná pravidla pro sbírání střel zůstávají v platnosti.
+- Pryskyřice přičte 20 procentních bodů k šanci na přežití. Sliz přidá při zásahu Zpomalení na 5 sekund a Oozing na 10 sekund. Obě vylepšení mají jednu úroveň.
+- Prismarin I dá šípu ve vodě odpor vzduchu a přidá 10 % poškození proti vodním tvorům. Prismarin II ve vodě ztratí za tick jen 0,1 % rychlosti a bonus vzroste na 25 %. Křemen přidá 10 / 25 % proti tvorům Netheru, ametyst 10 / 15 % proti všem. Různé bonusy k poškození se sčítají.
+- Jeden střep ozvěny odemkne druhý slot. Do něj můžeš dát jiný materiál nebo získat druhou úroveň prismarinu, křemene či ametystu. Schopnost dříku získaná z nákresu funguje vedle obou slotů.
+- Čtyři větrné náboje v kříži kolem jednoho letového opeření vytvoří jedno větrem posílené opeření. Osm nábojů okolo obyčejného pírka vyrobí čtyři stejné kusy. Při sestavování či výměně opeření ho vlož do pravého slotu na záložce střeliva. Zvyšuje počáteční rychlost o 25 % a prodlužuje dostřel.
+- Při výrobě koženého toulce určí prázdný obarvený vak barvu horního a spodního koženého dílu. Popruh a pásky si ponechají svůj původní vzhled. Funguje všech 16 barev i původní recept s přírodním vakem.
+- Kostlivci vybírají mezi kostí (60 %), dřevem (25 %), bambusem (10 %) a mědí (5 %). Plenitelé používají dřevo (70 %), kost (20 %) a bambus (10 %). Hrot plenitele je běžný v 50 %, průrazný ve 25 % a ozubený ve 25 % případů. Oba druhy mají při volbě střeliva navíc 20% šanci na Ametyst I.
+- Nové nabídky šípaře používají základní ceny uvedené níže. Starší uložené obchody si ponechají cenu a počet využití.
+
+| Úroveň šípaře | Nabídky |
+|---|---|
+| Nováček | Koupí 15–20 pavučin za smaragd. Za smaragd prodá 8–16 běžných dřevěných šípů s pryskyřicí. |
+| Učeň | Koupí 10–15 pírek za smaragd. Luk stojí 2–3 smaragdy. |
+| Tovaryš | 1–2 kusy pryskyřice za 2–4 smaragdy a dosavadní nákres ozubeného hrotu. |
+| Expert | Redstonový nákres za 10–18 smaragdů a měděný toulec za 4–10 smaragdů. |
+| Mistr | Dvě nabídky 8–16 kompletních šípů za 2–6 smaragdů. Hrot je průrazný nebo ozubený, z pazourku nebo železa. Dřík může být dřevěný, měděný, kostěný či bambusový. Prastará spona je zaručený třetí obchod. |
+
 ## 1.8.0 · Čtyřbarevné toulce a osm přihrádek
 
 - Na pracovním stole můžeš obarvit až čtyři části toulce současně. Barvivo nahoře patří hornímu dílu, dole spodnímu, vlevo ramennímu popruhu a vpravo páskům. Kovová přezka nebo kožené zapínání si ponechává barvu materiálu.
@@ -13,8 +33,6 @@ Nové číslo verze dostává větší herní změna nebo ucelená sada funkcí.
 ## Odložené nápady
 
 - Samostatné šipky do kuše. Vrátíme se k nim, až budou mít vlastní herní využití. Luk i kuše zatím sdílejí šípy.
-- Odlišná životnost dřevěných, kostěných a bambusových dříků.
-- Další možnosti pro vesnického šípaře nad rámec prastaré spony.
 
 ## 1.7.0 · Vylepšování toulců a prastará spona
 

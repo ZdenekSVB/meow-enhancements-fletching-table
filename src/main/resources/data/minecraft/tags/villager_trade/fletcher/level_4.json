@@ -1,0 +1,7 @@
+{
+  "replace": true,
+  "values": [
+    "meow_fletching:fletcher/redstone_blueprint",
+    "meow_fletching:fletcher/copper_quiver"
+  ]
+}

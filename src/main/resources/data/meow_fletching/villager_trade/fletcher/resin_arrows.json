@@ -1,0 +1,27 @@
+{
+  "wants": {
+    "id": "minecraft:emerald",
+    "count": 1
+  },
+  "gives": {
+    "id": "minecraft:arrow",
+    "components": {
+      "meow_fletching:arrow_inlays": {
+        "effects": [
+          "resin"
+        ]
+      }
+    }
+  },
+  "max_uses": 12,
+  "reputation_discount": 0.05,
+  "xp": 2,
+  "given_item_modifier": {
+    "type": "minecraft:set_count",
+    "count": {
+      "type": "minecraft:uniform",
+      "min": 8,
+      "max": 16
+    }
+  }
+}

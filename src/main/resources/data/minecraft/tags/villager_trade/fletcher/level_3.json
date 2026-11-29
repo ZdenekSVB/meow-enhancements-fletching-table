@@ -1,4 +1,7 @@
 {
-  "replace": false,
-  "values": ["meow_fletching:fletcher/barbed_pattern"]
+  "replace": true,
+  "values": [
+    "meow_fletching:fletcher/resin_clumps",
+    "meow_fletching:fletcher/barbed_pattern"
+  ]
 }

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "WWW",
+    "WFW",
+    "WWW"
+  ],
+  "key": {
+    "W": "minecraft:wind_charge",
+    "F": "minecraft:feather"
+  },
+  "result": {
+    "id": "meow_fletching:boosted_fletching",
+    "count": 4
+  },
+  "group": "meow_fletching:wind_charged_trim_feather"
+}

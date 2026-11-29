@@ -23,7 +23,7 @@ public final class FletchingScreen extends AbstractContainerScreen<FletchingMenu
     private static final String[] TABLE_SLOTS = {"tip", "base", "feather", "output"};
     private static final int ICON_TAB_WIDTH = 24;
     private final Button[] layouts = new Button[Quiver.LAYOUTS.size()];
-    private final Button[] tabs = new Button[3];
+    private final Button[] tabs = new Button[4];
     private final Button[] orders = new Button[PocketOrder.values().length];
     private final Button[] heads = new Button[HeadShape.values().length];
     private ItemContainerContents shownContents;
@@ -43,11 +43,13 @@ public final class FletchingScreen extends AbstractContainerScreen<FletchingMenu
         super.init();
         Component ammo = label("tab.ammo"), quiver = label("tab.quiver");
         var blueprints = label("tab.blueprints");
-        int desired = 28 + Math.max(font.width(blueprints), Math.max(font.width(ammo), font.width(quiver)));
+        var inlays = label("tab.inlays");
+        int desired = 28 + Math.max(Math.max(font.width(blueprints), font.width(inlays)), Math.max(font.width(ammo), font.width(quiver)));
         int tabWidth = desired <= leftPos ? desired : ICON_TAB_WIDTH;
         addTab(4, tabWidth, ammo, new ItemStack(Items.BOW), FletchingMenu.ARROWS_TAB);
         addTab(33, tabWidth, quiver, new ItemStack(MeowFletching.QUIVER), FletchingMenu.QUIVERS_TAB);
         addTab(62, tabWidth, blueprints, new ItemStack(MeowFletching.PIERCING_PATTERN), FletchingMenu.BLUEPRINTS_TAB);
+        addTab(91, tabWidth, inlays, new ItemStack(Items.AMETHYST_SHARD), FletchingMenu.INLAYS_TAB);
         for (int i = 0; i < layouts.length; i++) {
             int count = Quiver.LAYOUTS.get(i);
             int id = FletchingMenu.FIRST_LAYOUT + count - 1;
@@ -149,7 +151,7 @@ public final class FletchingScreen extends AbstractContainerScreen<FletchingMenu
     }
 
     private void addTab(int yOffset, int tabWidth, Component name, ItemStack icon, int id) {
-        int index = id == FletchingMenu.BLUEPRINTS_TAB ? 2 : id;
+        int index = id == FletchingMenu.INLAYS_TAB ? 3 : id == FletchingMenu.BLUEPRINTS_TAB ? 2 : id;
         tabs[index] = addRenderableWidget(new Button(leftPos - tabWidth, topPos + yOffset, tabWidth, 27, name,
             button -> select(id), supplier -> supplier.get()) {
             @Override
@@ -233,7 +235,9 @@ public final class FletchingScreen extends AbstractContainerScreen<FletchingMenu
         super.extractRenderState(graphics, mouseX, mouseY, delta);
         if (hoveredSlot != null && !hoveredSlot.hasItem() && menu.getCarried().isEmpty()) {
             int i = hoveredSlot.index;
-            if (i >= FletchingMenu.FIRST_PATTERN_SLOT)
+            if (i == FletchingMenu.INLAY_ARROW || i == FletchingMenu.INLAY_MATERIAL)
+                graphics.setTooltipForNextFrame(font, label(i == FletchingMenu.INLAY_ARROW ? "inlay.arrow" : "inlay.ingredients"), mouseX, mouseY);
+            else if (i >= FletchingMenu.FIRST_PATTERN_SLOT)
                 graphics.setTooltipForNextFrame(font, BlueprintShelf.pattern(i - FletchingMenu.FIRST_PATTERN_SLOT).getDefaultInstance().getHoverName(), mouseX, mouseY);
             else if (i == FletchingMenu.UPGRADE_SLOT && hoveredSlot.isActive())
                 graphics.setTooltipForNextFrame(font, menu.upgradeOption().ingredient.getDefaultInstance().getHoverName(), mouseX, mouseY);
@@ -268,13 +272,36 @@ public final class FletchingScreen extends AbstractContainerScreen<FletchingMenu
             }
             return;
         }
+        if (menu.activeTab() == FletchingMenu.INLAYS_TAB) {
+            graphics.text(font, label("inlay.arrow"), x + 10, y + 30, 0xFF514539, false);
+            graphics.text(font, label("inlay.material"), x + 67, y + 30, 0xFF514539, false);
+            for (int slotIndex : new int[]{FletchingMenu.INLAY_ARROW, FletchingMenu.INLAY_MATERIAL}) {
+                var slot = menu.getSlot(slotIndex);
+                if (!slot.hasItem()) {
+                    graphics.fakeItem(new ItemStack(slotIndex == FletchingMenu.INLAY_ARROW ? Items.ARROW : Items.AMETHYST_SHARD), x + slot.x, y + slot.y);
+                    graphics.fill(x + slot.x, y + slot.y, x + slot.x + 16, y + slot.y + 16, 0xBFADA28F);
+                }
+            }
+            var arrow = menu.getSlot(FletchingMenu.INLAY_ARROW).getItem();
+            var upgrades = dev.meow.fletching.ArrowInlays.of(arrow);
+            var result = menu.getSlot(FletchingMenu.OUTPUT).getItem();
+            Component info;
+            if (arrow.isEmpty()) info = label("inlay.batch");
+            else if (result.isEmpty()) info = Component.translatable("meow_fletching.inlay.slots", upgrades.effects().size(), upgrades.capacity());
+            else {
+                var next = dev.meow.fletching.ArrowInlays.of(result);
+                info = Component.translatable("meow_fletching.inlay.preview", upgrades.effects().size(), upgrades.capacity(), next.effects().size(), next.capacity());
+            }
+            graphics.text(font, info, x + 10, y + 70, 0xFF514539, false);
+            graphics.text(font, Component.literal("+"), x + 54, y + 50, 0xFF756444, false);
+        }
         var ingredient = menu.getSlot(FletchingMenu.UPGRADE_SLOT);
         if (ingredient.isActive() && !ingredient.hasItem()) {
             graphics.fakeItem(new ItemStack(menu.upgradeOption().ingredient), x + ingredient.x, y + ingredient.y);
             graphics.fill(x + ingredient.x, y + ingredient.y, x + ingredient.x + 16, y + ingredient.y + 16, 0xBFADA28F);
         }
         var upgrade = menu.upgradeOption();
-        if (!menu.quiversTab() && upgrade != null) {
+        if (menu.activeTab() == FletchingMenu.ARROWS_TAB && upgrade != null) {
             graphics.text(font, label(upgrade.label), x + 10, y + 66, 0xFF514539, false);
             graphics.text(font, label(menu.supports(upgrade) ? (upgrade.ingredient == Items.REDSTONE ? "upgrade.cost.redstone" : "upgrade.cost") : "upgrade.locked"), x + 10, y + 77, 0xFF5C4C36, false);
         }

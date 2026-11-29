@@ -61,7 +61,9 @@ public final class ArrowParts {
     public static final ArrowParts COPPER_BARBED = of(Body.COPPER, MeowFletching.BARBED_POINT, true);
 
     public enum Body {
-        WOOD, BLAZE, END, BREEZE, COPPER, BONE, BAMBOO;
+        WOOD(20), BLAZE(35), END(80), BREEZE(35), COPPER(70), BONE(50), BAMBOO(40);
+        public final int recovery;
+        Body(int recovery) { this.recovery = recovery; }
 
         public static Body fromRaw(Item item) {
             if (item == Items.BONE) return BONE;
