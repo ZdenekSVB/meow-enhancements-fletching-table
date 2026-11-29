@@ -4,8 +4,13 @@ import com.mojang.serialization.Codec;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.core.BlockPos;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LayeredCauldronBlock;
 import net.minecraft.world.item.component.DyedItemColor;
 
 public record QuiverPaint(Map<Part, Integer> colors) {
@@ -24,6 +29,18 @@ public record QuiverPaint(Map<Part, Integer> colors) {
 
         Part(String name, int dx, int dy) { this.name = name; this.dx = dx; this.dy = dy; }
         @Override public String getSerializedName() { return name; }
+    }
+
+    public static boolean wash(ItemStack quiver, Level level, BlockPos pos) {
+        var paint = quiver.get(MeowFletching.QUIVER_PAINT);
+        if (paint == null || paint.colors().isEmpty()) return false;
+        var state = level.getBlockState(pos);
+        if (!state.is(Blocks.WATER_CAULDRON)) return false;
+        if (!level.isClientSide()) {
+            quiver.remove(MeowFletching.QUIVER_PAINT);
+            LayeredCauldronBlock.lowerFillLevel(state, level, pos);
+        }
+        return true;
     }
 
     public QuiverPaint apply(Part part, DyeColor dye) {

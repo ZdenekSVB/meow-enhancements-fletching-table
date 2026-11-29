@@ -64,6 +64,7 @@ public final class QuiverMenu extends AbstractContainerMenu {
     public int extraHeight() { return 24 * ((pocketCount() - 1) / 4); }
     public int pocketCount() { return data.pocketCount(); }
     public int inventorySlot() { return data.inventorySlot(); }
+    public PocketOrder pocketOrder() { return Quiver.order(inventory.getItem(data.inventorySlot())); }
     public int selectedPocket() { return Quiver.selection(inventory.getItem(data.inventorySlot())); }
 
     private boolean isOpenQuiverSlot(Slot slot) {

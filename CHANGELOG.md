@@ -4,6 +4,11 @@ Nové číslo verze dostává větší herní změna nebo ucelená sada funkcí.
 
 ## Připraveno pro příští vydání
 
+- Boční vítr při jednom průletu odhodí běžného moba na rovném kameni přibližně o 2–3 bloky ve vzdálenosti 1,25 bloku od dráhy. Síla odhozu při nárazu větrného šípu vzrostla o 25 %.
+- Vystřelená lopata vykope zasažený blok. Z travnatého bloku získá běžná lopata hlínu, se Silk Touch celý travnatý blok.
+- Náhled a otevřený toulec zobrazují aktivní automatický režim výběru přihrádky. Alt + kolečko jej připomene i při hraní. Ruční režim ponechá náhled bez popisku.
+- Obarvený toulec lze vyprat pravým kliknutím na kotel s vodou nebo vhozením dovnitř. Jedna hladina vody smyje všechny barvy a zachová obsah i nastavení.
+
 - Ke dvěma běžným mistrovským obchodům přibude jeden stálý bonus. Se stejnou pravděpodobností šípař nabídne vzor ozubeného hrotu za 12 smaragdů, vzor průrazného hrotu za 12 nebo prastarou sponu toulce za 24. Nabídky se upraví i šípařům ze starších světů.
 - Barvivo vystřelené z kuše přebarví obě poloviny volné postele při zásahu do čela i do nohou. Obsazenost se kontroluje na obou polovinách.
 - U vystřelených krumpáčů je ověřená stejná kořist jako při ruční těžbě. Fortune násobí výnos podle typu rudy, Silk Touch zachová blok i při posledním použití krumpáče. Vytěžení se počítá střelci. V režimu Adventure se respektuje seznam bloků, které smí vystřelený nástroj těžit.

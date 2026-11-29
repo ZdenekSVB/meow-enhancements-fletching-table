@@ -131,8 +131,8 @@ public final class CrossbowPayload extends ThrowableItemProjectile {
         }
         if (cargo.is(Items.GOLDEN_DANDELION)) return;
         boolean miningTarget = isTool(cargo) && toolMatches(cargo, state);
-        // Shovels and hoes can make paths and farmland. An axe hitting timber should harvest it.
-        boolean useFirst = !miningTarget || cargo.is(ItemTags.SHOVELS) || cargo.is(ItemTags.HOES);
+        // A fired shovel only digs. Hoes can still till soil before trying to harvest.
+        boolean useFirst = !cargo.is(ItemTags.SHOVELS) && (!miningTarget || cargo.is(ItemTags.HOES));
         if (useFirst && mayAct(level, player, pos.relative(hit.getDirection()))
             && cargo.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, hit)).consumesAction()) return;
         if (miningTarget) harvest(player, cargo, pos, state);

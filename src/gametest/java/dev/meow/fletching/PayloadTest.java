@@ -203,11 +203,11 @@ public final class PayloadTest {
             player.setItemInHand(InteractionHand.MAIN_HAND, pick.copy());
             oreLoot.setSeed(seed);
             test.assertTrue(player.gameMode.destroyBlock(target), "Hand mining harvested the control ore");
-            int manual = collectOreLoot(test, target, Items.DIAMOND, true);
+            int manual = collectBlockLoot(test, target, Items.DIAMOND, true);
             level.setBlockAndUpdate(target, Blocks.DIAMOND_ORE.defaultBlockState());
             oreLoot.setSeed(seed);
-            firePickIntoOre(test, player, target, pick);
-            int shot = collectOreLoot(test, target, Items.DIAMOND, true);
+            fireMiningTool(test, player, target, pick);
+            int shot = collectBlockLoot(test, target, Items.DIAMOND, true);
             test.assertValueEqual(shot, manual, "Fortune III matched hand mining for roll " + seed);
             maximum = Math.max(maximum, shot);
         }
@@ -216,26 +216,44 @@ public final class PayloadTest {
         silk.enchant(enchantments.getOrThrow(Enchantments.SILK_TOUCH), 1);
         silk.setDamageValue(silk.getMaxDamage() - 1);
         level.setBlockAndUpdate(target, Blocks.DIAMOND_ORE.defaultBlockState());
-        firePickIntoOre(test, player, target, silk);
-        test.assertValueEqual(collectOreLoot(test, target, Items.DIAMOND_ORE, false), 1, "Silk Touch applies on the final use");
+        fireMiningTool(test, player, target, silk);
+        test.assertValueEqual(collectBlockLoot(test, target, Items.DIAMOND_ORE, false), 1, "Silk Touch applies on the final use");
         test.assertValueEqual(player.getStats().getValue(mined) - before, 25, "Every ore was mined by the shooter");
         test.succeed();
     }
 
-    private static void firePickIntoOre(GameTestHelper test, ServerPlayer player, BlockPos target, ItemStack pick) {
+    @GameTest
+    public void firedSilkShovelHarvestsGrass(GameTestHelper test) {
+        var level = test.getLevel();
+        var player = (ServerPlayer) test.makeMockServerPlayer(GameType.SURVIVAL);
+        setProgress(player, "two_birds_one_arrow", true);
+        var origin = test.absolutePos(new BlockPos(1, 4, 1));
+        var target = origin.south(4);
+        player.setPos(origin.getX() + .5, origin.getY() - 1.1, origin.getZ() + .5);
+        player.setXRot(0);
+        player.setYRot(0);
+        level.setBlockAndUpdate(target, Blocks.GRASS_BLOCK.defaultBlockState());
+        var shovel = new ItemStack(Items.IRON_SHOVEL);
+        shovel.enchant(level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.SILK_TOUCH), 1);
+        fireMiningTool(test, player, target, shovel);
+        test.assertValueEqual(collectBlockLoot(test, target, Items.GRASS_BLOCK, false), 1, "Silk Touch preserves grass");
+        test.succeed();
+    }
+
+    private static void fireMiningTool(GameTestHelper test, ServerPlayer player, BlockPos target, ItemStack tool) {
         var level = test.getLevel();
         var bow = new ItemStack(Items.CROSSBOW);
         player.setItemInHand(InteractionHand.MAIN_HAND, bow);
-        player.setItemInHand(InteractionHand.OFF_HAND, pick.copy());
+        player.setItemInHand(InteractionHand.OFF_HAND, tool.copy());
         chargeHeldCrossbow(player, InteractionHand.MAIN_HAND, bow);
-        test.assertTrue(player.getOffhandItem().isEmpty(), "The charged pick left the inventory");
+        test.assertTrue(player.getOffhandItem().isEmpty(), "The charged tool left the inventory");
         fireHeldTool(test, player, InteractionHand.MAIN_HAND, bow);
-        test.assertTrue(level.getBlockState(target).isAir(), "The fired pick mined the target ore");
-        var tools = level.getEntitiesOfClass(ItemEntity.class, new AABB(target).inflate(1), e -> e.getItem().is(pick.getItem()));
-        var expected = pick.copy();
-        expected.setDamageValue(pick.getDamageValue() + 1);
+        test.assertTrue(level.getBlockState(target).isAir(), "The fired tool mined the target block");
+        var tools = level.getEntitiesOfClass(ItemEntity.class, new AABB(target).inflate(1), e -> e.getItem().is(tool.getItem()));
+        var expected = tool.copy();
+        expected.setDamageValue(tool.getDamageValue() + 1);
         if (expected.getDamageValue() == expected.getMaxDamage()) {
-            test.assertTrue(tools.isEmpty(), "The broken pick left no duplicate tool");
+            test.assertTrue(tools.isEmpty(), "The broken tool left no duplicate tool");
         } else {
             test.assertTrue(tools.size() == 1 && ItemStack.matches(tools.getFirst().getItem(), expected),
                 "The original enchantments and one use of wear were returned at impact");
@@ -258,17 +276,17 @@ public final class PayloadTest {
         for (int tick = 0; tick < 6 && !shot.isRemoved(); tick++) shot.tick();
     }
 
-    private static int collectOreLoot(GameTestHelper test, BlockPos pos, Item item, boolean grantsXp) {
+    private static int collectBlockLoot(GameTestHelper test, BlockPos pos, Item item, boolean grantsXp) {
         var area = new AABB(pos).inflate(1);
         var level = test.getLevel();
         int count = 0;
         for (var drop : level.getEntitiesOfClass(ItemEntity.class, area)) {
-            test.assertTrue(drop.getItem().is(item), "Only the expected ore loot dropped");
+            test.assertTrue(drop.getItem().is(item), "Only the expected block loot dropped");
             count += drop.getItem().getCount();
             drop.discard();
         }
         var orbs = level.getEntitiesOfClass(ExperienceOrb.class, area);
-        test.assertValueEqual(!orbs.isEmpty(), grantsXp, "Ore XP follows the pick enchantment");
+        test.assertValueEqual(!orbs.isEmpty(), grantsXp, "Block XP follows the tool enchantment");
         orbs.forEach(ExperienceOrb::discard);
         return count;
     }
@@ -345,7 +363,9 @@ public final class PayloadTest {
         level.removeBlock(pos.above(), false);
         level.setBlockAndUpdate(pos, Blocks.GRASS_BLOCK.defaultBlockState());
         hit(test, player, pos, Items.IRON_SHOVEL);
-        test.assertTrue(level.getBlockState(pos).is(Blocks.DIRT_PATH), "Shovel makes a path");
+        test.assertTrue(level.getBlockState(pos).isAir(), "A shovel digs up the grass block");
+        test.assertTrue(level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(1)).stream()
+            .anyMatch(e -> e.getItem().is(Items.DIRT)), "Grass drops dirt for an ordinary shovel");
         level.setBlockAndUpdate(pos, Blocks.OAK_LOG.defaultBlockState());
         hit(test, player, pos, Items.IRON_AXE);
         test.assertTrue(level.getBlockState(pos).isAir(), "Axe harvests logs");

@@ -96,7 +96,8 @@ public final class BreezeArrowTest {
         var arrow = shoot(level, ammo, origin);
         arrow.setDeltaMovement(0.25, 0, 0);
         var target = cow(level, origin.add(0.6, -0.6, 1.1));
-        // Let this mob simulate its normal movement between pushes.
+        // Keep the mob inside the wake long enough to receive two consecutive pushes.
+        target.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE).setBaseValue(0.7);
         target.setNoAi(false);
         for (int tick = 0; tick < 2; tick++) {
             double before = target.getDeltaMovement().z;
@@ -139,6 +140,40 @@ public final class BreezeArrowTest {
             test.assertTrue(Math.abs(plain.getX() - upgraded.getX()) < 0.00001, "Horizontal travel stays the same");
             plain.discard();
             upgraded.discard();
+        }
+        test.succeed();
+    }
+
+    @GameTest
+    public void breezePushDistanceOnStone(GameTestHelper test) {
+        var level = test.getLevel();
+        var ground = test.absolutePos(new BlockPos(1, 54, 1));
+        for (int x = 0; x <= 5; x++) {
+            for (int z = -1; z <= 14; z++) level.setBlockAndUpdate(ground.offset(x, 0, z), Blocks.STONE.defaultBlockState());
+        }
+        var start = Vec3.atBottomCenterOf(ground.above());
+        for (boolean impact : new boolean[]{true, false}) {
+            var wall = ground.above().east(3);
+            if (impact) level.setBlockAndUpdate(wall, Blocks.STONE.defaultBlockState());
+            var target = cow(level, start.add(2.25, 0, 1.25));
+            target.setNoGravity(false);
+            target.setNoAi(false);
+            target.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED).setBaseValue(0);
+            target.setOnGround(true);
+            var ammo = new ItemStack(ArrowParts.BREEZE_COMPLETE.item);
+            if (!impact) ammo = ShaftUpgrade.CROSSWIND.upgrade(ammo).result();
+            var before = target.position();
+            var arrow = shoot(level, ammo, start.add(0, target.getBbHeight() * .5, 0));
+            arrow.tick();
+            arrow.discard();
+            for (int tick = 0; tick < 40; tick++) target.tick();
+            double distance = target.position().subtract(before).horizontalDistance();
+            com.mojang.logging.LogUtils.getLogger().info("Breeze horizontal displacement on stone at 1.25 blocks, {}: {}", impact ? "impact" : "single crosswind pass", distance);
+            // Previous tuning moved the same target 3.42 blocks on impact or 0.74 in a single pass.
+            if (impact) test.assertTrue(distance > 3.8, "A direct burst carries the bystander farther than before");
+            else test.assertTrue(distance >= 2.0 && distance <= 3.0, "One crosswind pass moves the mob two to three blocks");
+            target.discard();
+            if (impact) level.removeBlock(wall, false);
         }
         test.succeed();
     }

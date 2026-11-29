@@ -1,12 +1,20 @@
 package dev.meow.fletching.client;
 
+import dev.meow.fletching.PocketOrder;
 import dev.meow.fletching.Quiver;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 
 public record QuiverPreview(Quiver.Preview contents) implements ClientTooltipComponent {
     private static final int CELL = InventorySlotSprite.POCKET_SIZE;
+
+    static MutableComponent automaticMode(PocketOrder mode) {
+        return Component.translatable("meow_fletching.quiver.order.automatic",
+            Component.translatable("meow_fletching.quiver.order." + mode.getSerializedName()));
+    }
 
     @Override public int getWidth(Font font) { return contents.pockets().size() * CELL; }
     @Override public int getHeight(Font font) { return CELL + 4; }

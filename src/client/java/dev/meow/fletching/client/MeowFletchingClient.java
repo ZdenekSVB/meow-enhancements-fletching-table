@@ -4,7 +4,11 @@ import dev.meow.fletching.MeowFletching;
 import dev.meow.fletching.CycleQuiverPayload;
 import dev.meow.fletching.CycleQuiverSlotPayload;
 import dev.meow.fletching.Quiver;
+import dev.meow.fletching.PocketOrder;
 import net.minecraft.client.Minecraft;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.component.TooltipDisplay;
 import net.fabricmc.fabric.api.client.rendering.v1.ClientTooltipComponentCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
@@ -45,13 +49,24 @@ public final class MeowFletchingClient implements ClientModInitializer {
         var paintId = Identifier.fromNamespaceAndPath(MeowFletching.ID, "quiver_part");
         net.minecraft.client.color.item.ItemTintSources.ID_MAPPER.put(paintId, QuiverPartColor.CODEC);
         net.minecraft.client.renderer.item.properties.conditional.ConditionalItemModelProperties.ID_MAPPER.put(paintId, QuiverPartColor.CODEC);
-        net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback.EVENT.register((stack, context, flag, lines) ->
-            ArrowTooltip.append(stack, lines));
+        net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> {
+            ArrowTooltip.append(stack, lines);
+            if (Quiver.isQuiver(stack) && Quiver.order(stack) != PocketOrder.MANUAL
+                && stack.getOrDefault(DataComponents.TOOLTIP_DISPLAY, TooltipDisplay.DEFAULT).shows(DataComponents.CONTAINER)) {
+                lines.add(QuiverPreview.automaticMode(Quiver.order(stack)).withStyle(ChatFormatting.GRAY));
+            }
+        });
         QuiverSettings.initialize();
         KeyMappingHelper.registerKeyMapping(CYCLE);
         ClientHotbarScrollEvents.ALLOW.register((inventory, current, next, horizontal, vertical) -> {
-            if (vertical == 0 || !Minecraft.getInstance().hasAltDown() || !Quiver.canCycle(Quiver.find(inventory.player))
-                || !ClientPlayNetworking.canSend(CycleQuiverSlotPayload.TYPE)) return true;
+            if (vertical == 0 || !Minecraft.getInstance().hasAltDown()) return true;
+            var quiver = Quiver.find(inventory.player);
+            if (quiver.isEmpty()) return true;
+            if (Quiver.order(quiver) != PocketOrder.MANUAL) {
+                previewTicks = 45;
+                return false;
+            }
+            if (!Quiver.canCycle(quiver) || !ClientPlayNetworking.canSend(CycleQuiverSlotPayload.TYPE)) return true;
             ClientPlayNetworking.send(CycleQuiverSlotPayload.preferred(vertical < 0));
             previewTicks = 45;
             return false;
@@ -68,6 +83,11 @@ public final class MeowFletchingClient implements ClientModInitializer {
                 var preview = new QuiverPreview(contents);
                 int center = graphics.guiWidth() / 2, y = graphics.guiHeight() - 92;
                 preview.draw(graphics, client.font, center - preview.getWidth(client.font) / 2, y);
+                var mode = Quiver.order(quiver);
+                if (mode != PocketOrder.MANUAL) {
+                    graphics.centeredText(client.font, QuiverPreview.automaticMode(mode), center, y - 11, 0xFFF5DDA8);
+                    return;
+                }
                 var ammo = contents.pockets().get(contents.selected());
                 var name = ammo.isEmpty() ? Component.translatable("meow_fletching.quiver.empty_pocket") : ammo.getHoverName();
                 graphics.centeredText(client.font, name, center, y - 11, 0xFFFFFFFF);

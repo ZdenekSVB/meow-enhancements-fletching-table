@@ -16,6 +16,7 @@ import net.minecraft.world.inventory.tooltip.TooltipComponent;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.TooltipDisplay;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 
 public final class QuiverItem extends Item {
@@ -62,6 +63,12 @@ public final class QuiverItem extends Item {
             }
         }
         return true;
+    }
+
+    @Override
+    public InteractionResult useOn(UseOnContext context) {
+        return QuiverPaint.wash(context.getItemInHand(), context.getLevel(), context.getClickedPos())
+            ? InteractionResult.SUCCESS : super.useOn(context);
     }
 
     @Override

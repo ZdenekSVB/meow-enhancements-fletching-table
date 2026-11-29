@@ -2,6 +2,10 @@ package dev.meow.fletching;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LayeredCauldronBlock;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.core.Direction;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.npc.villager.VillagerProfession;
@@ -696,6 +700,45 @@ public final class FletchingGameTest {
         Quiver.cycle(restored, true);
         context.assertValueEqual(Quiver.selection(restored), 0, "Cycling from pocket eight reaches pocket one");
         context.succeed();
+    }
+
+    @GameTest(maxTicks = 40)
+    public void washQuiverInWaterCauldron(GameTestHelper context) {
+        var level = context.getLevel();
+        var pos = context.absolutePos(new BlockPos(1, 3, 1));
+        var original = new ItemStack(MeowFletching.EMERALD_QUIVER);
+        Quiver.changeLayout(original, 8);
+        original.set(MeowFletching.POCKET_ORDER, PocketOrder.FULLEST);
+        original.set(DataComponents.CUSTOM_NAME, Component.literal("River quiver"));
+        Quiver.store(original, List.of(new ItemStack(Items.SPECTRAL_ARROW, 13)));
+        var dyed = original.copy();
+        var paint = QuiverPaint.EMPTY;
+        for (var part : QuiverPaint.Part.values()) paint = paint.apply(part, net.minecraft.world.item.DyeColor.RED);
+        dyed.set(MeowFletching.QUIVER_PAINT, paint);
+        var player = context.makeMockServerPlayerInLevel();
+        player.setGameMode(GameType.SURVIVAL);
+        var hand = InteractionHand.MAIN_HAND;
+        player.setItemInHand(hand, dyed.copy());
+        var hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false);
+        level.setBlockAndUpdate(pos, Blocks.POWDER_SNOW_CAULDRON.defaultBlockState());
+        player.gameMode.useItemOn(player, level, player.getItemInHand(hand), hand, hit);
+        context.assertTrue(ItemStack.matches(dyed, player.getItemInHand(hand)), "Powder snow does not wash a quiver");
+        level.setBlockAndUpdate(pos, Blocks.WATER_CAULDRON.defaultBlockState().setValue(LayeredCauldronBlock.LEVEL, 2));
+        player.gameMode.useItemOn(player, level, player.getItemInHand(hand), hand, hit);
+        context.assertTrue(ItemStack.matches(original, player.getItemInHand(hand)), "Using the cauldron removes only the four dyes");
+        context.assertValueEqual(level.getBlockState(pos).getValue(LayeredCauldronBlock.LEVEL), 1, "One level of water per wash");
+        player.gameMode.useItemOn(player, level, player.getItemInHand(hand), hand, hit);
+        context.assertValueEqual(level.getBlockState(pos).getValue(LayeredCauldronBlock.LEVEL), 1, "Clean leather uses no water");
+        var dropped = new ItemEntity(level, pos.getX() + .5, pos.getY() + 1.5, pos.getZ() + .5, dyed.copy());
+        dropped.setDeltaMovement(Vec3.ZERO);
+        dropped.setNeverPickUp();
+        level.addFreshEntity(dropped);
+        context.runAfterDelay(24, () -> {
+            context.assertTrue(dropped.isAlive() && ItemStack.matches(original, dropped.getItem()), "A thrown quiver keeps its contents and settings");
+            context.assertTrue(level.getBlockState(pos).is(Blocks.CAULDRON), "The final water level was used");
+            dropped.discard();
+            context.succeed();
+        });
     }
 
     @GameTest

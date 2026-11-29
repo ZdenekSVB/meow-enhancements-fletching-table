@@ -1,6 +1,13 @@
 package dev.meow.fletching;
 
-import dev.meow.fletching.mixin.WindChargeAccess;
+import java.util.Optional;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.util.random.WeightedList;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.SimpleExplosionDamageCalculator;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
@@ -18,6 +25,10 @@ import net.minecraft.world.phys.Vec3;
 
 public final class BreezeArrows {
     private static final double RADIUS = 2.0;
+    private static final float IMPACT_KNOCKBACK = 1.25f;
+    private static final double CROSSWIND_STRENGTH = 1.55;
+    private static final SimpleExplosionDamageCalculator BURST = new SimpleExplosionDamageCalculator(
+        true, false, Optional.of(IMPACT_KNOCKBACK), BuiltInRegistries.BLOCK.get(BlockTags.BLOCKS_WIND_CHARGE_EXPLOSIONS).map(tag -> tag));
 
     public static void burst(ServerLevel level, AbstractArrow arrow, HitResult hit) {
         Vec3 position = hit.getLocation();
@@ -27,7 +38,9 @@ public final class BreezeArrows {
         var charge = new BreezeWindCharge(EntityTypes.BREEZE_WIND_CHARGE, level);
         charge.setOwner(arrow.getOwner());
         charge.setPos(position);
-        ((WindChargeAccess) charge).meow$burst(position);
+        level.explode(charge, null, BURST, position.x, position.y, position.z, 3.0f, false,
+            Level.ExplosionInteraction.TRIGGER, ParticleTypes.GUST_EMITTER_SMALL, ParticleTypes.GUST_EMITTER_LARGE,
+            WeightedList.of(), SoundEvents.BREEZE_WIND_CHARGE_BURST);
     }
 
     public static void crosswind(ServerLevel level, AbstractArrow arrow, Vec3 from, Vec3 to, IntOpenHashSet pushed) {
@@ -48,7 +61,8 @@ public final class BreezeArrows {
             if (distance >= RADIUS) continue;
             if (level.clip(new ClipContext(nearest, center, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, arrow))
                 .getType() != HitResult.Type.MISS) continue;
-            double strength = 0.75 * (1 - distance / RADIUS)
+            double fractionOfRadius = distance / RADIUS;
+            double strength = CROSSWIND_STRENGTH * (1 - fractionOfRadius * fractionOfRadius)
                 * (1 - Mth.clamp(target.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE), 0, 1));
             if (strength <= 0) continue;
             pushed.add(target.getId());

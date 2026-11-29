@@ -567,8 +567,37 @@ public final class FletchingClientTest implements FabricClientGameTest {
                 .filter(s -> s.getItem() == client.player.getOffhandItem()).findFirst().orElseThrow().index);
             hoverSlot(context, offhandSlot);
             context.takeScreenshot("quiver-inventory");
+            for (var mode : java.util.List.of(PocketOrder.FIRST, PocketOrder.FULLEST)) {
+                world.getServer().runOnServer(server -> {
+                    var p = server.getPlayerList().getPlayers().getFirst();
+                    p.getOffhandItem().set(MeowFletching.POCKET_ORDER, mode);
+                    p.inventoryMenu.broadcastChanges();
+                });
+                context.waitFor(client -> Quiver.order(client.player.getOffhandItem()) == mode);
+                int before = context.computeOnClient(client -> Quiver.selection(client.player.getOffhandItem()));
+                altScroll(context, -1);
+                context.runOnClient(client -> {
+                    var held = client.player.getOffhandItem();
+                    String label = mode == PocketOrder.FIRST ? "Auto-select · In order" : "Auto-select · Fullest";
+                    if (!arrowInfo(client, held).contains(label) || Quiver.selection(held) != before)
+                        throw new AssertionError("Automatic selection should explain its mode and keep the same pocket");
+                });
+            }
+            context.takeScreenshot("quiver-automatic-mode");
             context.getInput().pressKey(com.mojang.blaze3d.platform.InputConstants.KEY_E);
             context.waitFor(client -> client.gui.screen() == null);
+            int autoHotbar = context.computeOnClient(client -> client.player.getInventory().getSelectedSlot());
+            altScroll(context, -1);
+            context.runOnClient(client -> {
+                if (client.player.getInventory().getSelectedSlot() != autoHotbar)
+                    throw new AssertionError("Automatic quiver feedback leaves the hotbar in place");
+            });
+            world.getServer().runOnServer(server -> {
+                var p = server.getPlayerList().getPlayers().getFirst();
+                p.getOffhandItem().set(MeowFletching.POCKET_ORDER, PocketOrder.MANUAL);
+                p.inventoryMenu.broadcastChanges();
+            });
+            context.waitFor(client -> Quiver.order(client.player.getOffhandItem()) == PocketOrder.MANUAL);
             altScroll(context, -1);
             context.waitFor(client -> Quiver.selection(client.player.getOffhandItem()) == 1);
             altScroll(context, 1);
