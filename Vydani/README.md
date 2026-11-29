@@ -1,5 +1,7 @@
 # Archiv Fletching Table
 
+**1.9.1** zobrazuje vlastnosti konkrétního šípu při najetí v inventáři i na výsledek ve střeleckém stole. [JAR](meow-fletching-table-1.9.1+26.3.jar) · [Import do Modrinth App](meow-fletching-table-1.9.1+26.3.mrpack) · [Popisek šípu ve hře](Nahledy/Popisek-sipu-1.9.1.png)
+
 Verze **1.9.0** přidává záložku Vylepšení, odlišnou šanci na zachování šípů, větrem posílené opeření, novou munici mobů a obchody šípaře. [JAR](meow-fletching-table-1.9.0+26.3.jar) · [Import do Modrinth App](meow-fletching-table-1.9.0+26.3.mrpack) · [Změny a ceny obchodů](../CHANGELOG.md) · [Nová záložka ve hře](Nahledy/Vylepseni-sipu-1.9.0.png)
 
 Pro místní vyzkoušení verze **1.8.0** použij [JAR](meow-fletching-table-1.8.0+26.3.jar) nebo [import do Modrinth App](meow-fletching-table-1.8.0+26.3.mrpack). [Barvení na pracovním stole](Nahledy/Barveni-toulce-1.8.0.png) · [Osm přihrádek](Nahledy/Osm-prihradek-1.8.0.png)
@@ -33,6 +35,7 @@ Ke stránce [galerie na Modrinthu](https://modrinth.com/mod/meow-enhancements-fl
 | [1.7.0](meow-fletching-table-1.7.0+26.3.jar) | 26.3 | Pět kapacit toulce, prastará spona od mistra šípaře, odemykání střelby z kuše a vybrané hroty. |
 | [1.8.0](meow-fletching-table-1.8.0+26.3.jar) | 26.3 | Samostatné barvení čtyř částí toulce a osm přihrádek pro dva nejvyšší tiery. |
 | [1.9.0](meow-fletching-table-1.9.0+26.3.jar) | 26.3 | Vylepšování šípů, šance na přežití dříků, posílené opeření, výzbroj mobů a obchody šípaře. |
+| [1.9.1](meow-fletching-table-1.9.1+26.3.jar) | 26.3 | Šance na rozbití, účinky dříku a hrotu, nákres a materiálová vylepšení v popisku šípu. |
 
 ## Návrat ke starší funkci
 

@@ -45,20 +45,8 @@ public final class MeowFletchingClient implements ClientModInitializer {
         var paintId = Identifier.fromNamespaceAndPath(MeowFletching.ID, "quiver_part");
         net.minecraft.client.color.item.ItemTintSources.ID_MAPPER.put(paintId, QuiverPartColor.CODEC);
         net.minecraft.client.renderer.item.properties.conditional.ConditionalItemModelProperties.ID_MAPPER.put(paintId, QuiverPartColor.CODEC);
-        net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> {
-            var parts = dev.meow.fletching.ArrowParts.appearance(stack.getItem());
-            if (parts == null) return;
-            var upgrades = dev.meow.fletching.ArrowInlays.of(stack);
-            lines.add(Component.translatable("meow_fletching.inlay.recovery", upgrades.recovery(parts)).withStyle(net.minecraft.ChatFormatting.GRAY));
-            if (stack.has(MeowFletching.BOOSTED_FLIGHT))
-                lines.add(Component.translatable("item.meow_fletching.boosted_fletching").withStyle(net.minecraft.ChatFormatting.AQUA));
-            if (!upgrades.expanded() && upgrades.effects().isEmpty()) return;
-            lines.add(Component.translatable("meow_fletching.inlay.slots", upgrades.effects().size(), upgrades.capacity()).withStyle(net.minecraft.ChatFormatting.GRAY));
-            for (var kind : dev.meow.fletching.ArrowInlays.Kind.values()) {
-                int level = upgrades.level(kind);
-                if (level > 0) lines.add(Component.translatable("meow_fletching.inlay." + kind.getSerializedName() + "." + level).withStyle(net.minecraft.ChatFormatting.AQUA));
-            }
-        });
+        net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback.EVENT.register((stack, context, flag, lines) ->
+            ArrowTooltip.append(stack, lines));
         QuiverSettings.initialize();
         KeyMappingHelper.registerKeyMapping(CYCLE);
         ClientHotbarScrollEvents.ALLOW.register((inventory, current, next, horizontal, vertical) -> {

@@ -1,0 +1,83 @@
+package dev.meow.fletching.client;
+
+import dev.meow.fletching.ArrowInlays;
+import dev.meow.fletching.ArrowParts;
+import dev.meow.fletching.HeadShape;
+import dev.meow.fletching.MeowFletching;
+import dev.meow.fletching.ShaftUpgrade;
+import java.util.List;
+import java.util.Locale;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.world.item.ItemStack;
+
+final class ArrowTooltip {
+    private ArrowTooltip() {}
+
+    static void append(ItemStack stack, List<Component> lines) {
+        var parts = ArrowParts.appearance(stack.getItem());
+        if (parts == null) return;
+
+        var inlays = ArrowInlays.of(stack);
+        int recovery = inlays.recovery(parts);
+        lines.add(text("impact", 100 - recovery, recovery).withStyle(ChatFormatting.YELLOW));
+        var body = text("body." + parts.body.name().toLowerCase(Locale.ROOT));
+        lines.add(text("shaft", body).withStyle(ChatFormatting.GRAY));
+        if (parts.tipped) {
+            var point = parts.tip.getDefaultInstance().getHoverName();
+            int bonus = Math.round((parts.material.damage - 1) * 100);
+            lines.add((bonus == 0 ? text("point", point) : text("strong_point", point, bonus)).withStyle(ChatFormatting.GRAY));
+            if (parts.shape == HeadShape.BARBED) lines.add(text("barbed").withStyle(ChatFormatting.GRAY));
+            if (parts.shape == HeadShape.PIERCING) {
+                lines.add(text("piercing").withStyle(ChatFormatting.GRAY));
+                lines.add(text("shield").withStyle(ChatFormatting.GRAY));
+            }
+        } else lines.add(text("no_point").withStyle(ChatFormatting.GRAY));
+
+        if (stack.has(MeowFletching.BOOSTED_FLIGHT)) {
+            lines.add(text("wind_feather", Math.round((ArrowInlays.BOOST_SPEED - 1) * 100)).withStyle(ChatFormatting.AQUA));
+        } else if (!parts.feathered) {
+            lines.add(text("no_feather", Math.round((1 - ArrowParts.UNFLETCHED_SPEED) * 100)).withStyle(ChatFormatting.GRAY));
+        } else lines.add(text("feather").withStyle(ChatFormatting.GRAY));
+
+        switch (parts.body) {
+            case BLAZE -> lines.add(text("blaze").withStyle(ChatFormatting.GOLD));
+            case BREEZE -> lines.add(text("breeze").withStyle(ChatFormatting.GOLD));
+            case END -> {
+                lines.add(text("end").withStyle(ChatFormatting.GOLD));
+                lines.add(text("end_drop").withStyle(ChatFormatting.GRAY));
+            }
+            case COPPER -> {
+                lines.add(text("copper").withStyle(ChatFormatting.GOLD));
+                lines.add(text("weather").withStyle(ChatFormatting.GRAY));
+            }
+            default -> {}
+        }
+        var blueprint = ShaftUpgrade.forMaterial(stack);
+        if (blueprint != null && blueprint.active(stack)) {
+            var name = Component.translatable("meow_fletching." + blueprint.label);
+            lines.add(text("blueprint", name).withStyle(ChatFormatting.LIGHT_PURPLE));
+            lines.add(text(blueprint.label).withStyle(ChatFormatting.GRAY));
+        }
+        if (!ArrowInlays.complete(stack)) return;
+        String slots = inlays.expanded() ? "echo_slots" : "slots";
+        lines.add(text(slots, inlays.effects().size(), inlays.capacity()).withStyle(ChatFormatting.GRAY));
+        for (var kind : ArrowInlays.Kind.values()) {
+            int level = inlays.level(kind);
+            if (level == 0) continue;
+            var line = switch (kind) {
+                case RESIN -> text("resin", ArrowInlays.RESIN_BONUS);
+                case SLIME -> text("slime", ArrowInlays.SLOW_TICKS / 20, ArrowInlays.OOZING_TICKS / 20);
+                case QUARTZ, AMETHYST, PRISMARINE -> text(kind.getSerializedName(), level == 1 ? "I" : "II", inlays.damageBonus(kind));
+            };
+            lines.add(line.withStyle(ChatFormatting.AQUA));
+            if (kind == ArrowInlays.Kind.PRISMARINE)
+                lines.add(text(level == 1 ? "water_i" : "water_ii").withStyle(ChatFormatting.GRAY));
+        }
+    }
+
+    private static MutableComponent text(String key, Object... args) {
+        return Component.translatable("meow_fletching.arrow_stats." + key, args);
+    }
+}

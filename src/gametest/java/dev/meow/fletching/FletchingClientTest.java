@@ -296,6 +296,40 @@ public final class FletchingClientTest implements FabricClientGameTest {
             });
             context.waitFor(client -> ArrowInlays.of(client.player.containerMenu.getSlot(FletchingMenu.OUTPUT).getItem()).level(ArrowInlays.Kind.AMETHYST) == 1);
             context.takeScreenshot("arrow-upgrades");
+            world.getServer().runOnServer(server -> {
+                var menu = server.getPlayerList().getPlayers().getFirst().containerMenu;
+                var shaft = ShaftUpgrade.RIFT_STRIKE.upgrade(new ItemStack(ArrowParts.END_COMPLETE.item)).result();
+                var resin = ArrowInlays.apply(shaft, new ItemStack(Items.RESIN_CLUMP)).result();
+                var expanded = ArrowInlays.apply(resin, new ItemStack(Items.ECHO_SHARD)).result();
+                expanded.set(MeowFletching.BOOSTED_FLIGHT, net.minecraft.util.Unit.INSTANCE);
+                menu.getSlot(FletchingMenu.INLAY_ARROW).set(expanded);
+            });
+            context.waitFor(client -> ArrowInlays.of(client.player.containerMenu.getSlot(FletchingMenu.OUTPUT).getItem()).effects().size() == 2);
+            context.runOnClient(client -> {
+                var preview = client.player.containerMenu.getSlot(FletchingMenu.OUTPUT).getItem();
+                var info = arrowInfo(client, preview);
+                for (String expected : new String[]{"Break chance 0% · Recovery 100%", "Material upgrades 2/2 · Echo Shard",
+                    "Blueprint ·", "32 blocks", "+25% launch speed", "Resin", "Amethyst I · +10%"}) {
+                    if (!info.contains(expected)) throw new AssertionError("Missing " + expected + " in " + info);
+                }
+                String plain = arrowInfo(client, new ItemStack(Items.ARROW));
+                if (!plain.contains("Break chance 80% · Recovery 20%") || !plain.contains("Material upgrades 0/1")
+                    || plain.contains("Blueprint") || plain.contains("Echo Shard"))
+                    throw new AssertionError("Unmodified arrow stats: " + plain);
+                String bare = arrowInfo(client, new ItemStack(MeowFletching.WOODEN));
+                if (!bare.contains("Half base damage") || !bare.contains("double spread") || bare.contains("Material upgrades"))
+                    throw new AssertionError("Incomplete shaft stats: " + bare);
+                var prism = ArrowInlays.apply(new ItemStack(ArrowParts.BREEZE_PIERCING.item), new ItemStack(Items.PRISMARINE_SHARD)).result();
+                prism = ArrowInlays.apply(prism, new ItemStack(Items.ECHO_SHARD)).result();
+                prism = ArrowInlays.apply(prism, new ItemStack(Items.PRISMARINE_SHARD)).result();
+                String water = arrowInfo(client, prism);
+                if (!water.contains("Prismarine II · +25%") || !water.contains("0.1%") || !water.contains("half a heart")
+                    || water.contains("Blueprint")) throw new AssertionError("Piercing water arrow stats: " + water);
+            });
+            hoverSlot(context, FletchingMenu.OUTPUT);
+            context.waitTicks(5);
+            context.takeScreenshot("arrow-tooltip");
+            context.getInput().setCursorPos(0, 0);
             context.clickScreenButton("Ammo");
             world.getServer().runOnServer(server -> {
                 var player = server.getPlayerList().getPlayers().getFirst();
@@ -562,6 +596,12 @@ public final class FletchingClientTest implements FabricClientGameTest {
         context.clickScreenButton("Done");
         context.waitForScreen(net.minecraft.client.gui.screens.options.OptionsScreen.class);
         context.clickScreenButton("Done");
+    }
+
+    private static String arrowInfo(Minecraft client, ItemStack stack) {
+        var context = net.minecraft.world.item.Item.TooltipContext.of(client.level);
+        return String.join("\n", stack.getTooltipLines(context, client.player, net.minecraft.world.item.TooltipFlag.NORMAL)
+            .stream().map(net.minecraft.network.chat.Component::getString).toList());
     }
 
     private static void hoverSlot(ClientGameTestContext context, int index) {

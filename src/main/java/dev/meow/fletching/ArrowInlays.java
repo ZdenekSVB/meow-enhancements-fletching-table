@@ -28,6 +28,7 @@ public record ArrowInlays(boolean expanded, List<Kind> effects) {
     }
 
     public static final ArrowInlays EMPTY = new ArrowInlays(false, List.of());
+    public static final int RESIN_BONUS = 20, SLOW_TICKS = 100, OOZING_TICKS = 200;
     public static final float BOOST_SPEED = 1.25f;
     public static final TagKey<EntityType<?>> NETHER_MOBS = TagKey.create(Registries.ENTITY_TYPE,
         Identifier.fromNamespaceAndPath(MeowFletching.ID, "nether_mobs"));
@@ -73,13 +74,20 @@ public record ArrowInlays(boolean expanded, List<Kind> effects) {
         output.set(MeowFletching.INLAYS, next);
         return new FletchingBatch(count, 1, 0, output, 0, 0);
     }
-    public int recovery(ArrowParts parts) { return Math.min(100, parts.body.recovery + 20 * level(Kind.RESIN)); }
+    public int recovery(ArrowParts parts) { return Math.min(100, parts.body.recovery + RESIN_BONUS * level(Kind.RESIN)); }
 
     public float damageMultiplier(EntityType<?> target) {
-        int bonus = switch (level(Kind.AMETHYST)) { case 1 -> 10; case 2 -> 15; default -> 0; };
-        if (target.builtInRegistryHolder().is(EntityTypeTags.AQUATIC)) bonus += specialistBonus(level(Kind.PRISMARINE));
-        if (target.builtInRegistryHolder().is(NETHER_MOBS)) bonus += specialistBonus(level(Kind.QUARTZ));
+        int bonus = damageBonus(Kind.AMETHYST);
+        if (target.builtInRegistryHolder().is(EntityTypeTags.AQUATIC)) bonus += damageBonus(Kind.PRISMARINE);
+        if (target.builtInRegistryHolder().is(NETHER_MOBS)) bonus += damageBonus(Kind.QUARTZ);
         return 1 + bonus / 100f;
     }
-    private static int specialistBonus(int level) { return level == 2 ? 25 : level * 10; }
+    public int damageBonus(Kind kind) {
+        int level = level(kind);
+        return switch (kind) {
+            case AMETHYST -> level == 2 ? 15 : level * 10;
+            case PRISMARINE, QUARTZ -> level == 2 ? 25 : level * 10;
+            default -> 0;
+        };
+    }
 }

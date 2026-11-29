@@ -2,6 +2,12 @@
 
 Nové číslo verze dostává větší herní změna nebo ucelená sada funkcí. Drobné úpravy textů a vzhledu sbíráme do příštího vydání.
 
+## 1.9.1 · Vlastnosti šípu v inventáři
+
+- Po najetí na šíp uvidíš výslednou šanci na rozbití i zachování při dopadu. Dřevěný šíp má 80 % na rozbití, s pryskyřicí 60 %. Endový šíp s pryskyřicí má 0 % na rozbití.
+- Popisek obsahuje materiál dříku, hrot, opeření a jejich účinky. U živlových šípů rozlišuje základní schopnost a aktivní nákres. U měděného dříku uvádí šance na blesk podle počasí.
+- Kompletní šípy ukazují obsazení materiálových slotů, rozšíření střepem ozvěny, úrovně přidaných materiálů a jejich účinky včetně bonusů, trvání a chování ve vodě. Stejný přehled uvidíš i při najetí na výsledek před odebráním ze stolu.
+
 ## 1.9.0 · Vylepšování a návrat šípů
 
 - Na nové boční záložce **Vylepšení** polož vlevo kompletní šíp a vedle něj materiál. Jeden kus materiálu vystačí až na čtyři stejné šípy. Cena se odečte při převzetí výsledku.
