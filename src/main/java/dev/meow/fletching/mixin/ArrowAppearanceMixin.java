@@ -24,7 +24,7 @@ abstract class ArrowAppearanceMixin extends AbstractArrow implements ArrowAppear
     @Unique private static final EntityDataAccessor<Boolean> MEOW_CROSSWIND =
         SynchedEntityData.defineId(Arrow.class, EntityDataSerializers.BOOLEAN);
 
-    @Unique private static final EntityDataAccessor<Byte> MEOW_PRISMARINE =
+    @Unique private static final EntityDataAccessor<Byte> MEOW_CURRENT =
         SynchedEntityData.defineId(Arrow.class, EntityDataSerializers.BYTE);
 
     protected ArrowAppearanceMixin(EntityType<? extends AbstractArrow> type, Level level) {
@@ -33,7 +33,7 @@ abstract class ArrowAppearanceMixin extends AbstractArrow implements ArrowAppear
 
     @Inject(method = "defineSynchedData", at = @At("TAIL"))
     private void meow$track(SynchedEntityData.Builder builder, CallbackInfo ci) {
-        builder.define(MEOW_PRISMARINE, (byte) 0);
+        builder.define(MEOW_CURRENT, (byte) 0);
         builder.define(MEOW_PARTS, (byte) 0);
         builder.define(MEOW_CROSSWIND, false);
     }
@@ -43,7 +43,7 @@ abstract class ArrowAppearanceMixin extends AbstractArrow implements ArrowAppear
     private void meow$syncAppearance(CallbackInfo ci) {
         if (!level().isClientSide()) {
             var stack = getPickupItemStackOrigin();
-            getEntityData().set(MEOW_PRISMARINE, (byte) dev.meow.fletching.ArrowInlays.of(stack).level(dev.meow.fletching.ArrowInlays.Kind.PRISMARINE));
+            getEntityData().set(MEOW_CURRENT, (byte) (stack.has(dev.meow.fletching.MeowFletching.CURRENT_FLIGHT) ? 1 : 0));
             getEntityData().set(MEOW_PARTS, ArrowParts.visualId(stack));
             getEntityData().set(MEOW_CROSSWIND, ShaftUpgrade.CROSSWIND.active(stack));
             var parts = meow$visibleArrow();
@@ -53,11 +53,7 @@ abstract class ArrowAppearanceMixin extends AbstractArrow implements ArrowAppear
 
     @Override
     protected float getWaterInertia() {
-        return switch (getEntityData().get(MEOW_PRISMARINE)) {
-            case 1 -> getAirDrag();
-            case 2 -> 0.999f;
-            default -> super.getWaterInertia();
-        };
+        return getEntityData().get(MEOW_CURRENT) == 1 ? getAirDrag() : super.getWaterInertia();
     }
 
     @Override

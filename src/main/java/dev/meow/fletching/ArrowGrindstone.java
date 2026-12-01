@@ -35,6 +35,7 @@ public final class ArrowGrindstone {
             var arrow = held.split(1);
             var shaft = arrow.transmuteCopy(ArrowParts.of(parts.body, Items.AIR, false).item, 1);
             shaft.remove(MeowFletching.BOOSTED_FLIGHT);
+            shaft.remove(MeowFletching.CURRENT_FLIGHT);
             var front = hit.getDirection().getAxis().isHorizontal() ? hit.getDirection() : player.getDirection().getOpposite();
             var origin = Vec3.atCenterOf(hit.getBlockPos()).add(front.getUnitVec3().scale(0.72));
             if (!server.noCollision(AABB.ofSize(origin.add(0, 0.125, 0), 0.25, 0.25, 0.25))) {
@@ -44,7 +45,7 @@ public final class ArrowGrindstone {
             dropPart(server, origin, front, shaft);
             if (parts.tipped) dropPart(server, origin, front, new ItemStack(parts.tip));
             if (parts.feathered) {
-                var feather = arrow.has(MeowFletching.BOOSTED_FLIGHT) ? MeowFletching.BOOSTED_FLETCHING : MeowFletching.FLETCHING;
+                var feather = FletchingBatch.vane(arrow);
                 dropPart(server, origin, front, new ItemStack(feather));
             }
             parts.scatterChips(server, hit.getLocation().add(hit.getDirection().getUnitVec3().scale(0.04)), 3);

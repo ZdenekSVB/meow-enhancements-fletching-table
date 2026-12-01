@@ -11,8 +11,8 @@
     "F": "minecraft:feather"
   },
   "result": {
-    "id": "meow_fletching:boosted_fletching",
-    "count": 4
+    "id": "meow_fletching:wind_feather",
+    "count": 1
   },
   "group": "meow_fletching:wind_charged_trim_feather"
 }

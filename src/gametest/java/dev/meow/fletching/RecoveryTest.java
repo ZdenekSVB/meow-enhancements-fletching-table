@@ -32,7 +32,7 @@ public final class RecoveryTest {
     @GameTest
     public void expandingAmmoSlots(GameTestHelper test) {
         var player = test.makeMockPlayer(GameType.SURVIVAL);
-        var menu = new FletchingMenu(1, player.getInventory());
+        var menu = FletchingGameTest.equipped(test, player);
         var base = menu.getSlot(FletchingMenu.SHAFT);
         var tip = menu.getSlot(FletchingMenu.TIP);
         var feather = menu.getSlot(FletchingMenu.FEATHER);
@@ -42,9 +42,13 @@ public final class RecoveryTest {
         menu.clicked(FletchingMenu.TIP, 0, ContainerInput.PICKUP, player);
         test.assertTrue(!tip.hasItem() && !menu.getCarried().isEmpty(), "Hidden slots reject clicks");
         menu.clicked(FletchingMenu.SHAFT, 0, ContainerInput.PICKUP, player);
+        test.assertTrue(!base.hasItem() && menu.getCarried().is(Items.FLINT), "Ammo starts with a shaft only");
+        menu.clickMenuButton(player, FletchingMenu.PARTS_TAB);
+        menu.clicked(FletchingMenu.CUT_SLOT, 0, ContainerInput.PICKUP, player);
         test.assertTrue(menu.shapingHead() && output.getItem().is(MeowFletching.FLINT_POINT), "Flint in the starter makes four heads");
         menu.clicked(FletchingMenu.OUTPUT, 0, ContainerInput.PICKUP, player);
-        test.assertTrue(menu.getCarried().getCount() == 4 && !base.hasItem() && !output.isActive(), "Taking the result pays the central ingredient");
+        test.assertTrue(menu.getCarried().getCount() == 4 && !menu.getSlot(FletchingMenu.CUT_SLOT).hasItem() && !output.hasItem(), "Taking the result pays the central ingredient");
+        menu.clickMenuButton(player, FletchingMenu.ARROWS_TAB);
         base.set(new ItemStack(Items.STICK));
         test.assertTrue(tip.isActive() && feather.isActive(), "A shaft opens both assembly slots");
         base.set(new ItemStack(Items.ARROW));
@@ -55,7 +59,7 @@ public final class RecoveryTest {
         menu.clicked(FletchingMenu.OUTPUT, 0, ContainerInput.PICKUP, player);
         test.assertTrue(menu.getCarried().has(MeowFletching.BOOSTED_FLIGHT) && !base.hasItem() && feather.isActive() && feather.hasItem(),
             "Upgraded arrow consumes one feather and remaining feathers are accessible");
-        test.assertFalse(base.mayPlace(menu.getCarried()), "Fully upgraded wood arrow has nothing left to do in Ammo");
+        test.assertTrue(base.mayPlace(menu.getCarried()), "Wind vanes can be replaced by tide vanes");
         test.succeed();
     }
 
@@ -124,7 +128,7 @@ public final class RecoveryTest {
         var pos = test.absolutePos(new BlockPos(1, 18, 1));
         var menu = new GrindstoneMenu(1, player.getInventory(), ContainerLevelAccess.create(level, pos));
         player.giveExperienceLevels(30);
-        var table = new FletchingMenu(2, player.getInventory());
+        var table = FletchingGameTest.equipped(test, player);
         table.getSlot(FletchingMenu.FIRST_PATTERN_SLOT + ShaftUpgrade.CROSSWIND.shelfSlot).set(new ItemStack(MeowFletching.CROSSWIND_PATTERN));
         table.getSlot(FletchingMenu.SHAFT).set(new ItemStack(Items.BREEZE_ROD));
         table.getSlot(FletchingMenu.UPGRADE_SLOT).set(new ItemStack(Items.LAPIS_LAZULI, ShaftUpgrade.INGREDIENT_COUNT));
@@ -363,9 +367,7 @@ public final class RecoveryTest {
         for (var body : ArrowParts.Body.values()) {
             var plain = new ItemStack(ArrowParts.of(body, HeadShape.BASIC.point(), true).item);
             var resin = ArrowInlays.apply(plain, new ItemStack(Items.RESIN_CLUMP)).result();
-            var doubleResin = ArrowInlays.apply(ArrowInlays.apply(resin, new ItemStack(Items.ECHO_SHARD)).result(),
-                new ItemStack(Items.RESIN_CLUMP)).result();
-            for (var ammo : List.of(plain, resin, doubleResin)) {
+            for (var ammo : List.of(plain, resin)) {
                 var target = new Cow(EntityTypes.COW, level);
                 target.setPos(origin);
                 level.addFreshEntity(target);
@@ -375,7 +377,7 @@ public final class RecoveryTest {
                     strike(level, target, ammo, bow, Arrow.Pickup.ALLOWED, seeds.nextLong());
                 int whole = target.getAttachedOrElse(EmbeddedArrows.MARKS, List.of()).size();
                 int rank = ArrowInlays.of(ammo).level(ArrowInlays.Kind.RESIN);
-                int expected = Math.min(100, body.recovery + rank * 20);
+                int expected = rank > 0 ? 100 : body.recovery;
                 test.assertTrue(expected == 100 ? whole == trials : Math.abs(whole * 100.0 / trials - expected) < 10,
                     body + " resin " + rank + " intact after entity impact: " + whole);
                 target.kill(level);

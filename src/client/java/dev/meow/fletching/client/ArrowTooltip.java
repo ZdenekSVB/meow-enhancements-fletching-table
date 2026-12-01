@@ -45,6 +45,8 @@ final class ArrowTooltip {
 
         if (stack.has(MeowFletching.BOOSTED_FLIGHT)) {
             lines.add(text("wind_feather", Math.round((ArrowInlays.BOOST_SPEED - 1) * 100)).withStyle(ChatFormatting.AQUA));
+        } else if (stack.has(MeowFletching.CURRENT_FLIGHT)) {
+            lines.add(text("water_i").withStyle(ChatFormatting.AQUA));
         } else if (!parts.feathered) {
             lines.add(text("no_feather", Math.round((1 - ArrowParts.UNFLETCHED_SPEED) * 100)).withStyle(ChatFormatting.GRAY));
         } else lines.add(text("feather").withStyle(ChatFormatting.GRAY));
@@ -76,13 +78,11 @@ final class ArrowTooltip {
             if (level == 0) continue;
             String rank = level == 1 ? "I" : "II";
             var line = switch (kind) {
-                case RESIN -> text("resin", rank, inlays.resinBonus());
+                case RESIN -> text("resin");
                 case SLIME -> text("slime", rank, inlays.slimeTicks() / 20);
                 case QUARTZ, AMETHYST, PRISMARINE -> text(kind.getSerializedName(), rank, inlays.damageBonus(kind));
             };
             lines.add(line.withStyle(ChatFormatting.AQUA));
-            if (kind == ArrowInlays.Kind.PRISMARINE)
-                lines.add(text(level == 1 ? "water_i" : "water_ii").withStyle(ChatFormatting.GRAY));
         }
     }
 

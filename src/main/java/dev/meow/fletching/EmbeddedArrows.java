@@ -69,7 +69,7 @@ public final class EmbeddedArrows {
         if (parts.tipped && random.nextInt(100) < parts.material.salvageChance)
             fragments.add(new ItemStack(parts.tip));
         if (parts.feathered && random.nextInt(100) < featherChance(ammo))
-            fragments.add(new ItemStack(ammo.has(MeowFletching.BOOSTED_FLIGHT) ? MeowFletching.BOOSTED_FLETCHING : MeowFletching.FLETCHING));
+            fragments.add(new ItemStack(FletchingBatch.vane(ammo)));
         return fragments;
     }
 

@@ -50,8 +50,8 @@ public final class PayloadTest {
                     var product = ArrowParts.appearance(batch.result().getItem());
                     test.assertTrue(batch.count() == 6 && product.body == ArrowParts.Body.fromRaw(raw)
                         && product.material == material && product.shape == shape && product.feathered, "Six complete arrows");
-                    var points = FletchingBatch.match(ItemStack.EMPTY, new ItemStack(material.raw), ItemStack.EMPTY, shape);
-                    var shafts = FletchingBatch.match(new ItemStack(raw), ItemStack.EMPTY, ItemStack.EMPTY, shape);
+                    var points = FletchingBatch.cut(new ItemStack(material.raw), shape);
+                    var shafts = FletchingBatch.cut(new ItemStack(raw), shape);
                     var finished = FletchingBatch.match(shafts.result(), points.result(), new ItemStack(Items.FEATHER), shape);
                     test.assertTrue(finished.count() == 4 && finished.result().is(product.item), "Four arrows from parts");
                 }

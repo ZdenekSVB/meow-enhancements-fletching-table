@@ -2,6 +2,16 @@
 
 Nové číslo verze dostává větší herní změna nebo ucelená sada funkcí. Drobné úpravy textů a vzhledu sbíráme do příštího vydání.
 
+## 1.12.0-preview.1 · šípařská dílna
+
+- Munice začíná místem pro dřík. Po jeho vložení se ukážou místa pro hrot a letku. Ikona hrotu v záhlaví otevírá výrobu jednotlivých součástek. Nařezání jedné celé suroviny dá čtyři díly, přímá výroba ze tří celých surovin šest šípů.
+- Surový dřík opracuje sekera, celé pírko libovolný meč. Pro pazourek, železo, diamant a netherit je potřeba postupně kamenný, železný, diamantový a netheritový krumpáč nebo vyšší úroveň. Připravené díly lze skládat bez nářadí. Každý použitý nástroj se opotřebuje o jedno použití za odebranou dávku podle běžných pravidel očarování.
+- Sud přímo po straně stolu otevře úložiště vzorů, tří sdílených nástrojů a šesti materiálů na vylepšování. Kovářský stůl vedle otevře vylepšování šípů, stojan na zbroj na sousedním místě úpravy toulce. Věci zůstanou v šípařském stole i po odebrání souseda. Materiál hrotu určuje potřebný nástroj.
+- Na každé pracovní ploše je vlastní uspořádání. U vylepšení je lístek s účinkem materiálu a velikostí dávky, u toulce mají volba počtu kapes i způsobu výběru společný vzhled koženého pásku. Vývojové přepínače rozložení a cyklování ukázek jsou odstraněné.
+- Osm větrných nábojů kolem pírka vytvoří jedno větrné pírko pro přímou výrobu šesti šípů. V Součástkách z něj mečem vyrobíš čtyři větrné letky. Recept ze čtyř nábojů a jedné připravené letky zůstává.
+- Prismarinový střep a letka ve výrobní mřížce dávají proudovou letku. Šíp s ní ve vodě zpomaluje jako ve vzduchu. Prismarinové vylepšení zvlášť přidává 10 / 25 % poškození vodním tvorům. Při rozebrání se vrátí osazený typ letky.
+- Jedna pryskyřice zajistí až čtyřem sbíratelným šípům 100% přežití nárazu. Druhou dávku nelze utratit za stejný účinek. Na starších šípech se dvěma pryskyřicemi se uvolní druhé místo.
+
 ## 1.11.0-preview.3 · zásahy šípů, barviva, toulce a brusný kámen
 
 - U betonu můžeš výstřelem přebarvit sypký betonový prášek. Ztvrdlý blok, schody i půlblok si ponechají barvu a v survivalu barvivo dopadne vedle nich.

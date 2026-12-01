@@ -18,7 +18,7 @@ final class WorkbenchGuide {
         MeowFletching.WOODEN, Items.IRON_INGOT, Items.DIAMOND, Items.NETHERITE_INGOT);
     private static final List<Item> TIPS = List.of(MeowFletching.FLINT_POINT, Items.FLINT, MeowFletching.PIERCING_POINT,
         MeowFletching.BARBED_POINT, Items.IRON_INGOT, Items.DIAMOND, Items.NETHERITE_INGOT);
-    private static final List<Item> FLIGHTS = List.of(MeowFletching.FLETCHING, Items.FEATHER, MeowFletching.BOOSTED_FLETCHING);
+    private static final List<Item> FLIGHTS = List.of(MeowFletching.FLETCHING, Items.FEATHER, MeowFletching.BOOSTED_FLETCHING, MeowFletching.WIND_FEATHER, MeowFletching.CURRENT_FLETCHING);
     private static final List<Item> QUIVERS = List.of(MeowFletching.QUIVER, MeowFletching.COPPER_QUIVER,
         MeowFletching.GOLD_QUIVER, MeowFletching.EMERALD_QUIVER, MeowFletching.ECHO_QUIVER);
     private static final List<Item> MATERIALS = List.of(Items.AMETHYST_SHARD, Items.RESIN_CLUMP, Items.ECHO_SHARD,
@@ -34,6 +34,17 @@ final class WorkbenchGuide {
             default -> {
                 if (slot.index == FletchingMenu.INLAY_ARROW) yield List.of(Items.ARROW, MeowFletching.BARBED, MeowFletching.PIERCING);
                 if (slot.index == FletchingMenu.INLAY_MATERIAL) yield MATERIALS;
+                if (slot.index == FletchingMenu.INLAY_OUTPUT) yield List.of();
+                if (slot.index == FletchingMenu.CUT_SLOT) yield List.of(Items.FLINT, Items.FEATHER, Items.STICK, MeowFletching.WIND_FEATHER, Items.IRON_INGOT, Items.DIAMOND, Items.NETHERITE_INGOT);
+                if (slot.index >= FletchingMenu.FIRST_TOOL && slot.index < FletchingMenu.FIRST_SUPPLY) {
+                    var tool = dev.meow.fletching.BenchTool.values()[slot.index - FletchingMenu.FIRST_TOOL];
+                    var head = menu.headMaterial();
+                    if (tool == dev.meow.fletching.BenchTool.PICK && head != null)
+                        yield List.of(switch (head) { case FLINT -> Items.STONE_PICKAXE; case IRON -> Items.IRON_PICKAXE; case DIAMOND -> Items.DIAMOND_PICKAXE; case NETHERITE -> Items.NETHERITE_PICKAXE; });
+                    yield List.of(tool.example);
+                }
+                if (slot.index >= FletchingMenu.FIRST_SUPPLY && slot.index < FletchingMenu.FIRST_SUPPLY + FletchingMenu.SUPPLIES.size())
+                    yield List.of(FletchingMenu.SUPPLIES.get(slot.index - FletchingMenu.FIRST_SUPPLY));
                 int pattern = slot.index - FletchingMenu.FIRST_PATTERN_SLOT;
                 yield pattern >= 0 && pattern < BlueprintShelf.SIZE ? List.of(BlueprintShelf.pattern(pattern)) : List.of();
             }
@@ -48,7 +59,7 @@ final class WorkbenchGuide {
             case 2 -> "flight";
             case FletchingMenu.HOLDER -> "quiver";
             case FletchingMenu.UPGRADE_SLOT -> "cost";
-            default -> slot == FletchingMenu.INLAY_ARROW ? "arrow" : slot == FletchingMenu.INLAY_MATERIAL ? "inlay" : "pattern";
+            default -> slot == FletchingMenu.CUT_SLOT ? "raw" : slot >= FletchingMenu.FIRST_TOOL && slot < FletchingMenu.FIRST_SUPPLY ? "tool" : slot >= FletchingMenu.FIRST_SUPPLY ? "supply" : slot == FletchingMenu.INLAY_ARROW ? "arrow" : slot == FletchingMenu.INLAY_MATERIAL ? "inlay" : "pattern";
         };
         return Component.translatable("meow_fletching.guide." + key);
     }

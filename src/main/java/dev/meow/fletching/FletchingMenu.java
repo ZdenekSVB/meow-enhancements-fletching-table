@@ -24,11 +24,19 @@ public final class FletchingMenu extends AbstractContainerMenu {
     public static final int FIRST_SHAPE = FIRST_ORDER + PocketOrder.values().length;
     public static final int BLUEPRINTS_TAB = FIRST_SHAPE + HeadShape.values().length;
     public static final int HOLDER = 40, UPGRADE_SLOT = HOLDER + 1, FIRST_PATTERN_SLOT = UPGRADE_SLOT + 1;
-    public static final int INLAYS_TAB = BLUEPRINTS_TAB + 1, DESK = INLAYS_TAB + 1;
+    public static final int INLAYS_TAB = BLUEPRINTS_TAB + 1;
     public static final int INLAY_ARROW = FIRST_PATTERN_SLOT + BlueprintShelf.SIZE, INLAY_MATERIAL = INLAY_ARROW + 1;
     private static final int UPGRADE_INPUT = 3, INLAY_BASE_INPUT = 4, INLAY_MATERIAL_INPUT = 5;
+    public static final int PARTS_TAB = INLAYS_TAB + 1;
+    public static final int CUT_SLOT = INLAY_MATERIAL + 1, FIRST_TOOL = CUT_SLOT + 1, FIRST_SUPPLY = FIRST_TOOL + 3;
+    private static final int CUT_INPUT = 6, TOOL_INPUT = 7, SUPPLY_INPUT = 10;
+    public static final java.util.List<net.minecraft.world.item.Item> SUPPLIES = java.util.List.of(Items.RESIN_CLUMP, Items.ECHO_SHARD,
+        Items.SLIME_BALL, Items.PRISMARINE_SHARD, Items.QUARTZ, Items.AMETHYST_SHARD);
+    public static final int INLAY_OUTPUT = FIRST_SUPPLY + SUPPLIES.size();
+    static final int STORED_INPUTS = SUPPLY_INPUT + SUPPLIES.size();
     private final BlueprintShelf shelf;
     private final DataSlot tab = DataSlot.standalone();
+    private final DataSlot stations = DataSlot.standalone();
     private final DataSlot shape = DataSlot.standalone();
     private final Player crafter;
     static final int TIP = 0, SHAFT = 1, FEATHER = 2;
@@ -55,11 +63,43 @@ public final class FletchingMenu extends AbstractContainerMenu {
         if (!crafter.level().isClientSide()) shelf.viewers.add(refresh);
         addDataSlot(tab);
         addDataSlot(shape);
+        addDataSlot(stations);
+        updateStations();
         inputSlot(TIP, 14, 46, FletchingBatch::isTip);
         inputSlot(SHAFT, 48, 46, this::acceptsBase);
         inputSlot(FEATHER, 82, 46, this::acceptsFeather);
-        addSlot(new Slot(result, 0, 143, 46) {
-            @Override public boolean isActive() { return activeTab() == INLAYS_TAB || activeTab() == ARROWS_TAB && hasAmmoInputs(); }
+        addResultSlot(143, false);
+        addStandardInventorySlots(inventory, 8, 102);
+        addSlot(new Slot(holder, 0, 16, 26) {
+            @Override public boolean isActive() { return quiversTab(); }
+            @Override public boolean mayPickup(Player player) { return isActive(); }
+            @Override public boolean mayPlace(ItemStack stack) { return isActive() && Quiver.isQuiver(stack); }
+        });
+        inputSlot(UPGRADE_INPUT, 110, 26, this::acceptsIngredient);
+        for (int i = 0; i < BlueprintShelf.SIZE; i++) {
+            int pattern = i;
+            addSlot(new Slot(shelf, i, 13 + i * 26, 49) {
+                @Override public boolean isActive() { return activeTab() == BLUEPRINTS_TAB; }
+                @Override public int getMaxStackSize() { return 1; }
+                @Override public boolean mayPlace(ItemStack stack) { return isActive() && stack.is(BlueprintShelf.pattern(pattern)); }
+                @Override public boolean mayPickup(Player player) { return isActive(); }
+            });
+        }
+        inputSlot(INLAY_BASE_INPUT, 14, 46, ArrowInlays::complete);
+        inputSlot(INLAY_MATERIAL_INPUT, 41, 46, ArrowInlays::ingredient);
+        inputSlot(CUT_INPUT, 49, 46, stack -> FletchingBatch.cut(stack, HeadShape.BASIC) != null);
+        for (var tool : BenchTool.values()) inputSlot(TOOL_INPUT + tool.ordinal(), 12 + tool.ordinal() * 23, 24, tool::accepts);
+        for (int i = 0; i < SUPPLIES.size(); i++) {
+            var supply = SUPPLIES.get(i);
+            inputSlot(SUPPLY_INPUT + i, 13 + i * 26, 71, stack -> stack.is(supply));
+        }
+        addResultSlot(72, true);
+        refreshResult();
+    }
+
+    private void addResultSlot(int x, boolean forInlays) {
+        addSlot(new Slot(result, 0, x, 46) {
+            @Override public boolean isActive() { return forInlays ? activeTab() == INLAYS_TAB : activeTab() == PARTS_TAB || activeTab() == ARROWS_TAB && hasAmmoInputs(); }
             @Override public boolean mayPickup(Player player) { return isActive() && hasCurrentResult(); }
             @Override public boolean mayPlace(ItemStack stack) { return false; }
             @Override public boolean isFake() { return true; }
@@ -70,7 +110,9 @@ public final class FletchingMenu extends AbstractContainerMenu {
                 FletchingBatch batch = recipe();
                 if (batch == null) return;
                 if (batch.levels() > 0 && !player.hasInfiniteMaterials()) player.giveExperienceLevels(-batch.levels());
-                if (activeTab() == INLAYS_TAB) {
+                wearTools(player);
+                if (activeTab() == PARTS_TAB) inputs.removeItem(CUT_INPUT, batch.bases());
+                else if (activeTab() == INLAYS_TAB) {
                     inputs.removeItem(INLAY_BASE_INPUT, batch.bases());
                     inputs.removeItem(INLAY_MATERIAL_INPUT, batch.tips());
                 } else {
@@ -84,25 +126,6 @@ public final class FletchingMenu extends AbstractContainerMenu {
                     SoundSource.BLOCKS, 0.6f, 1.0f));
             }
         });
-        addStandardInventorySlots(inventory, 8, 102);
-        addSlot(new Slot(holder, 0, 16, 26) {
-            @Override public boolean isActive() { return quiversTab(); }
-            @Override public boolean mayPickup(Player player) { return isActive(); }
-            @Override public boolean mayPlace(ItemStack stack) { return isActive() && Quiver.isQuiver(stack); }
-        });
-        inputSlot(UPGRADE_INPUT, 110, 26, this::acceptsIngredient);
-        for (int i = 0; i < BlueprintShelf.SIZE; i++) {
-            int pattern = i;
-            addSlot(new Slot(shelf, i, 31 + (i % 4) * 32, 43 + (i / 4) * 22) {
-                @Override public boolean isActive() { return activeTab() == BLUEPRINTS_TAB; }
-                @Override public int getMaxStackSize() { return 1; }
-                @Override public boolean mayPlace(ItemStack stack) { return isActive() && stack.is(BlueprintShelf.pattern(pattern)); }
-                @Override public boolean mayPickup(Player player) { return isActive(); }
-            });
-        }
-        inputSlot(INLAY_BASE_INPUT, 26, 46, ArrowInlays::complete);
-        inputSlot(INLAY_MATERIAL_INPUT, 74, 46, ArrowInlays::ingredient);
-        refreshResult();
     }
 
     private void refreshResult() {
@@ -116,19 +139,15 @@ public final class FletchingMenu extends AbstractContainerMenu {
     }
 
     private boolean acceptsBase(ItemStack stack) {
-        if (stack.is(Items.FEATHER) || HeadMaterial.fromRaw(stack.getItem()) != null)
-            return inputs.getItem(TIP).isEmpty() && inputs.getItem(FEATHER).isEmpty();
-        var parts = ArrowParts.appearance(stack.getItem());
-        if (parts == null) return ArrowParts.Body.fromRaw(stack.getItem()) != null;
-        if (!parts.tipped || !parts.feathered || !stack.has(MeowFletching.BOOSTED_FLIGHT)) return true;
-        var upgrade = ShaftUpgrade.forMaterial(stack);
-        return upgrade != null && !upgrade.active(stack) && supports(upgrade);
+        return ArrowParts.Body.fromRaw(stack.getItem()) != null || ArrowParts.appearance(stack.getItem()) != null;
     }
 
     private boolean acceptsFeather(ItemStack stack) {
-        var parts = ArrowParts.appearance(inputs.getItem(SHAFT).getItem());
-        return parts != null && parts.feathered ? stack.is(MeowFletching.BOOSTED_FLETCHING)
-            && !inputs.getItem(SHAFT).has(MeowFletching.BOOSTED_FLIGHT) : FletchingBatch.isFeather(stack);
+        var base = inputs.getItem(SHAFT);
+        var parts = ArrowParts.appearance(base.getItem());
+        if (parts == null || !parts.feathered) return FletchingBatch.isFeather(stack);
+        return (stack.is(MeowFletching.BOOSTED_FLETCHING) || stack.is(MeowFletching.WIND_FEATHER)) && !base.has(MeowFletching.BOOSTED_FLIGHT)
+            || stack.is(MeowFletching.CURRENT_FLETCHING) && !base.has(MeowFletching.CURRENT_FLIGHT);
     }
 
     private boolean showPart(int index) {
@@ -137,7 +156,37 @@ public final class FletchingMenu extends AbstractContainerMenu {
         if (ArrowParts.Body.fromRaw(base.getItem()) != null) return true;
         var parts = ArrowParts.appearance(base.getItem());
         if (parts == null) return false;
-        return index == TIP ? !parts.tipped : !parts.feathered || !base.has(MeowFletching.BOOSTED_FLIGHT);
+        return index != TIP || !parts.tipped;
+    }
+
+    public boolean pageAvailable(int page) {
+        if (page == BLUEPRINTS_TAB) return (stations.get() & 1) != 0;
+        if (page == INLAYS_TAB) return (stations.get() & 2) != 0;
+        if (page == QUIVERS_TAB) return (stations.get() & 4) != 0;
+        return page == ARROWS_TAB || page == PARTS_TAB;
+    }
+
+    private boolean updateStations() {
+        if (crafter.level().isClientSide()) return false;
+        int available = context.evaluate((level, pos) -> {
+            int flags = 0;
+            for (var side : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+                var state = level.getBlockState(pos.relative(side));
+                if (state.is(Blocks.BARREL)) flags |= 1;
+                if (state.is(Blocks.SMITHING_TABLE)) flags |= 2;
+            }
+            var stand = level.getEntitiesOfClass(net.minecraft.world.entity.decoration.ArmorStand.class,
+                new net.minecraft.world.phys.AABB(pos).inflate(1, 0, 1), entity -> {
+                    var feet = entity.blockPosition();
+                    return entity.isAlive() && feet.getY() == pos.getY() && feet.distManhattan(pos) == 1;
+                });
+            return stand.isEmpty() ? flags : flags | 4;
+        }).orElse(0);
+        stations.set(available);
+        if (pageAvailable(activeTab())) return false;
+        tab.set(ARROWS_TAB);
+        refreshResult();
+        return true;
     }
 
     public int activeTab() { return tab.get(); }
@@ -162,15 +211,17 @@ public final class FletchingMenu extends AbstractContainerMenu {
     public ItemStack quiver() { return holder.getItem(0); }
     public HeadMaterial headMaterial() {
         var tip = inputs.getItem(TIP);
-        return HeadMaterial.fromRaw((tip.isEmpty() ? inputs.getItem(SHAFT) : tip).getItem());
+        return HeadMaterial.fromRaw((activeTab() == PARTS_TAB ? inputs.getItem(CUT_INPUT) : tip).getItem());
     }
-    public boolean shapingHead() { return activeTab() == ARROWS_TAB && headMaterial() != null; }
+    public boolean shapingHead() { return (activeTab() == PARTS_TAB || activeTab() == ARROWS_TAB) && headMaterial() != null; }
     public HeadShape selectedShape() { return HeadShape.values()[shape.get()]; }
 
     @Override
     public boolean clickMenuButton(Player player, int id) {
         if (shelf.removed()) return false;
-        if (id == DESK || id == ARROWS_TAB || id == QUIVERS_TAB || id == BLUEPRINTS_TAB || id == INLAYS_TAB) {
+        updateStations();
+        if (id == PARTS_TAB || id == ARROWS_TAB || id == QUIVERS_TAB || id == BLUEPRINTS_TAB || id == INLAYS_TAB) {
+            if (!pageAvailable(id)) return false;
             tab.set(id);
             refreshResult();
             return true;
@@ -197,7 +248,7 @@ public final class FletchingMenu extends AbstractContainerMenu {
 
     @Override
     public void clicked(int index, int button, ContainerInput action, Player player) {
-        if (shelf.removed()) return;
+        if (shelf.removed() || updateStations()) return;
         if (index >= 0 && index < slots.size() && !getSlot(index).isActive()) return;
         super.clicked(index, button, action, player);
     }
@@ -205,6 +256,9 @@ public final class FletchingMenu extends AbstractContainerMenu {
     private void inputSlot(int inputIndex, int x, int y, Predicate<ItemStack> accepts) {
         addSlot(new Slot(inputs, inputIndex, x, y) {
             @Override public boolean isActive() {
+                if (inputIndex >= SUPPLY_INPUT) return activeTab() == BLUEPRINTS_TAB;
+                if (inputIndex >= TOOL_INPUT) return activeTab() == BLUEPRINTS_TAB || needsTool(BenchTool.values()[inputIndex - TOOL_INPUT]);
+                if (inputIndex == CUT_INPUT) return activeTab() == PARTS_TAB;
                 if (inputIndex >= INLAY_BASE_INPUT) return activeTab() == INLAYS_TAB;
                 if (activeTab() != ARROWS_TAB) return false;
                 if (inputIndex == TIP || inputIndex == FEATHER) return showPart(inputIndex);
@@ -215,8 +269,37 @@ public final class FletchingMenu extends AbstractContainerMenu {
         });
     }
 
+    public boolean needsTool(BenchTool tool) {
+        boolean cut = activeTab() == PARTS_TAB;
+        if (!cut && activeTab() != ARROWS_TAB) return false;
+        var raw = inputs.getItem(CUT_INPUT);
+        return switch (tool) {
+            case PICK -> headMaterial() != null;
+            case AXE -> ArrowParts.Body.fromRaw((cut ? raw : inputs.getItem(SHAFT)).getItem()) != null;
+            case BLADE -> FletchingBatch.wholeFeather(cut ? raw : inputs.getItem(FEATHER));
+        };
+    }
+
+    public boolean toolReady(BenchTool tool) {
+        var stack = inputs.getItem(TOOL_INPUT + tool.ordinal());
+        var head = headMaterial();
+        return tool == BenchTool.PICK && head != null ? BenchTool.canShape(stack, head) : tool.accepts(stack);
+    }
+
+    private void wearTools(Player player) {
+        if (player.hasInfiniteMaterials() || !(player.level() instanceof net.minecraft.server.level.ServerLevel level)) return;
+        for (var tool : BenchTool.values()) {
+            if (!needsTool(tool)) continue;
+            var stack = inputs.getItem(TOOL_INPUT + tool.ordinal());
+            stack.hurtAndBreak(1, level, player instanceof net.minecraft.server.level.ServerPlayer serverPlayer ? serverPlayer : null, broken -> {});
+            inputs.setChanged();
+        }
+    }
+
     private FletchingBatch recipe() {
         if (activeTab() == INLAYS_TAB) return ArrowInlays.apply(inputs.getItem(INLAY_BASE_INPUT), inputs.getItem(INLAY_MATERIAL_INPUT));
+        for (var tool : BenchTool.values()) if (needsTool(tool) && !toolReady(tool)) return null;
+        if (activeTab() == PARTS_TAB) return FletchingBatch.cut(inputs.getItem(CUT_INPUT), supports(selectedShape()) ? selectedShape() : HeadShape.BASIC);
         if (activeTab() != ARROWS_TAB) return null;
         var ingredient = inputs.getItem(UPGRADE_INPUT);
         var upgrade = upgradeOption();
@@ -230,13 +313,6 @@ public final class FletchingMenu extends AbstractContainerMenu {
         var tip = inputs.getItem(TIP);
         var feather = inputs.getItem(FEATHER);
         var chosen = supports(selected) ? selected : HeadShape.BASIC;
-        if (tip.isEmpty() && feather.isEmpty()) {
-            var head = HeadMaterial.fromRaw(base.getItem());
-            if (head != null || base.is(Items.FEATHER)) {
-                var part = head == null ? MeowFletching.FLETCHING : head.point(chosen);
-                return new FletchingBatch(1, 0, 0, new ItemStack(part, FletchingBatch.PIECES), 0, 0);
-            }
-        }
         return FletchingBatch.match(base, tip, feather, chosen);
     }
 
@@ -248,6 +324,7 @@ public final class FletchingMenu extends AbstractContainerMenu {
 
     @Override public void broadcastChanges() {
         if (!crafter.level().isClientSide()) {
+            updateStations();
             if (!supports(selectedShape())) shape.set(HeadShape.BASIC.ordinal());
             var batch = recipe();
             var expected = batch == null ? ItemStack.EMPTY : batch.result();
@@ -258,17 +335,24 @@ public final class FletchingMenu extends AbstractContainerMenu {
 
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
-        if (shelf.removed()) return ItemStack.EMPTY;
+        if (shelf.removed() || updateStations()) return ItemStack.EMPTY;
         Slot slot = slots.get(index);
         if (!slot.isActive() || !slot.hasItem() || !slot.mayPickup(player)) return ItemStack.EMPTY;
         ItemStack stack = slot.getItem();
         ItemStack original = stack.copy();
         boolean moved;
+        boolean takingResult = slot.container == result;
         if (index < PLAYER_START || index >= HOLDER) {
-            moved = moveItemStackTo(stack, PLAYER_START, PLAYER_END, index == OUTPUT);
+            moved = moveItemStackTo(stack, PLAYER_START, PLAYER_END, takingResult);
         } else {
-            if (activeTab() == DESK) moved = false;
-            else if (activeTab() == BLUEPRINTS_TAB) moved = moveItemStackTo(stack, FIRST_PATTERN_SLOT, FIRST_PATTERN_SLOT + BlueprintShelf.SIZE, false);
+            if (activeTab() == BLUEPRINTS_TAB) {
+                if (BlueprintShelf.isPattern(stack)) moved = moveItemStackTo(stack, FIRST_PATTERN_SLOT, FIRST_PATTERN_SLOT + BlueprintShelf.SIZE, false);
+                else moved = moveItemStackTo(stack, FIRST_TOOL, INLAY_OUTPUT, false);
+            } else if (activeTab() == PARTS_TAB || activeTab() == ARROWS_TAB && java.util.Arrays.stream(BenchTool.values()).anyMatch(t -> t.accepts(stack))) {
+                moved = java.util.Arrays.stream(BenchTool.values()).anyMatch(t -> t.accepts(stack))
+                    ? moveItemStackTo(stack, FIRST_TOOL, FIRST_SUPPLY, false)
+                    : moveItemStackTo(stack, CUT_SLOT, CUT_SLOT + 1, false);
+            }
             else if (activeTab() == INLAYS_TAB) moved = moveItemStackTo(stack, INLAY_ARROW, INLAY_MATERIAL + 1, false);
             else if (!quiversTab() && acceptsIngredient(stack)) moved = moveItemStackTo(stack, UPGRADE_SLOT, UPGRADE_SLOT + 1, false);
             else if (!quiversTab()) moved = moveItemStackTo(stack, TIP, OUTPUT, false);
@@ -283,7 +367,7 @@ public final class FletchingMenu extends AbstractContainerMenu {
         else slot.setChanged();
         slot.onTake(player, stack);
         // A vanilla crafting table drops the rest of a paid batch if only part fits.
-        if (index == OUTPUT && !stack.isEmpty()) player.drop(stack, false, Prediction.PREDICTED);
+        if (takingResult && !stack.isEmpty()) player.drop(stack, false, Prediction.PREDICTED);
         return original;
     }
 

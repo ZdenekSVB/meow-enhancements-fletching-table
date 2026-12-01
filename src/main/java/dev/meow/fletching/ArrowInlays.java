@@ -27,7 +27,7 @@ public record ArrowInlays(boolean expanded, List<Kind> effects) {
     }
 
     public static final ArrowInlays EMPTY = new ArrowInlays(false, List.of());
-    public static final int RESIN_BONUS = 20, SLIME_TICKS_PER_LEVEL = 100;
+    public static final int SLIME_TICKS_PER_LEVEL = 100;
     public static final float BOOST_SPEED = 1.25f;
     public static final TagKey<EntityType<?>> NETHER_MOBS = TagKey.create(Registries.ENTITY_TYPE,
         Identifier.fromNamespaceAndPath(MeowFletching.ID, "nether_mobs"));
@@ -40,7 +40,10 @@ public record ArrowInlays(boolean expanded, List<Kind> effects) {
         return DataResult.success(value);
     });
 
-    public ArrowInlays { effects = List.copyOf(effects); }
+    public ArrowInlays {
+        // Tables from preview 1.11 could spend both sockets on resin.
+        effects = effects.equals(List.of(Kind.RESIN, Kind.RESIN)) ? List.of(Kind.RESIN) : List.copyOf(effects);
+    }
     public static ArrowInlays of(ItemStack stack) { return stack.getOrDefault(MeowFletching.INLAYS, EMPTY); }
     public int capacity() { return expanded ? 2 : 1; }
     public int level(Kind kind) { return java.util.Collections.frequency(effects, kind); }
@@ -63,7 +66,7 @@ public record ArrowInlays(boolean expanded, List<Kind> effects) {
             if (old.effects.size() >= old.capacity()) return null;
             Kind kind = null;
             for (var candidate : Kind.values()) if (material.is(candidate.ingredient)) kind = candidate;
-            if (kind == null) return null;
+            if (kind == null || kind == Kind.RESIN && old.level(kind) > 0) return null;
             var slots = new ArrayList<>(old.effects);
             slots.add(kind);
             next = new ArrowInlays(old.expanded, slots);
@@ -74,8 +77,7 @@ public record ArrowInlays(boolean expanded, List<Kind> effects) {
         return new FletchingBatch(count, 1, 0, output, 0, 0);
     }
     public int slimeTicks() { return SLIME_TICKS_PER_LEVEL * level(Kind.SLIME); }
-    public int resinBonus() { return RESIN_BONUS * level(Kind.RESIN); }
-    public int recovery(ArrowParts parts) { return Math.min(100, parts.body.recovery + resinBonus()); }
+    public int recovery(ArrowParts parts) { return level(Kind.RESIN) > 0 ? 100 : parts.body.recovery; }
 
     public float damageMultiplier(EntityType<?> target) {
         int bonus = damageBonus(Kind.AMETHYST);

@@ -79,10 +79,85 @@ public final class FletchingGameTest {
         context.succeed();
     }
 
+    static void stockTools(net.minecraft.world.inventory.AbstractContainerMenu menu) {
+        menu.getSlot(FIRST_TOOL).set(new ItemStack(Items.NETHERITE_PICKAXE));
+        menu.getSlot(FIRST_TOOL + 1).set(new ItemStack(Items.WOODEN_SWORD));
+        menu.getSlot(FIRST_TOOL + 2).set(new ItemStack(Items.WOODEN_AXE));
+    }
+
+    static void neighbors(net.minecraft.server.level.ServerLevel level, BlockPos pos) {
+        level.setBlockAndUpdate(pos.east(), Blocks.BARREL.defaultBlockState());
+        level.setBlockAndUpdate(pos.west(), Blocks.SMITHING_TABLE.defaultBlockState());
+        var stand = new net.minecraft.world.entity.decoration.ArmorStand(level, pos.getX() + 0.5, pos.getY(), pos.getZ() - 0.5);
+        stand.setNoGravity(true);
+        level.addFreshEntity(stand);
+    }
+
+    static FletchingMenu equipped(GameTestHelper test, net.minecraft.world.entity.player.Player player) {
+        var level = test.getLevel();
+        var pos = test.absolutePos(new BlockPos(1, 3, 1));
+        level.setBlockAndUpdate(pos, Blocks.FLETCHING_TABLE.defaultBlockState());
+        neighbors(level, pos);
+        var menu = new FletchingMenu(1, player.getInventory(), net.minecraft.world.inventory.ContainerLevelAccess.create(level, pos));
+        stockTools(menu);
+        return menu;
+    }
+
+    @GameTest
+    public void workshopNeighborsAndToolWear(GameTestHelper test) {
+        var level = test.getLevel();
+        var pos = test.absolutePos(new BlockPos(2, 8, 2));
+        level.setBlockAndUpdate(pos, Blocks.FLETCHING_TABLE.defaultBlockState());
+        var player = test.makeMockPlayer(GameType.SURVIVAL);
+        var access = net.minecraft.world.inventory.ContainerLevelAccess.create(level, pos);
+        var a = new FletchingMenu(1, player.getInventory(), access);
+        var b = new FletchingMenu(2, player.getInventory(), access);
+        for (int page : new int[]{BLUEPRINTS_TAB, INLAYS_TAB, QUIVERS_TAB})
+            test.assertFalse(a.clickMenuButton(player, page), "A fresh table rejects locked pages on the server");
+        a.clickMenuButton(player, PARTS_TAB);
+        a.getSlot(CUT_SLOT).set(new ItemStack(Items.DIAMOND));
+        a.getSlot(FIRST_TOOL).set(new ItemStack(Items.IRON_PICKAXE));
+        test.assertFalse(a.getSlot(OUTPUT).hasItem(), "Iron cannot cut diamond heads");
+        neighbors(level, pos);
+        test.assertTrue(b.clickMenuButton(player, BLUEPRINTS_TAB), "A neighboring barrel opens storage");
+        b.getSlot(FIRST_TOOL).set(new ItemStack(Items.DIAMOND_PICKAXE));
+        b.getSlot(FIRST_SUPPLY).set(new ItemStack(Items.RESIN_CLUMP, 11));
+        test.assertValueEqual(a.getSlot(OUTPUT).getItem().getCount(), 4, "Both viewers share their tool");
+        test.assertValueEqual(b.getSlot(FIRST_TOOL).getItem().getDamageValue(), 0, "Preview has no wear");
+        a.clicked(OUTPUT, 0, ContainerInput.PICKUP, player);
+        test.assertValueEqual(b.getSlot(FIRST_TOOL).getItem().getDamageValue(), 1, "One wear for four cut heads");
+        a.setCarried(ItemStack.EMPTY);
+        a.clickMenuButton(player, ARROWS_TAB);
+        a.getSlot(SHAFT).set(new ItemStack(Items.STICK));
+        a.getSlot(TIP).set(new ItemStack(Items.DIAMOND));
+        a.getSlot(FEATHER).set(new ItemStack(MeowFletching.WIND_FEATHER));
+        test.assertFalse(a.getSlot(OUTPUT).hasItem(), "Raw wood and feather need their tools too");
+        b.getSlot(FIRST_TOOL + 1).set(new ItemStack(Items.WOODEN_SWORD));
+        b.getSlot(FIRST_TOOL + 2).set(new ItemStack(Items.WOODEN_AXE));
+        a.clicked(OUTPUT, 0, ContainerInput.PICKUP, player);
+        test.assertTrue(a.getCarried().getCount() == 6 && a.getCarried().has(MeowFletching.BOOSTED_FLIGHT), "A full set of wind arrows is paid once");
+        test.assertValueEqual(b.getSlot(FIRST_TOOL).getItem().getDamageValue(), 2, "Assembly wears the same pickaxe");
+        test.assertValueEqual(b.getSlot(FIRST_TOOL + 1).getItem().getDamageValue(), 1, "One cut for the whole feather");
+        test.assertValueEqual(b.getSlot(FIRST_TOOL + 2).getItem().getDamageValue(), 1, "One cut for the raw stick");
+        level.setBlockAndUpdate(pos.east(), Blocks.AIR.defaultBlockState());
+        b.broadcastChanges();
+        test.assertTrue(b.activeTab() == ARROWS_TAB && !b.getSlot(FIRST_SUPPLY).isActive(), "Removing the barrel closes its drawer");
+        level.setBlockAndUpdate(pos.east(), Blocks.BARREL.defaultBlockState());
+        test.assertTrue(b.clickMenuButton(player, BLUEPRINTS_TAB) && b.getSlot(FIRST_SUPPLY).getItem().getCount() == 11, "Restoring the barrel restores access to the stock");
+        test.assertTrue(b.clickMenuButton(player, INLAYS_TAB), "Smithing table opens upgrades");
+        level.setBlockAndUpdate(pos.west(), Blocks.AIR.defaultBlockState());
+        test.assertFalse(b.clickMenuButton(player, INLAYS_TAB), "Removing the smithing table locks the upgrades");
+        test.assertTrue(b.clickMenuButton(player, QUIVERS_TAB), "An adjacent armor stand opens quivers");
+        var stands = level.getEntitiesOfClass(net.minecraft.world.entity.decoration.ArmorStand.class, new net.minecraft.world.phys.AABB(pos.north()));
+        stands.forEach(e -> e.discard());
+        test.assertFalse(b.clickMenuButton(player, QUIVERS_TAB), "Removing the armor stand locks quivers");
+        test.succeed();
+    }
+
     @GameTest
     public void materialEconomy(GameTestHelper context) {
         var player = context.makeMockPlayer(GameType.SURVIVAL);
-        var menu = new FletchingMenu(1, player.getInventory());
+        var menu = equipped(context, player);
         checkCraft(context, menu, player, Items.STICK, 1, Items.FLINT, 1, Items.FEATHER, 1, Items.ARROW, 6);
         checkCraft(context, menu, player, Items.STICK, 1, null, 0, null, 0, MeowFletching.WOODEN, 4);
         checkCraft(context, menu, player, null, 0, Items.FLINT, 1, null, 0, MeowFletching.FLINT_POINT, 4);
@@ -107,21 +182,22 @@ public final class FletchingGameTest {
         menu.clicked(OUTPUT, 1, ContainerInput.PICKUP, player);
         context.assertValueEqual(menu.getCarried().getCount(), 4, "Right click takes the full batch");
         menu.setCarried(ItemStack.EMPTY);
-        menu.getSlot(SHAFT).set(new ItemStack(Items.STICK, 3));
+        menu.clickMenuButton(player, PARTS_TAB);
+        menu.getSlot(CUT_SLOT).set(new ItemStack(Items.STICK, 3));
         menu.clicked(OUTPUT, 0, ContainerInput.QUICK_MOVE, player);
         context.assertValueEqual(player.getInventory().countItem(MeowFletching.WOODEN), 12, "Shift-click crafts repeat batches");
         context.assertFalse(menu.getSlot(OUTPUT).hasItem(), "Shift-click clears exhausted preview");
-        menu.getSlot(SHAFT).set(new ItemStack(Items.STICK));
+        menu.getSlot(CUT_SLOT).set(new ItemStack(Items.STICK));
         for (int i = 4; i < 40; i++) menu.getSlot(i).set(new ItemStack(Items.STONE, 64));
         menu.clicked(OUTPUT, 0, ContainerInput.QUICK_MOVE, player);
-        context.assertValueEqual(menu.getSlot(SHAFT).getItem().getCount(), 1, "Full inventory keeps ingredients");
+        context.assertValueEqual(menu.getSlot(CUT_SLOT).getItem().getCount(), 1, "Full inventory keeps ingredients");
         context.succeed();
     }
 
     @GameTest
     public void specializedArrows(GameTestHelper context) {
         var player = context.makeMockPlayer(GameType.SURVIVAL);
-        var menu = new FletchingMenu(1, player.getInventory());
+        var menu = equipped(context, player);
         menu.getSlot(TIP).set(new ItemStack(Items.FLINT));
         context.assertTrue(menu.getSlot(TIP).mayPlace(new ItemStack(Items.IRON_INGOT)), "Iron is a head material");
         context.assertFalse(menu.getSlot(TIP).mayPlace(new ItemStack(Items.GOLD_INGOT)), "Gold is not a head material");
@@ -163,13 +239,16 @@ public final class FletchingGameTest {
     private static void checkCraft(GameTestHelper context, FletchingMenu menu, net.minecraft.world.entity.player.Player player,
                                    Item base, int bases, Item tip, int tips, Item feather, int feathers,
                                    Item product, int count) {
-        if (base == null) {
-            base = tip != null ? tip : feather;
-            bases = tip != null ? tips : feathers;
-            tip = null;
-            feather = null;
-            tips = 0;
-            feathers = 0;
+        if (base == null || tip == null && feather == null) {
+            menu.getSlot(TIP).set(ItemStack.EMPTY);
+            menu.clickMenuButton(player, PARTS_TAB);
+            var cut = menu.getSlot(CUT_SLOT);
+            cut.set(new ItemStack(base != null ? base : tip != null ? tip : feather));
+            menu.clicked(OUTPUT, 0, ContainerInput.PICKUP, player);
+            context.assertTrue(menu.getCarried().is(product) && menu.getCarried().getCount() == count && !cut.hasItem(), "Cutting yields the expected four parts");
+            menu.setCarried(ItemStack.EMPTY);
+            menu.clickMenuButton(player, ARROWS_TAB);
+            return;
         }
         menu.getSlot(TIP).set(ItemStack.EMPTY);
         menu.getSlot(FEATHER).set(ItemStack.EMPTY);
@@ -201,10 +280,12 @@ public final class FletchingGameTest {
         context.useBlock(pos, player);
         context.assertTrue(player.containerMenu instanceof FletchingMenu, "Use should open the fletching table");
         var menu = (FletchingMenu) player.containerMenu;
+        stockTools(menu);
         menu.getSlot(SHAFT).set(new ItemStack(Items.STICK, 2));
+        menu.getSlot(FEATHER).set(new ItemStack(Items.FEATHER, 2));
         menu.clicked(OUTPUT, 0, ContainerInput.SWAP, player);
         player.closeContainer();
-        context.assertValueEqual(player.getInventory().countItem(MeowFletching.WOODEN), 4, "Hotbar swap pays for one batch");
+        context.assertValueEqual(player.getInventory().countItem(MeowFletching.FEATHERED), 4, "Hotbar swap pays for one batch");
         context.assertValueEqual(player.getInventory().countItem(Items.STICK), 0, "Closing leaves the stick in the table");
         context.useBlock(pos, player);
         var reopened = (FletchingMenu) player.containerMenu;
@@ -223,9 +304,11 @@ public final class FletchingGameTest {
         var a = context.makeMockPlayer(GameType.SURVIVAL);
         var b = context.makeMockPlayer(GameType.SURVIVAL);
         var access = net.minecraft.world.inventory.ContainerLevelAccess.create(level, pos);
+        neighbors(level, pos);
         var storage = new FletchingMenu(1, a.getInventory(), access);
         var work = new FletchingMenu(2, b.getInventory(), access);
         var other = new FletchingMenu(3, b.getInventory(), net.minecraft.world.inventory.ContainerLevelAccess.create(level, pos.above()));
+        stockTools(work);
         storage.clickMenuButton(a, BLUEPRINTS_TAB);
         var scroll = new ItemStack(MeowFletching.PIERCING_PATTERN, 2);
         scroll.set(DataComponents.CUSTOM_NAME, Component.literal("Shared scroll"));
@@ -233,11 +316,13 @@ public final class FletchingGameTest {
         storage.quickMoveStack(a, 4);
         context.assertValueEqual(storage.getSlot(4).getItem().getCount(), 1, "Shift-click files exactly one scroll");
         context.assertTrue(work.supports(HeadShape.PIERCING) && !other.supports(HeadShape.PIERCING), "Only this table shares its pattern");
-        work.getSlot(TIP).set(new ItemStack(Items.FLINT));
+        work.clickMenuButton(b, PARTS_TAB);
+        work.getSlot(CUT_SLOT).set(new ItemStack(Items.FLINT));
         work.clickMenuButton(b, FIRST_SHAPE + HeadShape.PIERCING.ordinal());
         work.clicked(OUTPUT, 0, ContainerInput.PICKUP, b);
         context.assertTrue(work.getCarried().is(MeowFletching.PIERCING_POINT), "Second player can craft from the shelf");
         work.setCarried(ItemStack.EMPTY);
+        work.clickMenuButton(b, ARROWS_TAB);
         work.getSlot(TIP).set(new ItemStack(Items.FLINT));
         storage.clicked(FIRST_PATTERN_SLOT + 1, 0, ContainerInput.PICKUP, a);
         work.clicked(OUTPUT, 0, ContainerInput.QUICK_MOVE, b);
@@ -249,6 +334,7 @@ public final class FletchingGameTest {
         work.getSlot(INLAY_MATERIAL).set(new ItemStack(Items.RESIN_CLUMP, 5));
         context.assertTrue(ItemStack.matches(storage.getSlot(HOLDER).getItem(), quiver) && !other.getSlot(HOLDER).hasItem(),
             "Shared work belongs to precisely one table");
+        storage.getSlot(FIRST_SUPPLY).set(new ItemStack(Items.RESIN_CLUMP, 13));
         var chunk = level.getChunkAt(pos);
         var saved = net.minecraft.world.level.chunk.storage.SerializableChunkData.copyOf(level, chunk).write();
         var decoded = net.minecraft.world.level.chunk.storage.SerializableChunkData.parse(level, level.palettedContainerFactory(), saved);
@@ -258,6 +344,8 @@ public final class FletchingGameTest {
             "Real chunk save and load keep the named scroll");
         var restoredTable = BlueprintShelf.at(restored.getWrapped(), pos);
         context.assertTrue(ItemStack.matches(restoredTable.holder.getItem(0), quiver)
+            && restoredTable.inputs.getItem(7).is(Items.NETHERITE_PICKAXE)
+            && restoredTable.inputs.getItem(10).getCount() == 13
             && restoredTable.inputs.getItem(TIP).is(Items.FLINT)
             && restoredTable.inputs.getItem(5).getCount() == 5, "Chunk round-trip preserves ingredients and loaded quiver");
         level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
@@ -276,7 +364,7 @@ public final class FletchingGameTest {
     @GameTest
     public void shaftWorkbench(GameTestHelper context) {
         var player = context.makeMockPlayer(GameType.SURVIVAL);
-        var menu = new FletchingMenu(1, player.getInventory());
+        var menu = equipped(context, player);
         var lapis = new ItemStack(Items.LAPIS_LAZULI, 3);
         context.assertFalse(menu.getSlot(TIP).mayPlace(lapis), "Lapis does not fit the arrowhead slot");
         context.assertFalse(menu.getSlot(UPGRADE_SLOT).isActive(), "No material hides the lapis slot");
@@ -389,8 +477,9 @@ public final class FletchingGameTest {
     @GameTest
     public void quiverWorkbench(GameTestHelper context) {
         var player = context.makeMockPlayer(GameType.SURVIVAL);
-        var menu = new FletchingMenu(1, player.getInventory());
+        var menu = equipped(context, player);
         menu.getSlot(SHAFT).set(new ItemStack(Items.STICK));
+        menu.getSlot(TIP).set(new ItemStack(Items.FLINT));
         menu.clickMenuButton(player, QUIVERS_TAB);
         menu.clicked(OUTPUT, 0, ContainerInput.PICKUP, player);
         context.assertTrue(menu.getCarried().isEmpty(), "The hidden crafting preview is inaccessible");

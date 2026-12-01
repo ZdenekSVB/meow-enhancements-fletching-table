@@ -48,6 +48,11 @@ public final class MeowFletching implements ModInitializer {
     public static final ArrowItem UNFLETCHED_BARBED = arrow("unfletched_barbed_arrow");
     public static final Item FLETCHING = part("fletching");
     public static final Item BOOSTED_FLETCHING = part("boosted_fletching");
+    public static final Item WIND_FEATHER = part("wind_feather");
+    public static final Item CURRENT_FLETCHING = part("current_fletching");
+    public static final DataComponentType<net.minecraft.util.Unit> CURRENT_FLIGHT = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE,
+        Identifier.fromNamespaceAndPath(ID, "current_flight"), DataComponentType.<net.minecraft.util.Unit>builder()
+            .persistent(net.minecraft.util.Unit.CODEC).networkSynchronized(StreamCodec.unit(net.minecraft.util.Unit.INSTANCE)).build());
     public static final DataComponentType<ArrowInlays> INLAYS = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE,
         Identifier.fromNamespaceAndPath(ID, "arrow_inlays"), DataComponentType.<ArrowInlays>builder()
             .persistent(ArrowInlays.CODEC).networkSynchronized(ByteBufCodecs.fromCodec(ArrowInlays.CODEC)).build());
@@ -140,6 +145,8 @@ public final class MeowFletching implements ModInitializer {
                 entries.accept(ANCIENT_QUIVER_CLASP);
                 entries.accept(FLETCHING);
                 entries.accept(BOOSTED_FLETCHING);
+                entries.accept(WIND_FEATHER);
+                entries.accept(CURRENT_FLETCHING);
                 for (var material : HeadMaterial.values())
                     for (var shape : HeadShape.values()) entries.accept(material.point(shape));
                 entries.accept(BARBED_PATTERN);

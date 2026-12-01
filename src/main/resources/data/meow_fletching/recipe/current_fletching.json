@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    "minecraft:prismarine_shard",
+    "meow_fletching:fletching"
+  ],
+  "result": {
+    "id": "meow_fletching:current_fletching",
+    "count": 1
+  }
+}

@@ -24,14 +24,14 @@ public final class ArrowUpgradeTest {
     @GameTest
     public void tableKeepsIndependentSlots(GameTestHelper test) {
         var player = test.makeMockPlayer(GameType.SURVIVAL);
-        var menu = new FletchingMenu(1, player.getInventory());
+        var menu = FletchingGameTest.equipped(test, player);
         var base = ShaftUpgrade.CROSSWIND.upgrade(new ItemStack(ArrowParts.BREEZE_COMPLETE.item, 4)).result();
         menu.getSlot(SHAFT).set(new ItemStack(Items.STICK));
         menu.clickMenuButton(player, INLAYS_TAB);
-        test.assertTrue(menu.getSlot(OUTPUT).getItem().isEmpty() && !menu.getSlot(SHAFT).isActive(), "The previous recipe stays on Ammo");
+        test.assertTrue(menu.getSlot(INLAY_OUTPUT).getItem().isEmpty() && !menu.getSlot(SHAFT).isActive(), "The previous recipe stays on Ammo");
         menu.getSlot(INLAY_ARROW).set(base);
         menu.getSlot(INLAY_MATERIAL).set(new ItemStack(Items.AMETHYST_SHARD, 3));
-        menu.clicked(OUTPUT, 0, ContainerInput.PICKUP, player);
+        menu.clicked(INLAY_OUTPUT, 0, ContainerInput.PICKUP, player);
         var first = menu.getCarried();
         test.assertTrue(first.getCount() == 4 && ArrowInlays.of(first).level(ArrowInlays.Kind.AMETHYST) == 1
             && ShaftUpgrade.CROSSWIND.active(first), "Four arrows keep both their blueprint and gemstone");
@@ -46,6 +46,10 @@ public final class ArrowUpgradeTest {
             var material = kind.ingredient.getDefaultInstance();
             var one = ArrowInlays.apply(new ItemStack(Items.ARROW), material).result();
             test.assertTrue(ArrowInlays.apply(one, material) == null, "Second socket requires echo: " + kind);
+            if (kind == ArrowInlays.Kind.RESIN) {
+                test.assertTrue(ArrowInlays.apply(ArrowInlays.apply(one, new ItemStack(Items.ECHO_SHARD)).result(), material) == null, "Duplicate resin is never charged");
+                continue;
+            }
             var two = ArrowInlays.apply(ArrowInlays.apply(one, new ItemStack(Items.ECHO_SHARD)).result(), material).result();
             test.assertTrue(ArrowInlays.of(two).level(kind) == 2 && ArrowInlays.apply(two, material) == null,
                 "Two upgrades of the same material, no third: " + kind);
@@ -55,7 +59,7 @@ public final class ArrowUpgradeTest {
             }
         }
         menu.clickMenuButton(player, ARROWS_TAB);
-        test.assertTrue(menu.getSlot(OUTPUT).getItem().is(MeowFletching.WOODEN), "The saved crafting inputs reappear");
+        test.assertTrue(menu.getSlot(SHAFT).getItem().is(Items.STICK) && !menu.getSlot(OUTPUT).hasItem(), "Ammo preserves the base and waits for a part");
         test.succeed();
     }
 
@@ -72,7 +76,11 @@ public final class ArrowUpgradeTest {
         bulk.set(4, new ItemStack(Items.FEATHER));
         var bulkInput = CraftingInput.of(3, 3, bulk);
         var four = level.getServer().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, bulkInput, level).orElseThrow().value().assemble(bulkInput);
-        test.assertTrue(ItemStack.isSameItemSameComponents(feather, four) && four.getCount() == 4, "A whole feather and eight charges give four identical trims");
+        test.assertTrue(four.is(MeowFletching.WIND_FEATHER) && four.getCount() == 1, "Eight charges keep the whole feather intact");
+        var cut = FletchingBatch.cut(four, HeadShape.BASIC).result();
+        test.assertTrue(cut.is(MeowFletching.BOOSTED_FLETCHING) && cut.getCount() == 4, "Cutting a whole wind feather yields four vanes");
+        var six = FletchingBatch.match(new ItemStack(Items.STICK), new ItemStack(Items.FLINT), four, HeadShape.BASIC).result();
+        test.assertTrue(six.getCount() == 6 && six.has(MeowFletching.BOOSTED_FLIGHT), "Direct crafting yields six wind arrows");
         bulk.set(4, new ItemStack(MeowFletching.FLETCHING));
         test.assertFalse(level.getServer().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, CraftingInput.of(3, 3, bulk), level).isPresent(),
             "The eight-charge batch requires an ordinary feather");
@@ -91,11 +99,12 @@ public final class ArrowUpgradeTest {
         var plain = new ItemStack(Items.ARROW);
         var first = ArrowInlays.apply(plain, new ItemStack(Items.PRISMARINE_SHARD)).result();
         var second = ArrowInlays.apply(ArrowInlays.apply(first, new ItemStack(Items.ECHO_SHARD)).result(), new ItemStack(Items.PRISMARINE_SHARD)).result();
-        for (var stack : List.of(plain, first, second)) {
+        var tidal = FletchingBatch.match(plain, ItemStack.EMPTY, new ItemStack(MeowFletching.CURRENT_FLETCHING), HeadShape.BASIC).result();
+        for (var stack : List.of(plain, first, second, tidal)) {
             var shot = new Arrow(level, 0, 100, 0, stack, null) {
                 float drag() { return getWaterInertia(); }
             };
-            float drag = stack == plain ? 0.6f : stack == first ? 0.99f : 0.999f;
+            float drag = stack == tidal ? 0.99f : 0.6f;
             test.assertValueEqual(shot.drag(), drag, "Water drag for this level");
         }
         test.assertValueEqual(ArrowInlays.of(second).damageMultiplier(EntityTypes.COD), 1.25f, "Prismarine II on fish");
@@ -128,7 +137,6 @@ public final class ArrowUpgradeTest {
         for (var body : ArrowParts.Body.values()) {
             var stack = new ItemStack(ArrowParts.of(body, HeadShape.BASIC.point(), true).item);
             var resin = ArrowInlays.apply(stack, new ItemStack(Items.RESIN_CLUMP)).result();
-            var resinII = ArrowInlays.apply(ArrowInlays.apply(resin, new ItemStack(Items.ECHO_SHARD)).result(), new ItemStack(Items.RESIN_CLUMP)).result();
             int baseline = switch (body) {
                 case WOOD -> 20;
                 case BLAZE, BREEZE -> 35;
@@ -137,9 +145,9 @@ public final class ArrowUpgradeTest {
                 case COPPER -> 70;
                 case END -> 80;
             };
-            for (var ammo : List.of(stack, resin, resinII)) {
-                int rank = ammo == stack ? 0 : ammo == resin ? 1 : 2;
-                int expected = Math.min(100, baseline + 20 * rank);
+            for (var ammo : List.of(stack, resin)) {
+                int rank = ammo == stack ? 0 : 1;
+                int expected = rank > 0 ? 100 : baseline;
                 test.assertValueEqual(ArrowInlays.of(ammo).recovery(ArrowParts.appearance(ammo.getItem())), expected, "Displayed recovery");
                 int survived = 0, trials = 500;
                 var seeds = new java.util.Random(20261129L);

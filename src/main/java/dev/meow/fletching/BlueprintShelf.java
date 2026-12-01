@@ -29,7 +29,7 @@ public final class BlueprintShelf extends SimpleContainer {
         return shelf;
     }, shelf -> ItemContainerContents.fromItems(shelf.getItems()));
     final java.util.Set<Runnable> viewers = new java.util.HashSet<>();
-    final SimpleContainer inputs = new SimpleContainer(6) {
+    final SimpleContainer inputs = new SimpleContainer(FletchingMenu.STORED_INPUTS) {
         @Override public void setChanged() {
             super.setChanged();
             BlueprintShelf.this.setChanged();
