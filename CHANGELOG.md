@@ -4,6 +4,7 @@ Nové číslo verze dostává větší herní změna nebo ucelená sada funkcí.
 
 ## 1.11.0-preview.3 · zásahy šípů, barviva, toulce a brusný kámen
 
+- U betonu můžeš výstřelem přebarvit sypký betonový prášek. Ztvrdlý blok, schody i půlblok si ponechají barvu a v survivalu barvivo dopadne vedle nich.
 - Střela s barvivem obarví zasažený kus kožené zbroje podle výšky zásahu. Nově obarví také položený polštář a podklad stojící nebo nástěnné vlajky.
 - Boční poryv při dopadu Breeze šípu i při průletu šípu s vylepšením Crosswind odhodí běžného blízkého moba na rovině přibližně o pět bloků.
 - Tolerance kolize šípů kolem hitboxu je nejvýše 1/16 bloku. Zabodnuté šípy se přichytí k povrchu modelu moba a pohybují se se zasaženou částí. Toulec zobrazuje i ruční režim výběru přihrádky.

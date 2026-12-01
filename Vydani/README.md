@@ -1,5 +1,7 @@
 # Archiv Fletching Table
 
+**1.11.0-preview.3** ve znění z 1. prosince 2026 zahrnuje opravu barviva z kuše. Betonový prášek přebírá barvu, ztvrdlý beton ji zachová. [Import do Modrinth App](Nahledy/meow-fletching-table-1.11.0-preview.3+26.3.mrpack) · [JAR pro Fabric 26.3](Nahledy/meow-fletching-table-1.11.0-preview.3+26.3.jar)
+
 **1.10.1** opravuje zobrazení kapacity přihrádek otevřeného toulce, přijímá v receptu všechny měděné řetězy a přidává částice při rozbití šípu. [JAR](meow-fletching-table-1.10.1+26.3.jar) · [Import do Modrinth App](meow-fletching-table-1.10.1+26.3.mrpack) · [Měděný toulec 1 × 128](Nahledy/Toulec-128-1.10.1.png) · [Echo toulec 1 × 512](Nahledy/Toulec-512-1.10.1.png)
 
 **1.10.0** přidává postupné sestavování šípů, rozebírání a odčarování na brusném kameni, plnění toulce kliknutím a vracení šípů a dílů po smrti moba. [JAR](meow-fletching-table-1.10.0+26.3.jar) · [Import do Modrinth App](meow-fletching-table-1.10.0+26.3.mrpack) · [Prázdná záložka Ammo](Nahledy/Ammo-Prazdne-1.10.0.png) · [Sestavený šíp](Nahledy/Ammo-Sestavene-1.10.0.png) · [Zabodnutý šíp ve hře](Nahledy/Zabodnuty-sip-1.10.0.png) · [Přehled změn](../CHANGELOG.md)

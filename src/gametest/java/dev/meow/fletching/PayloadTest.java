@@ -459,6 +459,37 @@ public final class PayloadTest {
     }
 
     @GameTest
+    public void dyeShotsOnConcrete(GameTestHelper test) {
+        var level = test.getLevel();
+        var player = (ServerPlayer)test.makeMockServerPlayer(GameType.SURVIVAL);
+        var pos = test.absolutePos(new BlockPos(1, 16, 1));
+        level.setBlockAndUpdate(pos.below(), Blocks.STONE.defaultBlockState());
+        var dye = new ItemStack(Items.DYE.red());
+        dye.set(DataComponents.CUSTOM_NAME, Component.literal("Test pigment"));
+        for (var family : List.of(Blocks.CONCRETE_POWDER, Blocks.CONCRETE, Blocks.CONCRETE_STAIRS, Blocks.CONCRETE_SLAB)) {
+            var before = family.blue().defaultBlockState();
+            level.setBlockAndUpdate(pos, before);
+            var shot = new CrossbowPayload(level, player, dye.copy());
+            shot.setPos(Vec3.atBottomCenterOf(pos).add(-2, 0.25, 0));
+            shot.setNoGravity(true);
+            shot.setDeltaMovement(3, 0, 0);
+            level.addFreshEntity(shot);
+            shot.tick();
+            test.assertTrue(shot.isRemoved(), "Dye reaches the concrete target");
+            var drops = level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(2), e -> e.getItem().is(dye.getItem()));
+            if (family == Blocks.CONCRETE_POWDER) {
+                test.assertTrue(level.getBlockState(pos).is(family.red()) && drops.isEmpty(), "Loose powder takes the dye");
+            } else {
+                test.assertTrue(level.getBlockState(pos) == before, "Hardened concrete keeps its state: " + before);
+                test.assertTrue(drops.size() == 1 && ItemStack.matches(drops.getFirst().getItem(), dye),
+                    "One original dye lands at the rejected target: " + before);
+                drops.getFirst().discard();
+            }
+        }
+        test.succeed();
+    }
+
+    @GameTest
     public void dyeTargetsFromInventory(GameTestHelper test) {
         var player = (ServerPlayer)test.makeMockServerPlayer(GameType.SURVIVAL);
         var level = test.getLevel();

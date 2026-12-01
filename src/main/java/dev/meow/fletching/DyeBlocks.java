@@ -19,8 +19,7 @@ final class DyeBlocks {
     private static final Map<Block, ColorCollection<Block>> FAMILIES = new IdentityHashMap<>();
     static {
         for (var family : List.of(Blocks.WOOL, Blocks.WOOL_STAIRS, Blocks.WOOL_SLAB, Blocks.CARPET,
-            Blocks.CONCRETE_POWDER, Blocks.CONCRETE, Blocks.CONCRETE_STAIRS, Blocks.CONCRETE_SLAB,
-            Blocks.DYED_TERRACOTTA, Blocks.STAINED_GLASS, Blocks.STAINED_GLASS_PANE, Blocks.DYED_CANDLE,
+            Blocks.CONCRETE_POWDER, Blocks.DYED_TERRACOTTA, Blocks.STAINED_GLASS, Blocks.STAINED_GLASS_PANE, Blocks.DYED_CANDLE,
             Blocks.BED, Blocks.DYED_SHULKER_BOX, Blocks.BANNER, Blocks.WALL_BANNER)) {
             for (var color : DyeColor.values()) FAMILIES.put(family.pick(color), family);
         }
