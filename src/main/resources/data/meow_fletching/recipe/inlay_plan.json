@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "III",
+    "ATA"
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "A": "minecraft:amethyst_shard",
+    "T": "minecraft:smithing_table"
+  },
+  "result": {
+    "id": "meow_fletching:inlay_plan"
+  }
+}

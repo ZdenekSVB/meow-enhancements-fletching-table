@@ -23,9 +23,13 @@ public final class BlueprintShelf extends SimpleContainer {
     private static final List<Item> PATTERNS = List.of(MeowFletching.BARBED_PATTERN, MeowFletching.PIERCING_PATTERN,
         MeowFletching.EMBER_PATTERN, MeowFletching.RIFT_PATTERN, MeowFletching.CROSSWIND_PATTERN, MeowFletching.PULSE_PATTERN);
     public static final int SIZE = PATTERNS.size();
+    /** Table plans, as bits of {@link #upgrades}. Saved with the world: never renumber. */
+    public static final int STORAGE = 1, INLAYS = 2, QUIVERS = 4;
+    private static final int[] UPGRADES = {STORAGE, INLAYS, QUIVERS};
     private static final Codec<BlueprintShelf> LEGACY_SHELF = ItemContainerContents.CODEC.xmap(contents -> {
         var shelf = new BlueprintShelf();
         contents.copyInto(shelf.getItems());
+        shelf.grantLegacyStorage();
         return shelf;
     }, shelf -> ItemContainerContents.fromItems(shelf.getItems()));
     final java.util.Set<Runnable> viewers = new java.util.HashSet<>();
@@ -46,14 +50,50 @@ public final class BlueprintShelf extends SimpleContainer {
         com.mojang.serialization.codecs.RecordCodecBuilder.create(instance -> instance.group(
             ItemContainerContents.CODEC.fieldOf("patterns").forGetter(s -> ItemContainerContents.fromItems(s.getItems())),
             ItemContainerContents.CODEC.fieldOf("inputs").forGetter(s -> ItemContainerContents.fromItems(s.inputs.getItems())),
-            ItemContainerContents.CODEC.fieldOf("holder").forGetter(s -> ItemContainerContents.fromItems(s.holder.getItems()))
+            ItemContainerContents.CODEC.fieldOf("holder").forGetter(s -> ItemContainerContents.fromItems(s.holder.getItems())),
+            Codec.INT.optionalFieldOf("upgrades").forGetter(s -> java.util.Optional.of(s.upgrades))
         ).apply(instance, BlueprintShelf::new)), LEGACY_SHELF);
 
-    private BlueprintShelf(ItemContainerContents patterns, ItemContainerContents work, ItemContainerContents quiver) {
+    private BlueprintShelf(ItemContainerContents patterns, ItemContainerContents work, ItemContainerContents quiver,
+                           java.util.Optional<Integer> upgrades) {
         this();
         patterns.copyInto(getItems());
         work.copyInto(inputs.getItems());
         quiver.copyInto(holder.getItems());
+        if (upgrades.isPresent()) this.upgrades = upgrades.get();
+        else grantLegacyStorage();
+    }
+
+    // Tables from before the plans kept patterns and supplies for free. Keep that stock reachable.
+    private void grantLegacyStorage() {
+        boolean stocked = !isEmpty();
+        for (int i = FletchingMenu.SUPPLY_INPUT; i < FletchingMenu.STORED_INPUTS; i++) stocked |= !inputs.getItem(i).isEmpty();
+        if (stocked) upgrades |= STORAGE;
+    }
+
+    private int upgrades;
+
+    public int upgrades() { return upgrades; }
+    public boolean has(int upgrade) { return (upgrades & upgrade) != 0; }
+
+    public void install(int upgrade) {
+        upgrades |= upgrade;
+        setChanged();
+    }
+
+    public static Item plan(int upgrade) {
+        return switch (upgrade) {
+            case STORAGE -> MeowFletching.STORAGE_PLAN;
+            case INLAYS -> MeowFletching.INLAY_PLAN;
+            case QUIVERS -> MeowFletching.QUIVER_PLAN;
+            default -> throw new IllegalArgumentException("Unknown table plan " + upgrade);
+        };
+    }
+
+    /** The upgrade a plan installs, or 0. */
+    public static int upgradeOf(ItemStack stack) {
+        for (int upgrade : UPGRADES) if (stack.is(plan(upgrade))) return upgrade;
+        return 0;
     }
 
     private static final AttachmentType<Map<String, BlueprintShelf>> SHELVES = AttachmentRegistry.create(
@@ -115,6 +155,10 @@ public final class BlueprintShelf extends SimpleContainer {
         Containers.dropContents(chunk.getLevel(), pos, shelf);
         Containers.dropContents(chunk.getLevel(), pos, shelf.inputs);
         Containers.dropContents(chunk.getLevel(), pos, shelf.holder);
+        for (int upgrade : UPGRADES) {
+            if (shelf.has(upgrade)) Containers.dropItemStack(chunk.getLevel(), pos.getX(), pos.getY(), pos.getZ(), new ItemStack(plan(upgrade)));
+        }
+        shelf.upgrades = 0;
         shelf.clearContent();
         shelf.inputs.clearContent();
         shelf.holder.clearContent();

@@ -298,7 +298,7 @@ public final class FletchingClientTest implements FabricClientGameTest {
                 var level = player.level();
                 var pos = player.blockPosition().relative(Direction.NORTH);
                 level.setBlockAndUpdate(pos, Blocks.FLETCHING_TABLE.defaultBlockState());
-                FletchingGameTest.neighbors(level, pos);
+                FletchingGameTest.plans(level, pos);
                 level.getBlockState(pos).useWithoutItem(level, player, new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false));
             });
             context.waitForScreen(FletchingScreen.class);

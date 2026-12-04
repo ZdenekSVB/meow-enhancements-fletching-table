@@ -29,10 +29,13 @@ public final class FletchingMenu extends AbstractContainerMenu {
     private static final int UPGRADE_INPUT = 3, INLAY_BASE_INPUT = 4, INLAY_MATERIAL_INPUT = 5;
     public static final int PARTS_TAB = INLAYS_TAB + 1;
     public static final int CUT_SLOT = INLAY_MATERIAL + 1, FIRST_TOOL = CUT_SLOT + 1, FIRST_SUPPLY = FIRST_TOOL + 3;
-    private static final int CUT_INPUT = 6, TOOL_INPUT = 7, SUPPLY_INPUT = 10;
+    private static final int CUT_INPUT = 6, TOOL_INPUT = 7;
+    static final int SUPPLY_INPUT = 10;
     public static final java.util.List<net.minecraft.world.item.Item> SUPPLIES = java.util.List.of(Items.RESIN_CLUMP, Items.ECHO_SHARD,
         Items.SLIME_BALL, Items.PRISMARINE_SHARD, Items.QUARTZ, Items.AMETHYST_SHARD);
     public static final int INLAY_OUTPUT = FIRST_SUPPLY + SUPPLIES.size();
+    /** Takes the plan that unlocks the page on display. */
+    public static final int INSTALL_SLOT = INLAY_OUTPUT + 1;
     static final int STORED_INPUTS = SUPPLY_INPUT + SUPPLIES.size();
     private final BlueprintShelf shelf;
     private final DataSlot tab = DataSlot.standalone();
@@ -48,6 +51,20 @@ public final class FletchingMenu extends AbstractContainerMenu {
     private final ContainerLevelAccess context;
 
     private final SimpleContainer holder;
+    // A plan is consumed the moment it lands here, so the container never keeps an item.
+    private final SimpleContainer installer = new SimpleContainer(1) {
+        @Override public void setChanged() {
+            super.setChanged();
+            var plan = getItem(0);
+            int upgrade = BlueprintShelf.upgradeOf(plan);
+            if (upgrade == 0) return;
+            removeAllItems();
+            if (crafter.level().isClientSide()) return;
+            shelf.install(upgrade);
+            updateStations();
+            refreshResult();
+        }
+    };
 
     public FletchingMenu(int syncId, Inventory inventory) {
         this(syncId, inventory, ContainerLevelAccess.NULL);
@@ -71,7 +88,7 @@ public final class FletchingMenu extends AbstractContainerMenu {
         addResultSlot(143, false);
         addStandardInventorySlots(inventory, 8, 102);
         addSlot(new Slot(holder, 0, 16, 26) {
-            @Override public boolean isActive() { return quiversTab(); }
+            @Override public boolean isActive() { return quiversTab() && pageAvailable(QUIVERS_TAB); }
             @Override public boolean mayPickup(Player player) { return isActive(); }
             @Override public boolean mayPlace(ItemStack stack) { return isActive() && Quiver.isQuiver(stack); }
         });
@@ -79,7 +96,7 @@ public final class FletchingMenu extends AbstractContainerMenu {
         for (int i = 0; i < BlueprintShelf.SIZE; i++) {
             int pattern = i;
             addSlot(new Slot(shelf, i, 13 + i * 26, 49) {
-                @Override public boolean isActive() { return activeTab() == BLUEPRINTS_TAB; }
+                @Override public boolean isActive() { return activeTab() == BLUEPRINTS_TAB && pageAvailable(BLUEPRINTS_TAB); }
                 @Override public int getMaxStackSize() { return 1; }
                 @Override public boolean mayPlace(ItemStack stack) { return isActive() && stack.is(BlueprintShelf.pattern(pattern)); }
                 @Override public boolean mayPickup(Player player) { return isActive(); }
@@ -94,12 +111,18 @@ public final class FletchingMenu extends AbstractContainerMenu {
             inputSlot(SUPPLY_INPUT + i, 13 + i * 26, 71, stack -> stack.is(supply));
         }
         addResultSlot(72, true);
+        addSlot(new Slot(installer, 0, 81, 61) {
+            @Override public boolean isActive() { return lockedUpgrade() != 0; }
+            @Override public int getMaxStackSize() { return 1; }
+            @Override public boolean mayPlace(ItemStack stack) { return isActive() && BlueprintShelf.upgradeOf(stack) == lockedUpgrade(); }
+            @Override public boolean mayPickup(Player player) { return false; }
+        });
         refreshResult();
     }
 
     private void addResultSlot(int x, boolean forInlays) {
         addSlot(new Slot(result, 0, x, 46) {
-            @Override public boolean isActive() { return forInlays ? activeTab() == INLAYS_TAB : activeTab() == PARTS_TAB || activeTab() == ARROWS_TAB && hasAmmoInputs(); }
+            @Override public boolean isActive() { return forInlays ? activeTab() == INLAYS_TAB && pageAvailable(INLAYS_TAB) : activeTab() == PARTS_TAB || activeTab() == ARROWS_TAB && hasAmmoInputs(); }
             @Override public boolean mayPickup(Player player) { return isActive() && hasCurrentResult(); }
             @Override public boolean mayPlace(ItemStack stack) { return false; }
             @Override public boolean isFake() { return true; }
@@ -159,34 +182,28 @@ public final class FletchingMenu extends AbstractContainerMenu {
         return index != TIP || !parts.tipped;
     }
 
-    public boolean pageAvailable(int page) {
-        if (page == BLUEPRINTS_TAB) return (stations.get() & 1) != 0;
-        if (page == INLAYS_TAB) return (stations.get() & 2) != 0;
-        if (page == QUIVERS_TAB) return (stations.get() & 4) != 0;
-        return page == ARROWS_TAB || page == PARTS_TAB;
+    /** The table plan a page needs, or 0 for the pages every table has. */
+    public static int upgradeFor(int page) {
+        if (page == BLUEPRINTS_TAB) return BlueprintShelf.STORAGE;
+        if (page == INLAYS_TAB) return BlueprintShelf.INLAYS;
+        if (page == QUIVERS_TAB) return BlueprintShelf.QUIVERS;
+        return 0;
     }
 
+    public boolean pageAvailable(int page) {
+        int upgrade = upgradeFor(page);
+        return upgrade == 0 || (stations.get() & upgrade) != 0;
+    }
+
+    public boolean hasStorage() { return (stations.get() & BlueprintShelf.STORAGE) != 0; }
+
+    /** The plan the page on display still waits for, or 0 once it works. */
+    public int lockedUpgrade() { return pageAvailable(activeTab()) ? 0 : upgradeFor(activeTab()); }
+
+    // Plans stay in the table until it breaks, so a page never closes under a player.
     private boolean updateStations() {
-        if (crafter.level().isClientSide()) return false;
-        int available = context.evaluate((level, pos) -> {
-            int flags = 0;
-            for (var side : net.minecraft.core.Direction.Plane.HORIZONTAL) {
-                var state = level.getBlockState(pos.relative(side));
-                if (state.is(Blocks.BARREL)) flags |= 1;
-                if (state.is(Blocks.SMITHING_TABLE)) flags |= 2;
-            }
-            var stand = level.getEntitiesOfClass(net.minecraft.world.entity.decoration.ArmorStand.class,
-                new net.minecraft.world.phys.AABB(pos).inflate(1, 0, 1), entity -> {
-                    var feet = entity.blockPosition();
-                    return entity.isAlive() && feet.getY() == pos.getY() && feet.distManhattan(pos) == 1;
-                });
-            return stand.isEmpty() ? flags : flags | 4;
-        }).orElse(0);
-        stations.set(available);
-        if (pageAvailable(activeTab())) return false;
-        tab.set(ARROWS_TAB);
-        refreshResult();
-        return true;
+        if (!crafter.level().isClientSide()) stations.set(shelf.upgrades());
+        return false;
     }
 
     public int activeTab() { return tab.get(); }
@@ -221,7 +238,6 @@ public final class FletchingMenu extends AbstractContainerMenu {
         if (shelf.removed()) return false;
         updateStations();
         if (id == PARTS_TAB || id == ARROWS_TAB || id == QUIVERS_TAB || id == BLUEPRINTS_TAB || id == INLAYS_TAB) {
-            if (!pageAvailable(id)) return false;
             tab.set(id);
             refreshResult();
             return true;
@@ -233,7 +249,7 @@ public final class FletchingMenu extends AbstractContainerMenu {
             refreshResult();
             return true;
         }
-        if (!quiversTab() || !Quiver.isQuiver(quiver())) return false;
+        if (!quiversTab() || !pageAvailable(QUIVERS_TAB) || !Quiver.isQuiver(quiver())) return false;
         if (id >= FIRST_ORDER && id < FIRST_ORDER + PocketOrder.values().length) {
             if (Quiver.slots(quiver()) == 1) return false;
             quiver().set(MeowFletching.POCKET_ORDER, PocketOrder.values()[id - FIRST_ORDER]);
@@ -256,6 +272,7 @@ public final class FletchingMenu extends AbstractContainerMenu {
     private void inputSlot(int inputIndex, int x, int y, Predicate<ItemStack> accepts) {
         addSlot(new Slot(inputs, inputIndex, x, y) {
             @Override public boolean isActive() {
+                if (lockedUpgrade() != 0) return false;
                 if (inputIndex >= SUPPLY_INPUT) return activeTab() == BLUEPRINTS_TAB;
                 if (inputIndex >= TOOL_INPUT) return activeTab() == BLUEPRINTS_TAB || needsTool(BenchTool.values()[inputIndex - TOOL_INPUT]);
                 if (inputIndex == CUT_INPUT) return activeTab() == PARTS_TAB;
@@ -345,7 +362,9 @@ public final class FletchingMenu extends AbstractContainerMenu {
         if (index < PLAYER_START || index >= HOLDER) {
             moved = moveItemStackTo(stack, PLAYER_START, PLAYER_END, takingResult);
         } else {
-            if (activeTab() == BLUEPRINTS_TAB) {
+            if (lockedUpgrade() != 0) {
+                moved = BlueprintShelf.upgradeOf(stack) == lockedUpgrade() && moveItemStackTo(stack, INSTALL_SLOT, INSTALL_SLOT + 1, false);
+            } else if (activeTab() == BLUEPRINTS_TAB) {
                 if (BlueprintShelf.isPattern(stack)) moved = moveItemStackTo(stack, FIRST_PATTERN_SLOT, FIRST_PATTERN_SLOT + BlueprintShelf.SIZE, false);
                 else moved = moveItemStackTo(stack, FIRST_TOOL, INLAY_OUTPUT, false);
             } else if (activeTab() == PARTS_TAB || activeTab() == ARROWS_TAB && java.util.Arrays.stream(BenchTool.values()).anyMatch(t -> t.accepts(stack))) {
@@ -384,7 +403,13 @@ public final class FletchingMenu extends AbstractContainerMenu {
     @Override
     public void removed(Player player) {
         super.removed(player);
-        if (!crafter.level().isClientSide()) shelf.viewers.remove(refresh);
         result.clearContent();
+        if (crafter.level().isClientSide()) return;
+        shelf.viewers.remove(refresh);
+        clearContainer(player, installer);
+        // Without storage the table is a plain workbench: the last one to leave takes the work along.
+        if (shelf.removed() || shelf.has(BlueprintShelf.STORAGE) || !shelf.viewers.isEmpty()) return;
+        clearContainer(player, inputs);
+        clearContainer(player, holder);
     }
 }

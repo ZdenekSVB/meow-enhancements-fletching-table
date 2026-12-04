@@ -177,7 +177,7 @@ public final class FletchingScreen extends AbstractContainerScreen<FletchingMenu
     private void updateLayoutButtons() {
         int visibleTabs = 0;
         for (int i = 0; i < tabs.length; i++) {
-            tabs[i].visible = menu.pageAvailable(PAGES[i]);
+            tabs[i].visible = true;
             if (i < 3 && tabs[i].visible && leftPos >= 21) tabs[i].setY(topPos + 5 + visibleTabs++ * 23);
         }
         for (HeadShape shape : HeadShape.values()) {

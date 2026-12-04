@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SLS",
+    "LAL",
+    " L "
+  ],
+  "key": {
+    "S": "minecraft:string",
+    "L": "minecraft:leather",
+    "A": "minecraft:armor_stand"
+  },
+  "result": {
+    "id": "meow_fletching:quiver_plan"
+  }
+}

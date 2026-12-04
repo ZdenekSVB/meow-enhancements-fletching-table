@@ -65,6 +65,9 @@ public final class MeowFletching implements ModInitializer {
     public static final Item CROSSWIND_PATTERN = part("crosswind_pattern");
     public static final Item PULSE_PATTERN = part("redstone_pulse_pattern");
     public static final Item RIFT_PATTERN = part("rift_strike_pattern");
+    public static final Item STORAGE_PLAN = part("storage_plan");
+    public static final Item INLAY_PLAN = part("inlay_plan");
+    public static final Item QUIVER_PLAN = part("quiver_plan");
     public static final DataComponentType<net.minecraft.util.Unit> ATTUNED = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE,
         Identifier.fromNamespaceAndPath(ID, "attuned_shaft"), DataComponentType.<net.minecraft.util.Unit>builder()
             .persistent(net.minecraft.util.Unit.CODEC).networkSynchronized(StreamCodec.unit(net.minecraft.util.Unit.INSTANCE)).build());
@@ -137,6 +140,9 @@ public final class MeowFletching implements ModInitializer {
             .icon(() -> new ItemStack(QUIVER))
             .displayItems((parameters, entries) -> {
                 entries.accept(Items.FLETCHING_TABLE);
+                entries.accept(STORAGE_PLAN);
+                entries.accept(INLAY_PLAN);
+                entries.accept(QUIVER_PLAN);
                 entries.accept(QUIVER);
                 entries.accept(COPPER_QUIVER);
                 entries.accept(GOLD_QUIVER);

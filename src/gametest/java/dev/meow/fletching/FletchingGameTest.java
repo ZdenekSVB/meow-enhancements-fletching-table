@@ -85,26 +85,25 @@ public final class FletchingGameTest {
         menu.getSlot(FIRST_TOOL + 2).set(new ItemStack(Items.WOODEN_AXE));
     }
 
-    static void neighbors(net.minecraft.server.level.ServerLevel level, BlockPos pos) {
-        level.setBlockAndUpdate(pos.east(), Blocks.BARREL.defaultBlockState());
-        level.setBlockAndUpdate(pos.west(), Blocks.SMITHING_TABLE.defaultBlockState());
-        var stand = new net.minecraft.world.entity.decoration.ArmorStand(level, pos.getX() + 0.5, pos.getY(), pos.getZ() - 0.5);
-        stand.setNoGravity(true);
-        level.addFreshEntity(stand);
+    static void plans(net.minecraft.server.level.ServerLevel level, BlockPos pos) {
+        var shelf = BlueprintShelf.at(level, pos);
+        shelf.install(BlueprintShelf.STORAGE);
+        shelf.install(BlueprintShelf.INLAYS);
+        shelf.install(BlueprintShelf.QUIVERS);
     }
 
     static FletchingMenu equipped(GameTestHelper test, net.minecraft.world.entity.player.Player player) {
         var level = test.getLevel();
         var pos = test.absolutePos(new BlockPos(1, 3, 1));
         level.setBlockAndUpdate(pos, Blocks.FLETCHING_TABLE.defaultBlockState());
-        neighbors(level, pos);
+        plans(level, pos);
         var menu = new FletchingMenu(1, player.getInventory(), net.minecraft.world.inventory.ContainerLevelAccess.create(level, pos));
         stockTools(menu);
         return menu;
     }
 
     @GameTest
-    public void workshopNeighborsAndToolWear(GameTestHelper test) {
+    public void workshopPlansAndToolWear(GameTestHelper test) {
         var level = test.getLevel();
         var pos = test.absolutePos(new BlockPos(2, 8, 2));
         level.setBlockAndUpdate(pos, Blocks.FLETCHING_TABLE.defaultBlockState());
@@ -112,14 +111,27 @@ public final class FletchingGameTest {
         var access = net.minecraft.world.inventory.ContainerLevelAccess.create(level, pos);
         var a = new FletchingMenu(1, player.getInventory(), access);
         var b = new FletchingMenu(2, player.getInventory(), access);
-        for (int page : new int[]{BLUEPRINTS_TAB, INLAYS_TAB, QUIVERS_TAB})
-            test.assertFalse(a.clickMenuButton(player, page), "A fresh table rejects locked pages on the server");
+        level.setBlockAndUpdate(pos.east(), Blocks.BARREL.defaultBlockState());
+        level.setBlockAndUpdate(pos.west(), Blocks.SMITHING_TABLE.defaultBlockState());
+        b.broadcastChanges();
+        for (int page : new int[]{BLUEPRINTS_TAB, INLAYS_TAB, QUIVERS_TAB}) {
+            test.assertTrue(b.clickMenuButton(player, page), "A locked page can still be opened to show its plan");
+            test.assertTrue(b.lockedUpgrade() != 0 && b.getSlot(INSTALL_SLOT).isActive(), "A locked page offers only the plan slot");
+        }
+        test.assertFalse(b.getSlot(HOLDER).isActive() || b.getSlot(INLAY_ARROW).isActive(), "Neighboring blocks no longer unlock pages");
+        b.clickMenuButton(player, BLUEPRINTS_TAB);
+        test.assertFalse(b.getSlot(FIRST_SUPPLY).isActive() || b.getSlot(FIRST_PATTERN_SLOT).isActive(), "Storage stays shut without its plan");
+        test.assertFalse(b.getSlot(INSTALL_SLOT).mayPlace(new ItemStack(MeowFletching.QUIVER_PLAN)), "Each page takes only its own plan");
+        b.setCarried(new ItemStack(MeowFletching.STORAGE_PLAN, 2));
+        b.clicked(INSTALL_SLOT, 0, ContainerInput.PICKUP, player);
+        test.assertTrue(b.getCarried().getCount() == 1 && !b.getSlot(INSTALL_SLOT).hasItem(), "Installing consumes exactly one plan");
+        test.assertTrue(BlueprintShelf.at(level, pos).has(BlueprintShelf.STORAGE) && b.lockedUpgrade() == 0
+            && b.getSlot(FIRST_SUPPLY).isActive(), "The storage plan opens the drawer at once");
+        b.setCarried(ItemStack.EMPTY);
         a.clickMenuButton(player, PARTS_TAB);
         a.getSlot(CUT_SLOT).set(new ItemStack(Items.DIAMOND));
         a.getSlot(FIRST_TOOL).set(new ItemStack(Items.IRON_PICKAXE));
         test.assertFalse(a.getSlot(OUTPUT).hasItem(), "Iron cannot cut diamond heads");
-        neighbors(level, pos);
-        test.assertTrue(b.clickMenuButton(player, BLUEPRINTS_TAB), "A neighboring barrel opens storage");
         b.getSlot(FIRST_TOOL).set(new ItemStack(Items.DIAMOND_PICKAXE));
         b.getSlot(FIRST_SUPPLY).set(new ItemStack(Items.RESIN_CLUMP, 11));
         test.assertValueEqual(a.getSlot(OUTPUT).getItem().getCount(), 4, "Both viewers share their tool");
@@ -139,18 +151,67 @@ public final class FletchingGameTest {
         test.assertValueEqual(b.getSlot(FIRST_TOOL).getItem().getDamageValue(), 2, "Assembly wears the same pickaxe");
         test.assertValueEqual(b.getSlot(FIRST_TOOL + 1).getItem().getDamageValue(), 1, "One cut for the whole feather");
         test.assertValueEqual(b.getSlot(FIRST_TOOL + 2).getItem().getDamageValue(), 1, "One cut for the raw stick");
-        level.setBlockAndUpdate(pos.east(), Blocks.AIR.defaultBlockState());
-        b.broadcastChanges();
-        test.assertTrue(b.activeTab() == ARROWS_TAB && !b.getSlot(FIRST_SUPPLY).isActive(), "Removing the barrel closes its drawer");
-        level.setBlockAndUpdate(pos.east(), Blocks.BARREL.defaultBlockState());
-        test.assertTrue(b.clickMenuButton(player, BLUEPRINTS_TAB) && b.getSlot(FIRST_SUPPLY).getItem().getCount() == 11, "Restoring the barrel restores access to the stock");
-        test.assertTrue(b.clickMenuButton(player, INLAYS_TAB), "Smithing table opens upgrades");
-        level.setBlockAndUpdate(pos.west(), Blocks.AIR.defaultBlockState());
-        test.assertFalse(b.clickMenuButton(player, INLAYS_TAB), "Removing the smithing table locks the upgrades");
-        test.assertTrue(b.clickMenuButton(player, QUIVERS_TAB), "An adjacent armor stand opens quivers");
-        var stands = level.getEntitiesOfClass(net.minecraft.world.entity.decoration.ArmorStand.class, new net.minecraft.world.phys.AABB(pos.north()));
-        stands.forEach(e -> e.discard());
-        test.assertFalse(b.clickMenuButton(player, QUIVERS_TAB), "Removing the armor stand locks quivers");
+        a.setCarried(ItemStack.EMPTY);
+        b.clickMenuButton(player, INLAYS_TAB);
+        test.assertTrue(b.quickMoveStack(player, inventorySlot(b, player, new ItemStack(MeowFletching.INLAY_PLAN))).isEmpty() == false
+            && b.lockedUpgrade() == 0 && b.getSlot(INLAY_ARROW).isActive(), "Shift-click installs the open page's plan");
+        b.clickMenuButton(player, QUIVERS_TAB);
+        b.getSlot(INSTALL_SLOT).set(new ItemStack(MeowFletching.QUIVER_PLAN));
+        test.assertTrue(b.getSlot(HOLDER).isActive() && !b.getSlot(INSTALL_SLOT).hasItem(), "The quiver plan opens the quiver page");
+        test.assertValueEqual(player.getInventory().countItem(MeowFletching.INLAY_PLAN), 0, "The installed plan left the inventory");
+        level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+        var box = new net.minecraft.world.phys.AABB(pos).inflate(1);
+        for (var plan : new Item[]{MeowFletching.STORAGE_PLAN, MeowFletching.INLAY_PLAN, MeowFletching.QUIVER_PLAN}) {
+            int dropped = level.getEntitiesOfClass(ItemEntity.class, box, e -> e.getItem().is(plan)).stream().mapToInt(e -> e.getItem().getCount()).sum();
+            test.assertValueEqual(dropped, 1, "Breaking the table drops its plan " + plan);
+        }
+        level.setBlockAndUpdate(pos, Blocks.FLETCHING_TABLE.defaultBlockState());
+        test.assertValueEqual(BlueprintShelf.at(level, pos).upgrades(), 0, "A replacement table starts without plans");
+        test.succeed();
+    }
+
+    /** Puts the stack in an empty inventory slot of the menu and returns that menu slot. */
+    static int inventorySlot(FletchingMenu menu, net.minecraft.world.entity.player.Player player, ItemStack stack) {
+        for (int i = 4; i < HOLDER; i++) {
+            if (!menu.getSlot(i).hasItem()) {
+                menu.getSlot(i).set(stack);
+                return i;
+            }
+        }
+        throw new IllegalStateException("No free inventory slot");
+    }
+
+    @GameTest
+    public void tablePlanRecipes(GameTestHelper test) {
+        var level = test.getLevel();
+        var recipes = level.getServer().getRecipeManager();
+        ItemStack e = ItemStack.EMPTY, s = new ItemStack(Items.STRING), p = new ItemStack(Items.PAPER), l = new ItemStack(Items.LEATHER),
+            i = new ItemStack(Items.IRON_INGOT), a = new ItemStack(Items.AMETHYST_SHARD), slab = new ItemStack(Items.SPRUCE_SLAB);
+        var grids = java.util.Map.of(
+            MeowFletching.STORAGE_PLAN, CraftingInput.of(3, 3, List.of(s, s, s, p, new ItemStack(Items.BARREL), p, slab, slab, slab)),
+            MeowFletching.INLAY_PLAN, CraftingInput.of(3, 2, List.of(i, i, i, a, new ItemStack(Items.SMITHING_TABLE), a)),
+            MeowFletching.QUIVER_PLAN, CraftingInput.of(3, 3, List.of(s, l, s, l, new ItemStack(Items.ARMOR_STAND), l, e, l, e)));
+        grids.forEach((plan, grid) -> {
+            var found = recipes.getRecipeFor(RecipeType.CRAFTING, grid, level);
+            test.assertTrue(found.isPresent() && found.get().value().assemble(grid).is(plan), "Recipe crafts " + plan);
+        });
+        test.succeed();
+    }
+
+    @GameTest
+    public void legacyTablesKeepTheirStorage(GameTestHelper test) {
+        var stocked = new BlueprintShelf();
+        stocked.setItem(1, new ItemStack(MeowFletching.PIERCING_PATTERN));
+        var plain = new BlueprintShelf();
+        plain.inputs.setItem(SHAFT, new ItemStack(Items.STICK));
+        var ops = net.minecraft.nbt.NbtOps.INSTANCE;
+        for (var shelf : new BlueprintShelf[]{stocked, plain}) {
+            var tag = (net.minecraft.nbt.CompoundTag) BlueprintShelf.CODEC.encodeStart(test.getLevel().registryAccess().createSerializationContext(ops), shelf).getOrThrow();
+            tag.remove("upgrades");
+            var decoded = BlueprintShelf.CODEC.parse(test.getLevel().registryAccess().createSerializationContext(ops), tag).getOrThrow();
+            test.assertValueEqual(decoded.has(BlueprintShelf.STORAGE), shelf == stocked,
+                "An old table gets storage only if it already kept patterns or supplies");
+        }
         test.succeed();
     }
 
@@ -286,7 +347,16 @@ public final class FletchingGameTest {
         menu.clicked(OUTPUT, 0, ContainerInput.SWAP, player);
         player.closeContainer();
         context.assertValueEqual(player.getInventory().countItem(MeowFletching.FEATHERED), 4, "Hotbar swap pays for one batch");
-        context.assertValueEqual(player.getInventory().countItem(Items.STICK), 0, "Closing leaves the stick in the table");
+        context.assertTrue(player.getInventory().countItem(Items.STICK) == 1 && player.getInventory().countItem(Items.NETHERITE_PICKAXE) == 1,
+            "Without storage, closing hands back the stick and the tools");
+        BlueprintShelf.at(context.getLevel(), context.absolutePos(pos)).install(BlueprintShelf.STORAGE);
+        context.useBlock(pos, player);
+        menu = (FletchingMenu) player.containerMenu;
+        menu.getSlot(SHAFT).set(player.getInventory().removeItem(player.getInventory().findSlotMatchingItem(new ItemStack(Items.STICK)), 1));
+        menu.getSlot(FEATHER).set(new ItemStack(Items.FEATHER));
+        stockTools(menu);
+        player.closeContainer();
+        context.assertValueEqual(player.getInventory().countItem(Items.STICK), 0, "With storage, closing leaves the stick in the table");
         context.useBlock(pos, player);
         var reopened = (FletchingMenu) player.containerMenu;
         context.assertValueEqual(reopened.getSlot(SHAFT).getItem().getCount(), 1, "Opening restores the remaining stick");
@@ -304,7 +374,7 @@ public final class FletchingGameTest {
         var a = context.makeMockPlayer(GameType.SURVIVAL);
         var b = context.makeMockPlayer(GameType.SURVIVAL);
         var access = net.minecraft.world.inventory.ContainerLevelAccess.create(level, pos);
-        neighbors(level, pos);
+        plans(level, pos);
         var storage = new FletchingMenu(1, a.getInventory(), access);
         var work = new FletchingMenu(2, b.getInventory(), access);
         var other = new FletchingMenu(3, b.getInventory(), net.minecraft.world.inventory.ContainerLevelAccess.create(level, pos.above()));

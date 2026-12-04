@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SSS",
+    "PBP",
+    "LLL"
+  ],
+  "key": {
+    "S": "minecraft:string",
+    "P": "minecraft:paper",
+    "B": "minecraft:barrel",
+    "L": "#minecraft:wooden_slabs"
+  },
+  "result": {
+    "id": "meow_fletching:storage_plan"
+  }
+}
