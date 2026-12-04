@@ -333,5 +333,21 @@
   "meow_fletching.note.5": "Poškození +10 / 15 %%",
   "meow_fletching.guide.raw": "Surovina",
   "meow_fletching.guide.tool": "Nástroj stolu",
-  "meow_fletching.guide.supply": "Zásoba materiálu"
+  "meow_fletching.guide.supply": "Zásoba materiálu",
+  "meow_fletching.tab.locked": "Zamčeno – vlož plánek stolu",
+  "meow_fletching.pattern.missing": "Chybí vzor – vlož ho vpravo nahoru nebo do úložiště",
+  "meow_fletching.pattern.basic": "Základní tvar",
+  "meow_fletching.pattern.stored": "Vzor z úložiště · klik nebo kolečko = jiný",
+  "meow_fletching.quiver.layout.big": "Osm přihrádek potřebuje toulec aspoň na 256 šípů",
+  "meow_fletching.quiver.order.single": "Jedna přihrádka nemá z čeho vybírat",
+  "meow_fletching.upgrade.wrong_shaft": "Tenhle vzor patří na jiný dřík",
+  "meow_fletching.note.stock": "%s v úložišti",
+  "meow_fletching.note.none": "Není v úložišti",
+  "meow_fletching.note.empty": "V úložišti žádný materiál není",
+  "meow_fletching.note.short.0": "šíp se vždy vrátí",
+  "meow_fletching.note.short.1": "+1 místo",
+  "meow_fletching.note.short.2": "zpomalí a slizovatí",
+  "meow_fletching.note.short.3": "+10/25 %% voda",
+  "meow_fletching.note.short.4": "+10/25 %% Nether",
+  "meow_fletching.note.short.5": "+10/15 %% útok"
 }

@@ -31,6 +31,8 @@ public final class FletchingMenu extends AbstractContainerMenu {
     public static final int PARTS_TAB = INLAYS_TAB + 1;
     /** Next and previous stored pattern for the pattern slot. */
     public static final int NEXT_PATTERN = PARTS_TAB + 1, PREVIOUS_PATTERN = NEXT_PATTERN + 1;
+    /** Picks the stored inlay material, one id per entry of {@link #SUPPLIES}. */
+    public static final int FIRST_INLAY_PICK = PREVIOUS_PATTERN + 1;
     public static final int CUT_SLOT = INLAY_MATERIAL + 1, FIRST_TOOL = CUT_SLOT + 1, FIRST_SUPPLY = FIRST_TOOL + 3;
     private static final int CUT_INPUT = 6, TOOL_INPUT = 7;
     static final int SUPPLY_INPUT = 10;
@@ -50,8 +52,9 @@ public final class FletchingMenu extends AbstractContainerMenu {
     private final DataSlot stations = DataSlot.standalone();
     private final DataSlot shape = DataSlot.standalone();
     private final DataSlot chosen = DataSlot.standalone();
+    private final DataSlot inlayPick = DataSlot.standalone();
     private final Player crafter;
-    static final int TIP = 0, SHAFT = 1, FEATHER = 2;
+    public static final int TIP = 0, SHAFT = 1, FEATHER = 2;
     public static final int OUTPUT = 3;
     private static final int PLAYER_START = 4, HOTBAR_START = 31, PLAYER_END = 40;
     private final SimpleContainer inputs;
@@ -91,37 +94,40 @@ public final class FletchingMenu extends AbstractContainerMenu {
         addDataSlot(shape);
         addDataSlot(stations);
         addDataSlot(chosen);
+        addDataSlot(inlayPick);
         chosen.set(-1);
+        inlayPick.set(-1);
         updateStations();
-        inputSlot(TIP, 14, 46, FletchingBatch::isTip);
-        inputSlot(SHAFT, 48, 46, this::acceptsBase);
-        inputSlot(FEATHER, 82, 46, this::acceptsFeather);
-        addResultSlot(143, false);
-        addStandardInventorySlots(inventory, 8, 102);
-        addSlot(new Slot(holder, 0, 16, 26) {
+        // Positions follow the wooden board of the screen: sockets sit on the groove, tools on the rack.
+        inputSlot(TIP, 22, 70, FletchingBatch::isTip);
+        inputSlot(SHAFT, 56, 70, this::acceptsBase);
+        inputSlot(FEATHER, 90, 70, this::acceptsFeather);
+        addResultSlot(142, 70, false);
+        addStandardInventorySlots(inventory, 8, 140);
+        addSlot(new Slot(holder, 0, 18, 27) {
             @Override public boolean isActive() { return quiversTab() && pageAvailable(QUIVERS_TAB); }
             @Override public boolean mayPickup(Player player) { return isActive(); }
             @Override public boolean mayPlace(ItemStack stack) { return isActive() && Quiver.isQuiver(stack); }
         });
-        inputSlot(UPGRADE_INPUT, 110, 26, this::acceptsIngredient);
+        inputSlot(UPGRADE_INPUT, 90, 70, this::acceptsIngredient);
         for (int i = 0; i < BlueprintShelf.SIZE; i++) {
             int pattern = i;
-            addSlot(new Slot(shelf, i, 13 + i * 26, 49) {
+            addSlot(new Slot(shelf, i, 17 + i * 25, 55) {
                 @Override public boolean isActive() { return activeTab() == BLUEPRINTS_TAB && pageAvailable(BLUEPRINTS_TAB); }
                 @Override public int getMaxStackSize() { return 1; }
                 @Override public boolean mayPlace(ItemStack stack) { return isActive() && stack.is(BlueprintShelf.pattern(pattern)); }
                 @Override public boolean mayPickup(Player player) { return isActive(); }
             });
         }
-        inputSlot(INLAY_BASE_INPUT, 14, 46, ArrowInlays::complete);
-        inputSlot(INLAY_MATERIAL_INPUT, 41, 46, ArrowInlays::ingredient);
-        inputSlot(CUT_INPUT, 49, 46, stack -> FletchingBatch.cut(stack, HeadShape.BASIC) != null);
-        for (var tool : BenchTool.values()) inputSlot(TOOL_INPUT + tool.ordinal(), 12 + tool.ordinal() * 23, 24, tool::accepts);
+        inputSlot(INLAY_BASE_INPUT, 60, 62, ArrowInlays::complete);
+        inputSlot(INLAY_MATERIAL_INPUT, 60, 27, ArrowInlays::ingredient);
+        inputSlot(CUT_INPUT, 22, 70, stack -> FletchingBatch.cut(stack, HeadShape.BASIC) != null);
+        for (var tool : BenchTool.values()) inputSlot(TOOL_INPUT + tool.ordinal(), 14 + tool.ordinal() * 21, 25, tool::accepts);
         for (int i = 0; i < SUPPLIES.size(); i++) {
             var supply = SUPPLIES.get(i);
-            inputSlot(SUPPLY_INPUT + i, 13 + i * 26, 71, stack -> stack.is(supply));
+            inputSlot(SUPPLY_INPUT + i, 17 + i * 25, 87, stack -> stack.is(supply));
         }
-        addResultSlot(72, true);
+        addResultSlot(141, 62, true);
         addSlot(new Slot(installer, 0, 81, 61) {
             @Override public boolean isActive() { return lockedUpgrade() != 0; }
             @Override public int getMaxStackSize() { return 1; }
@@ -137,8 +143,8 @@ public final class FletchingMenu extends AbstractContainerMenu {
         refreshResult();
     }
 
-    private void addResultSlot(int x, boolean forInlays) {
-        addSlot(new Slot(result, 0, x, 46) {
+    private void addResultSlot(int x, int y, boolean forInlays) {
+        addSlot(new Slot(result, 0, x, y) {
             @Override public boolean isActive() { return forInlays ? activeTab() == INLAYS_TAB && pageAvailable(INLAYS_TAB) : activeTab() == PARTS_TAB || activeTab() == ARROWS_TAB && hasAmmoInputs(); }
             @Override public boolean mayPickup(Player player) { return isActive() && hasCurrentResult(); }
             @Override public boolean mayPlace(ItemStack stack) { return false; }
@@ -154,7 +160,8 @@ public final class FletchingMenu extends AbstractContainerMenu {
                 if (activeTab() == PARTS_TAB) inputs.removeItem(CUT_INPUT, batch.bases());
                 else if (activeTab() == INLAYS_TAB) {
                     inputs.removeItem(INLAY_BASE_INPUT, batch.bases());
-                    inputs.removeItem(INLAY_MATERIAL_INPUT, batch.tips());
+                    int supply = storedInlay();
+                    inputs.removeItem(supply < 0 ? INLAY_MATERIAL_INPUT : SUPPLY_INPUT + supply, batch.tips());
                 } else {
                     inputs.removeItem(UPGRADE_INPUT, batch.ingredients());
                     inputs.removeItem(TIP, batch.tips());
@@ -302,6 +309,26 @@ public final class FletchingMenu extends AbstractContainerMenu {
         return upgrade != null && stack.is(upgrade.ingredient);
     }
 
+    /**
+     * With storage the inlay material comes from the stored supplies, picked on the note; a material
+     * still lying in the slot goes first. Returns the supply index in use, or -1 for the slot.
+     */
+    public int storedInlay() {
+        if (!hasStorage() || !inputs.getItem(INLAY_MATERIAL_INPUT).isEmpty()) return -1;
+        int pick = inlayPick.get();
+        if (pick >= 0 && pick < SUPPLIES.size() && !inputs.getItem(SUPPLY_INPUT + pick).isEmpty()) return pick;
+        for (int i = 0; i < SUPPLIES.size(); i++) if (!inputs.getItem(SUPPLY_INPUT + i).isEmpty()) return i;
+        return -1;
+    }
+
+    public ItemStack inlayMaterial() {
+        int supply = storedInlay();
+        return inputs.getItem(supply < 0 ? INLAY_MATERIAL_INPUT : SUPPLY_INPUT + supply);
+    }
+
+    /** Stored amount of one inlay supply, for the note. */
+    public int storedSupply(int supply) { return inputs.getItem(SUPPLY_INPUT + supply).getCount(); }
+
     public boolean quiversTab() { return tab.get() == QUIVERS_TAB; }
     public ItemStack quiver() { return holder.getItem(0); }
     public HeadMaterial headMaterial() {
@@ -321,6 +348,13 @@ public final class FletchingMenu extends AbstractContainerMenu {
             return true;
         }
         if (id == NEXT_PATTERN || id == PREVIOUS_PATTERN) return cyclePattern(id == NEXT_PATTERN ? 1 : -1);
+        if (id >= FIRST_INLAY_PICK && id < FIRST_INLAY_PICK + SUPPLIES.size()) {
+            int supply = id - FIRST_INLAY_PICK;
+            if (activeTab() != INLAYS_TAB || !hasStorage() || inputs.getItem(SUPPLY_INPUT + supply).isEmpty()) return false;
+            inlayPick.set(supply);
+            refreshResult();
+            return true;
+        }
         if (id >= FIRST_SHAPE && id < FIRST_SHAPE + HeadShape.values().length) {
             var next = HeadShape.values()[id - FIRST_SHAPE];
             if (!shapingHead() || !supports(next)) return false;
@@ -353,8 +387,10 @@ public final class FletchingMenu extends AbstractContainerMenu {
             @Override public boolean isActive() {
                 if (lockedUpgrade() != 0) return false;
                 if (inputIndex >= SUPPLY_INPUT) return activeTab() == BLUEPRINTS_TAB;
-                if (inputIndex >= TOOL_INPUT) return activeTab() == BLUEPRINTS_TAB || needsTool(BenchTool.values()[inputIndex - TOOL_INPUT]);
+                // The rack hangs on every working page; a tool is only required where it converts a whole material.
+                if (inputIndex >= TOOL_INPUT) return activeTab() == BLUEPRINTS_TAB || activeTab() == ARROWS_TAB || activeTab() == PARTS_TAB;
                 if (inputIndex == CUT_INPUT) return activeTab() == PARTS_TAB;
+                if (inputIndex == INLAY_MATERIAL_INPUT) return activeTab() == INLAYS_TAB && (!hasStorage() || !inputs.getItem(inputIndex).isEmpty());
                 if (inputIndex >= INLAY_BASE_INPUT) return activeTab() == INLAYS_TAB;
                 if (activeTab() != ARROWS_TAB) return false;
                 if (inputIndex == TIP || inputIndex == FEATHER) return showPart(inputIndex);
@@ -393,7 +429,7 @@ public final class FletchingMenu extends AbstractContainerMenu {
     }
 
     private FletchingBatch recipe() {
-        if (activeTab() == INLAYS_TAB) return ArrowInlays.apply(inputs.getItem(INLAY_BASE_INPUT), inputs.getItem(INLAY_MATERIAL_INPUT));
+        if (activeTab() == INLAYS_TAB) return ArrowInlays.apply(inputs.getItem(INLAY_BASE_INPUT), inlayMaterial());
         for (var tool : BenchTool.values()) if (needsTool(tool) && !toolReady(tool)) return null;
         if (activeTab() == PARTS_TAB) return FletchingBatch.cut(inputs.getItem(CUT_INPUT), supports(selectedShape()) ? selectedShape() : HeadShape.BASIC);
         if (activeTab() != ARROWS_TAB) return null;

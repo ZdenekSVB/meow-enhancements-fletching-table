@@ -333,5 +333,21 @@
   "meow_fletching.note.5": "Damage +10 / 15%%",
   "meow_fletching.guide.raw": "Raw material",
   "meow_fletching.guide.tool": "Table tool",
-  "meow_fletching.guide.supply": "Stored material"
+  "meow_fletching.guide.supply": "Stored material",
+  "meow_fletching.tab.locked": "Locked – insert a table plan",
+  "meow_fletching.pattern.missing": "Missing pattern – put it top right or into storage",
+  "meow_fletching.pattern.basic": "Basic shape",
+  "meow_fletching.pattern.stored": "Pattern from storage · click or scroll for another",
+  "meow_fletching.quiver.layout.big": "Eight pockets need a quiver holding at least 256 arrows",
+  "meow_fletching.quiver.order.single": "A single pocket has nothing to choose from",
+  "meow_fletching.upgrade.wrong_shaft": "This pattern belongs on another shaft",
+  "meow_fletching.note.stock": "%s in storage",
+  "meow_fletching.note.none": "Not in storage",
+  "meow_fletching.note.empty": "No material in storage",
+  "meow_fletching.note.short.0": "always recovered",
+  "meow_fletching.note.short.1": "+1 socket",
+  "meow_fletching.note.short.2": "slows and oozes",
+  "meow_fletching.note.short.3": "+10/25%% water",
+  "meow_fletching.note.short.4": "+10/25%% Nether",
+  "meow_fletching.note.short.5": "+10/15%% damage"
 }

@@ -32,6 +32,10 @@ final class WorkbenchGuide {
             case FletchingMenu.HOLDER -> QUIVERS;
             case FletchingMenu.UPGRADE_SLOT -> menu.upgradeOption() == null ? List.of() : List.of(menu.upgradeOption().ingredient);
             default -> {
+                if (slot.index == FletchingMenu.PATTERN_SLOT)
+                    yield java.util.stream.IntStream.range(0, BlueprintShelf.SIZE).mapToObj(BlueprintShelf::pattern).toList();
+                if (slot.index == FletchingMenu.INSTALL_SLOT)
+                    yield menu.lockedUpgrade() == 0 ? List.of() : List.of(BlueprintShelf.plan(menu.lockedUpgrade()));
                 if (slot.index == FletchingMenu.INLAY_ARROW) yield List.of(Items.ARROW, MeowFletching.BARBED, MeowFletching.PIERCING);
                 if (slot.index == FletchingMenu.INLAY_MATERIAL) yield MATERIALS;
                 if (slot.index == FletchingMenu.INLAY_OUTPUT) yield List.of();
@@ -59,7 +63,7 @@ final class WorkbenchGuide {
             case 2 -> "flight";
             case FletchingMenu.HOLDER -> "quiver";
             case FletchingMenu.UPGRADE_SLOT -> "cost";
-            default -> slot == FletchingMenu.CUT_SLOT ? "raw" : slot >= FletchingMenu.FIRST_TOOL && slot < FletchingMenu.FIRST_SUPPLY ? "tool" : slot >= FletchingMenu.FIRST_SUPPLY ? "supply" : slot == FletchingMenu.INLAY_ARROW ? "arrow" : slot == FletchingMenu.INLAY_MATERIAL ? "inlay" : "pattern";
+            default -> slot == FletchingMenu.INSTALL_SLOT ? "plan" : slot == FletchingMenu.CUT_SLOT ? "raw" : slot >= FletchingMenu.FIRST_TOOL && slot < FletchingMenu.FIRST_SUPPLY ? "tool" : slot >= FletchingMenu.FIRST_SUPPLY ? "supply" : slot == FletchingMenu.INLAY_ARROW ? "arrow" : slot == FletchingMenu.INLAY_MATERIAL ? "inlay" : "pattern";
         };
         return Component.translatable("meow_fletching.guide." + key);
     }

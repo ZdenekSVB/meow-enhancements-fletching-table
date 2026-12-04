@@ -22,6 +22,30 @@ import static dev.meow.fletching.FletchingMenu.*;
 
 public final class ArrowUpgradeTest {
     @GameTest
+    public void storedInlayMaterial(GameTestHelper test) {
+        var player = test.makeMockPlayer(GameType.SURVIVAL);
+        var menu = FletchingGameTest.equipped(test, player);
+        menu.clickMenuButton(player, BLUEPRINTS_TAB);
+        menu.getSlot(FIRST_SUPPLY + SUPPLIES.indexOf(Items.QUARTZ)).set(new ItemStack(Items.QUARTZ, 3));
+        menu.getSlot(FIRST_SUPPLY + SUPPLIES.indexOf(Items.AMETHYST_SHARD)).set(new ItemStack(Items.AMETHYST_SHARD, 2));
+        menu.clickMenuButton(player, INLAYS_TAB);
+        test.assertFalse(menu.getSlot(INLAY_MATERIAL).isActive(), "With storage the material comes from the shelf");
+        test.assertTrue(menu.inlayMaterial().is(Items.QUARTZ), "The first stocked supply is picked");
+        test.assertFalse(menu.clickMenuButton(player, FIRST_INLAY_PICK + SUPPLIES.indexOf(Items.SLIME_BALL)), "An empty supply cannot be picked");
+        test.assertTrue(menu.clickMenuButton(player, FIRST_INLAY_PICK + SUPPLIES.indexOf(Items.AMETHYST_SHARD)), "A stocked supply can be picked");
+        menu.getSlot(INLAY_ARROW).set(new ItemStack(Items.ARROW, 4));
+        menu.clicked(INLAY_OUTPUT, 0, ContainerInput.PICKUP, player);
+        var crafted = menu.getCarried();
+        test.assertTrue(crafted.getCount() == 4 && ArrowInlays.of(crafted).level(ArrowInlays.Kind.AMETHYST) == 1, "The picked supply upgrades the arrows");
+        menu.setCarried(ItemStack.EMPTY);
+        test.assertTrue(menu.storedSupply(SUPPLIES.indexOf(Items.AMETHYST_SHARD)) == 1 && menu.storedSupply(SUPPLIES.indexOf(Items.QUARTZ)) == 3,
+            "Only the picked supply pays");
+        menu.clickMenuButton(player, ARROWS_TAB);
+        test.assertTrue(menu.getSlot(FIRST_TOOL).isActive(), "The tool rack stays open on Ammo");
+        test.succeed();
+    }
+
+    @GameTest
     public void tableKeepsIndependentSlots(GameTestHelper test) {
         var player = test.makeMockPlayer(GameType.SURVIVAL);
         var menu = FletchingGameTest.equipped(test, player);
