@@ -2,6 +2,14 @@
 
 Nové číslo verze dostává větší herní změna nebo ucelená sada funkcí. Drobné úpravy textů a vzhledu sbíráme do příštího vydání.
 
+## 1.12.0-preview.2 · plánky a dřevěný stůl
+
+- Rozšíření stolu už neodemykají sousední bloky. Vyrábí se tři plánky: Úložiště (provázek, papír, sud, dřevěné půlbloky), Vylepšení (železo, ametyst, kovářský stůl) a Toulec (provázek, kůže, stojan na zbroj). Plánek se vkládá na zamčené záložce a zůstane ve stole. Při rozbití stolu vypadne.
+- Bez Úložiště se věci po zavření vrátí hráči, s ním zůstanou ve stole. Starší stoly, které už měly uložené vzory nebo materiál, dostanou Úložiště automaticky.
+- Vpravo nahoře na Munici a Součástkách je místo pro vzor. Bez Úložiště do něj patří vzor, který právě používáš. S Úložištěm se v něm kliknutím nebo kolečkem přepínají uložené vzory. Součástky berou jen vzory hrotů.
+- Vzor dříku přepne Munici na ladění: dřík a 3 lapisy (u měděného dříku redstone) za 2 úrovně.
+- Nové GUI stolu: tmavý dřevěný rám, světlá deska a záložky s ikonou a názvem. Nářadí visí na stojanu na každé pracovní stránce. Úložiště je věšák na vzory s policí na materiál. Vylepšení má svěrák a lístek vpravo mimo okno; s Úložištěm se materiál vybírá přímo na lístku. Toulec má kožené pásky s volbou přihrádek a výběru.
+
 ## 1.12.0-preview.1 · šípařská dílna
 
 - Munice začíná místem pro dřík. Po jeho vložení se ukážou místa pro hrot a letku. Ikona hrotu v záhlaví otevírá výrobu jednotlivých součástek. Nařezání jedné celé suroviny dá čtyři díly, přímá výroba ze tří celých surovin šest šípů.
