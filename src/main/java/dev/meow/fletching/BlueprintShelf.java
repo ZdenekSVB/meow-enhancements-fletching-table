@@ -67,7 +67,7 @@ public final class BlueprintShelf extends SimpleContainer {
     // Tables from before the plans kept patterns and supplies for free. Keep that stock reachable.
     private void grantLegacyStorage() {
         boolean stocked = !isEmpty();
-        for (int i = FletchingMenu.SUPPLY_INPUT; i < FletchingMenu.STORED_INPUTS; i++) stocked |= !inputs.getItem(i).isEmpty();
+        for (int i = FletchingMenu.SUPPLY_INPUT; i < FletchingMenu.SUPPLY_END; i++) stocked |= !inputs.getItem(i).isEmpty();
         if (stocked) upgrades |= STORAGE;
     }
 
@@ -177,4 +177,8 @@ public final class BlueprintShelf extends SimpleContainer {
     public static boolean isPattern(ItemStack stack) { return PATTERNS.contains(stack.getItem()); }
 
     public boolean installed(int slot) { return getItem(slot).is(pattern(slot)); }
+
+    public static int slotOf(Item pattern) { return PATTERNS.indexOf(pattern); }
+
+    public static boolean isHeadPattern(Item item) { return item == MeowFletching.BARBED_PATTERN || item == MeowFletching.PIERCING_PATTERN; }
 }

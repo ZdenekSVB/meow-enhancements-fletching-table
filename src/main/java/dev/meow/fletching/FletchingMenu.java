@@ -13,6 +13,7 @@ import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.DataSlot;
 import net.minecraft.world.inventory.ResultContainer;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
@@ -28,6 +29,8 @@ public final class FletchingMenu extends AbstractContainerMenu {
     public static final int INLAY_ARROW = FIRST_PATTERN_SLOT + BlueprintShelf.SIZE, INLAY_MATERIAL = INLAY_ARROW + 1;
     private static final int UPGRADE_INPUT = 3, INLAY_BASE_INPUT = 4, INLAY_MATERIAL_INPUT = 5;
     public static final int PARTS_TAB = INLAYS_TAB + 1;
+    /** Next and previous stored pattern for the pattern slot. */
+    public static final int NEXT_PATTERN = PARTS_TAB + 1, PREVIOUS_PATTERN = NEXT_PATTERN + 1;
     public static final int CUT_SLOT = INLAY_MATERIAL + 1, FIRST_TOOL = CUT_SLOT + 1, FIRST_SUPPLY = FIRST_TOOL + 3;
     private static final int CUT_INPUT = 6, TOOL_INPUT = 7;
     static final int SUPPLY_INPUT = 10;
@@ -36,11 +39,17 @@ public final class FletchingMenu extends AbstractContainerMenu {
     public static final int INLAY_OUTPUT = FIRST_SUPPLY + SUPPLIES.size();
     /** Takes the plan that unlocks the page on display. */
     public static final int INSTALL_SLOT = INLAY_OUTPUT + 1;
-    static final int STORED_INPUTS = SUPPLY_INPUT + SUPPLIES.size();
+    /** The pattern in use on Ammo and Parts; with storage it may stay empty and borrow a stored one. */
+    public static final int PATTERN_SLOT = INSTALL_SLOT + 1;
+    static final int SUPPLY_END = SUPPLY_INPUT + SUPPLIES.size();
+    // Appended after the supplies: saved tables keep every older index.
+    static final int PATTERN_INPUT = SUPPLY_END;
+    static final int STORED_INPUTS = PATTERN_INPUT + 1;
     private final BlueprintShelf shelf;
     private final DataSlot tab = DataSlot.standalone();
     private final DataSlot stations = DataSlot.standalone();
     private final DataSlot shape = DataSlot.standalone();
+    private final DataSlot chosen = DataSlot.standalone();
     private final Player crafter;
     static final int TIP = 0, SHAFT = 1, FEATHER = 2;
     public static final int OUTPUT = 3;
@@ -81,6 +90,8 @@ public final class FletchingMenu extends AbstractContainerMenu {
         addDataSlot(tab);
         addDataSlot(shape);
         addDataSlot(stations);
+        addDataSlot(chosen);
+        chosen.set(-1);
         updateStations();
         inputSlot(TIP, 14, 46, FletchingBatch::isTip);
         inputSlot(SHAFT, 48, 46, this::acceptsBase);
@@ -116,6 +127,12 @@ public final class FletchingMenu extends AbstractContainerMenu {
             @Override public int getMaxStackSize() { return 1; }
             @Override public boolean mayPlace(ItemStack stack) { return isActive() && BlueprintShelf.upgradeOf(stack) == lockedUpgrade(); }
             @Override public boolean mayPickup(Player player) { return false; }
+        });
+        addSlot(new Slot(inputs, PATTERN_INPUT, 150, 25) {
+            @Override public boolean isActive() { return activeTab() == ARROWS_TAB || activeTab() == PARTS_TAB; }
+            @Override public int getMaxStackSize() { return 1; }
+            @Override public boolean mayPlace(ItemStack stack) { return isActive() && BlueprintShelf.isPattern(stack) && patternFits(stack.getItem()); }
+            @Override public boolean mayPickup(Player player) { return isActive(); }
         });
         refreshResult();
     }
@@ -175,6 +192,7 @@ public final class FletchingMenu extends AbstractContainerMenu {
 
     private boolean showPart(int index) {
         if (!inputs.getItem(index).isEmpty()) return true; // Leftovers can always be taken back.
+        if (tuning() != null) return false;
         var base = inputs.getItem(SHAFT);
         if (ArrowParts.Body.fromRaw(base.getItem()) != null) return true;
         var parts = ArrowParts.appearance(base.getItem());
@@ -207,21 +225,81 @@ public final class FletchingMenu extends AbstractContainerMenu {
     }
 
     public int activeTab() { return tab.get(); }
-    public boolean supports(HeadShape candidate) { return candidate.available(shelf); }
-    public boolean supports(ShaftUpgrade candidate) { return shelf.installed(candidate.shelfSlot); }
-    public ShaftUpgrade upgradeOption() {
-        var base = inputs.getItem(SHAFT);
-        if (base.has(MeowFletching.ATTUNED) || !inputs.getItem(TIP).isEmpty() || !inputs.getItem(FEATHER).isEmpty()) return null;
-        return ShaftUpgrade.forMaterial(base);
+    public boolean supports(HeadShape candidate) {
+        return candidate == HeadShape.BASIC || patternAvailable(candidate == HeadShape.BARBED ? MeowFletching.BARBED_PATTERN : MeowFletching.PIERCING_PATTERN);
+    }
+    public boolean supports(ShaftUpgrade candidate) { return selectedPattern() == BlueprintShelf.pattern(candidate.shelfSlot); }
+
+    /** A pattern counts when it sits in the pattern slot, or in the storage of a table that has one. */
+    public boolean patternAvailable(Item pattern) {
+        if (inputs.getItem(PATTERN_INPUT).is(pattern)) return true;
+        int slot = BlueprintShelf.slotOf(pattern);
+        return hasStorage() && slot >= 0 && shelf.installed(slot);
     }
 
-    private boolean hasUpgradeIngredientSlot() {
-        var upgrade = upgradeOption();
-        return upgrade != null && supports(upgrade);
+    /** Ammo takes every pattern, Parts only the arrowhead shapes. */
+    public boolean patternFits(Item pattern) {
+        return activeTab() == ARROWS_TAB ? BlueprintShelf.isPattern(pattern.getDefaultInstance())
+            : activeTab() == PARTS_TAB && BlueprintShelf.isHeadPattern(pattern);
     }
+
+    /** The pattern this page works with: the one in the slot, else the stored one picked with the arrows. */
+    public Item selectedPattern() {
+        var held = inputs.getItem(PATTERN_INPUT);
+        if (!held.isEmpty()) return patternFits(held.getItem()) ? held.getItem() : null;
+        int slot = chosen.get();
+        if (slot < 0 || slot >= BlueprintShelf.SIZE || !hasStorage() || !shelf.installed(slot)) return null;
+        var pattern = BlueprintShelf.pattern(slot);
+        return patternFits(pattern) ? pattern : null;
+    }
+
+    /** Stored patterns the arrows cycle through on this page. Empty without storage or with a pattern in the slot. */
+    public java.util.List<Item> storedPatterns() {
+        var list = new java.util.ArrayList<Item>();
+        if (!hasStorage() || !inputs.getItem(PATTERN_INPUT).isEmpty()) return list;
+        for (int i = 0; i < BlueprintShelf.SIZE; i++) {
+            if (shelf.installed(i) && patternFits(BlueprintShelf.pattern(i))) list.add(BlueprintShelf.pattern(i));
+        }
+        return list;
+    }
+
+    private boolean cyclePattern(int step) {
+        var options = new java.util.ArrayList<Item>();
+        options.add(null);
+        options.addAll(storedPatterns());
+        if (options.size() == 1) return false;
+        int at = Math.max(0, options.indexOf(selectedPattern()));
+        var next = options.get(Math.floorMod(at + step, options.size()));
+        chosen.set(next == null ? -1 : BlueprintShelf.slotOf(next));
+        refreshResult();
+        return true;
+    }
+
+    /** Ammo reads the arrowhead shape from the selected pattern. */
+    private HeadShape arrowShape() {
+        var pattern = selectedPattern();
+        if (pattern == MeowFletching.BARBED_PATTERN) return HeadShape.BARBED;
+        if (pattern == MeowFletching.PIERCING_PATTERN) return HeadShape.PIERCING;
+        return HeadShape.BASIC;
+    }
+
+    /** A shaft pattern turns the Ammo groove into tuning: base plus catalyst, no head or flight. */
+    public ShaftUpgrade tuning() {
+        if (activeTab() != ARROWS_TAB || !inputs.getItem(TIP).isEmpty() || !inputs.getItem(FEATHER).isEmpty()) return null;
+        var pattern = selectedPattern();
+        for (var upgrade : ShaftUpgrade.values()) if (BlueprintShelf.pattern(upgrade.shelfSlot) == pattern) return upgrade;
+        return null;
+    }
+
+    public ShaftUpgrade upgradeOption() {
+        var upgrade = tuning();
+        return upgrade == null || inputs.getItem(SHAFT).has(MeowFletching.ATTUNED) ? null : upgrade;
+    }
+
+    private boolean hasUpgradeIngredientSlot() { return upgradeOption() != null; }
     private boolean acceptsIngredient(ItemStack stack) {
         var upgrade = upgradeOption();
-        return upgrade != null && supports(upgrade) && stack.is(upgrade.ingredient);
+        return upgrade != null && stack.is(upgrade.ingredient);
     }
 
     public boolean quiversTab() { return tab.get() == QUIVERS_TAB; }
@@ -230,7 +308,7 @@ public final class FletchingMenu extends AbstractContainerMenu {
         var tip = inputs.getItem(TIP);
         return HeadMaterial.fromRaw((activeTab() == PARTS_TAB ? inputs.getItem(CUT_INPUT) : tip).getItem());
     }
-    public boolean shapingHead() { return (activeTab() == PARTS_TAB || activeTab() == ARROWS_TAB) && headMaterial() != null; }
+    public boolean shapingHead() { return activeTab() == PARTS_TAB && headMaterial() != null; }
     public HeadShape selectedShape() { return HeadShape.values()[shape.get()]; }
 
     @Override
@@ -242,6 +320,7 @@ public final class FletchingMenu extends AbstractContainerMenu {
             refreshResult();
             return true;
         }
+        if (id == NEXT_PATTERN || id == PREVIOUS_PATTERN) return cyclePattern(id == NEXT_PATTERN ? 1 : -1);
         if (id >= FIRST_SHAPE && id < FIRST_SHAPE + HeadShape.values().length) {
             var next = HeadShape.values()[id - FIRST_SHAPE];
             if (!shapingHead() || !supports(next)) return false;
@@ -321,16 +400,15 @@ public final class FletchingMenu extends AbstractContainerMenu {
         var ingredient = inputs.getItem(UPGRADE_INPUT);
         var upgrade = upgradeOption();
         if (!ingredient.isEmpty() && upgrade != null) {
-            if (!ingredient.is(upgrade.ingredient) || !supports(upgrade) || ingredient.getCount() < ShaftUpgrade.INGREDIENT_COUNT
+            if (!ingredient.is(upgrade.ingredient) || ShaftUpgrade.forMaterial(inputs.getItem(SHAFT)) != upgrade
+                || ingredient.getCount() < ShaftUpgrade.INGREDIENT_COUNT
                 || (!crafter.hasInfiniteMaterials() && crafter.experienceLevel < ShaftUpgrade.LEVELS)) return null;
             return upgrade.upgrade(inputs.getItem(SHAFT), crafter);
         }
-        var selected = selectedShape();
         var base = inputs.getItem(SHAFT);
         var tip = inputs.getItem(TIP);
         var feather = inputs.getItem(FEATHER);
-        var chosen = supports(selected) ? selected : HeadShape.BASIC;
-        return FletchingBatch.match(base, tip, feather, chosen);
+        return FletchingBatch.match(base, tip, feather, arrowShape());
     }
 
     private boolean hasCurrentResult() {
@@ -367,6 +445,8 @@ public final class FletchingMenu extends AbstractContainerMenu {
             } else if (activeTab() == BLUEPRINTS_TAB) {
                 if (BlueprintShelf.isPattern(stack)) moved = moveItemStackTo(stack, FIRST_PATTERN_SLOT, FIRST_PATTERN_SLOT + BlueprintShelf.SIZE, false);
                 else moved = moveItemStackTo(stack, FIRST_TOOL, INLAY_OUTPUT, false);
+            } else if ((activeTab() == ARROWS_TAB || activeTab() == PARTS_TAB) && BlueprintShelf.isPattern(stack)) {
+                moved = patternFits(stack.getItem()) && moveItemStackTo(stack, PATTERN_SLOT, PATTERN_SLOT + 1, false);
             } else if (activeTab() == PARTS_TAB || activeTab() == ARROWS_TAB && java.util.Arrays.stream(BenchTool.values()).anyMatch(t -> t.accepts(stack))) {
                 moved = java.util.Arrays.stream(BenchTool.values()).anyMatch(t -> t.accepts(stack))
                     ? moveItemStackTo(stack, FIRST_TOOL, FIRST_SUPPLY, false)
@@ -374,6 +454,7 @@ public final class FletchingMenu extends AbstractContainerMenu {
             }
             else if (activeTab() == INLAYS_TAB) moved = moveItemStackTo(stack, INLAY_ARROW, INLAY_MATERIAL + 1, false);
             else if (!quiversTab() && acceptsIngredient(stack)) moved = moveItemStackTo(stack, UPGRADE_SLOT, UPGRADE_SLOT + 1, false);
+
             else if (!quiversTab()) moved = moveItemStackTo(stack, TIP, OUTPUT, false);
             else moved = Quiver.isQuiver(stack) && moveItemStackTo(stack, HOLDER, HOLDER + 1, false);
             if (!moved) {

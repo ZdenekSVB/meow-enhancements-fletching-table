@@ -272,8 +272,15 @@ public final class FletchingGameTest {
             context.assertValueEqual(menu.getCarried().getCount(), 1, "Only one scroll is filed");
             menu.setCarried(ItemStack.EMPTY);
             menu.clickMenuButton(player, ARROWS_TAB);
-            context.assertTrue(menu.clickMenuButton(player, id), "Stored scroll unlocks the head");
-            checkCraft(context, menu, player, null, 0, Items.FLINT, 1, null, 0, shape.point(), 4);
+            context.assertTrue(choose(menu, player, pattern), "Stored scroll can be picked in the pattern slot");
+            menu.getSlot(TIP).set(ItemStack.EMPTY);
+            menu.clickMenuButton(player, PARTS_TAB);
+            menu.getSlot(CUT_SLOT).set(new ItemStack(Items.FLINT));
+            context.assertTrue(menu.clickMenuButton(player, id), "Stored scroll unlocks the head shape");
+            menu.clicked(OUTPUT, 0, ContainerInput.PICKUP, player);
+            context.assertTrue(menu.getCarried().is(shape.point()) && menu.getCarried().getCount() == 4, "Cutting shapes four heads");
+            menu.setCarried(ItemStack.EMPTY);
+            menu.clickMenuButton(player, ARROWS_TAB);
             for (var rod : new Item[]{Items.STICK, Items.BLAZE_ROD, Items.END_ROD, Items.BREEZE_ROD,
                     Items.LIGHTNING_ROD.weathering().unaffected(), Items.LIGHTNING_ROD.waxed().oxidized()}) {
                 var body = ArrowParts.Body.fromRaw(rod);
@@ -295,6 +302,12 @@ public final class FletchingGameTest {
             context.assertTrue(Quiver.isArrow(new ItemStack(parts.item)), "Quiver accepts " + parts.item);
         }
         context.succeed();
+    }
+
+    /** Cycles the stored patterns with the arrows until the page works with the given one. */
+    static boolean choose(FletchingMenu menu, net.minecraft.world.entity.player.Player player, Item pattern) {
+        for (int i = 0; i <= BlueprintShelf.SIZE && menu.selectedPattern() != pattern; i++) menu.clickMenuButton(player, NEXT_PATTERN);
+        return menu.selectedPattern() == pattern;
     }
 
     private static void checkCraft(GameTestHelper context, FletchingMenu menu, net.minecraft.world.entity.player.Player player,
@@ -361,6 +374,61 @@ public final class FletchingGameTest {
         var reopened = (FletchingMenu) player.containerMenu;
         context.assertValueEqual(reopened.getSlot(SHAFT).getItem().getCount(), 1, "Opening restores the remaining stick");
         context.assertValueEqual(reopened.getSlot(OUTPUT).getItem().getCount(), 4, "Opening recalculates the preview");
+        player.closeContainer();
+        context.succeed();
+    }
+
+    @GameTest
+    public void patternSlot(GameTestHelper context) {
+        var pos = new BlockPos(1, 1, 1);
+        context.setBlock(pos, Blocks.FLETCHING_TABLE);
+        var player = context.makeMockServerPlayerInLevel();
+        player.setPos(Vec3.atCenterOf(context.absolutePos(pos)).add(1, 0, 0));
+        context.useBlock(pos, player);
+        var menu = (FletchingMenu) player.containerMenu;
+        var slot = menu.getSlot(PATTERN_SLOT);
+        stockTools(menu);
+        menu.clickMenuButton(player, PARTS_TAB);
+        context.assertTrue(slot.isActive() && slot.mayPlace(new ItemStack(MeowFletching.PIERCING_PATTERN))
+            && !slot.mayPlace(new ItemStack(MeowFletching.EMBER_PATTERN)), "Parts take only arrowhead patterns");
+        menu.clickMenuButton(player, ARROWS_TAB);
+        context.assertTrue(slot.mayPlace(new ItemStack(MeowFletching.EMBER_PATTERN)), "Ammo takes every pattern");
+        context.assertFalse(menu.clickMenuButton(player, NEXT_PATTERN), "Nothing to cycle without storage");
+        menu.quickMoveStack(player, inventorySlot(menu, player, new ItemStack(MeowFletching.PIERCING_PATTERN)));
+        context.assertTrue(slot.getItem().is(MeowFletching.PIERCING_PATTERN), "Shift-click puts the pattern in the slot");
+        menu.getSlot(SHAFT).set(new ItemStack(Items.STICK));
+        menu.getSlot(TIP).set(new ItemStack(Items.FLINT));
+        menu.getSlot(FEATHER).set(new ItemStack(Items.FEATHER));
+        context.assertTrue(menu.getSlot(OUTPUT).getItem().is(ArrowParts.of(ArrowParts.Body.fromRaw(Items.STICK), HeadShape.PIERCING.point(), true).item),
+            "The slotted pattern shapes the arrowhead");
+        menu.getSlot(SHAFT).set(ItemStack.EMPTY);
+        menu.getSlot(TIP).set(ItemStack.EMPTY);
+        menu.getSlot(FEATHER).set(ItemStack.EMPTY);
+        player.closeContainer();
+        context.assertValueEqual(player.getInventory().countItem(MeowFletching.PIERCING_PATTERN), 1, "Without storage the pattern comes back on close");
+
+        var shelf = BlueprintShelf.at(context.getLevel(), context.absolutePos(pos));
+        shelf.install(BlueprintShelf.STORAGE);
+        shelf.setItem(BlueprintShelf.slotOf(MeowFletching.BARBED_PATTERN), new ItemStack(MeowFletching.BARBED_PATTERN));
+        shelf.setItem(BlueprintShelf.slotOf(MeowFletching.EMBER_PATTERN), new ItemStack(MeowFletching.EMBER_PATTERN));
+        context.useBlock(pos, player);
+        menu = (FletchingMenu) player.containerMenu;
+        menu.clickMenuButton(player, ARROWS_TAB);
+        context.assertValueEqual(menu.storedPatterns().size(), 2, "Ammo lists every stored pattern");
+        context.assertTrue(menu.selectedPattern() == null && choose(menu, player, MeowFletching.EMBER_PATTERN), "Arrows reach a stored pattern");
+        menu.getSlot(SHAFT).set(new ItemStack(Items.BLAZE_ROD));
+        context.assertTrue(menu.tuning() == ShaftUpgrade.EMBER_TRAIL && menu.getSlot(UPGRADE_SLOT).isActive(), "A shaft pattern switches Ammo to tuning");
+        menu.getSlot(TIP).set(new ItemStack(Items.FLINT));
+        context.assertTrue(menu.tuning() == null, "A head in the groove leaves tuning");
+        menu.getSlot(TIP).set(ItemStack.EMPTY);
+        menu.getSlot(SHAFT).set(ItemStack.EMPTY);
+        menu.clickMenuButton(player, PARTS_TAB);
+        context.assertTrue(menu.storedPatterns().equals(List.of(MeowFletching.BARBED_PATTERN)) && menu.selectedPattern() == null,
+            "Parts list only arrowhead patterns");
+        menu.clickMenuButton(player, NEXT_PATTERN);
+        context.assertTrue(menu.selectedPattern() == MeowFletching.BARBED_PATTERN, "Parts cycle to the stored arrowhead");
+        menu.clickMenuButton(player, NEXT_PATTERN);
+        context.assertTrue(menu.selectedPattern() == null, "Cycling wraps to no pattern");
         player.closeContainer();
         context.succeed();
     }
@@ -455,11 +523,12 @@ public final class FletchingGameTest {
                 case CROSSWIND -> Items.BREEZE_ROD;
                 case REDSTONE_PULSE -> Items.LIGHTNING_ROD.weathering().unaffected();
             };
+            menu.getSlot(PATTERN_SLOT).set(ItemStack.EMPTY);
             menu.getSlot(SHAFT).set(new ItemStack(rod));
             player.giveExperienceLevels(2);
             menu.broadcastChanges();
             context.assertFalse(menu.getSlot(UPGRADE_SLOT).isActive(), "Only the matching blueprint reveals the slot");
-            menu.getSlot(FIRST_PATTERN_SLOT + upgrade.shelfSlot).set(new ItemStack(BlueprintShelf.pattern(upgrade.shelfSlot)));
+            menu.getSlot(PATTERN_SLOT).set(new ItemStack(BlueprintShelf.pattern(upgrade.shelfSlot)));
             context.assertTrue(menu.getSlot(UPGRADE_SLOT).isActive(), "Material and blueprint reveal the slot");
             var wrong = upgrade.ingredient == Items.REDSTONE ? Items.LAPIS_LAZULI : Items.REDSTONE;
             context.assertFalse(menu.getSlot(UPGRADE_SLOT).mayPlace(new ItemStack(wrong)), "Slot rejects the other catalyst");
@@ -467,11 +536,11 @@ public final class FletchingGameTest {
             menu.quickMoveStack(player, 4);
             context.assertValueEqual(menu.getSlot(UPGRADE_SLOT).getItem().getCount(), 3, "Shift-click moves catalyst above the arrow");
             int beforeRefund = player.getInventory().countItem(upgrade.ingredient);
-            menu.getSlot(FIRST_PATTERN_SLOT + upgrade.shelfSlot).set(ItemStack.EMPTY);
+            menu.getSlot(PATTERN_SLOT).set(ItemStack.EMPTY);
             menu.broadcastChanges();
             context.assertTrue(menu.getSlot(UPGRADE_SLOT).isActive() && menu.getSlot(UPGRADE_SLOT).getItem().getCount() == 3, "Unused catalyst stays accessible");
             context.assertValueEqual(player.getInventory().countItem(upgrade.ingredient), beforeRefund, "A viewer cannot receive another player's catalyst");
-            menu.getSlot(FIRST_PATTERN_SLOT + upgrade.shelfSlot).set(new ItemStack(BlueprintShelf.pattern(upgrade.shelfSlot)));
+            menu.getSlot(PATTERN_SLOT).set(new ItemStack(BlueprintShelf.pattern(upgrade.shelfSlot)));
             menu.getSlot(UPGRADE_SLOT).set(new ItemStack(upgrade.ingredient, 3));
             player.giveExperienceLevels(-2);
             menu.broadcastChanges();

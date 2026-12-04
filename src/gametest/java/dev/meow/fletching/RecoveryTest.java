@@ -130,6 +130,7 @@ public final class RecoveryTest {
         player.giveExperienceLevels(30);
         var table = FletchingGameTest.equipped(test, player);
         table.getSlot(FletchingMenu.FIRST_PATTERN_SLOT + ShaftUpgrade.CROSSWIND.shelfSlot).set(new ItemStack(MeowFletching.CROSSWIND_PATTERN));
+        table.clickMenuButton(player, FletchingMenu.NEXT_PATTERN);
         table.getSlot(FletchingMenu.SHAFT).set(new ItemStack(Items.BREEZE_ROD));
         table.getSlot(FletchingMenu.UPGRADE_SLOT).set(new ItemStack(Items.LAPIS_LAZULI, ShaftUpgrade.INGREDIENT_COUNT));
         table.clicked(FletchingMenu.OUTPUT, 0, ContainerInput.PICKUP, player);
