@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<title>Meow Enhancements · ikony · 5. kolo</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;background:#1d2330;color:#e8e2d4;font:14px/1.45 "Segoe UI",system-ui,sans-serif}
+main{max-width:1180px;margin:0 auto;padding:22px 24px 120px}
+h1{font-size:20px;margin:0 0 4px}
+h2{font-size:16px;margin:30px 0 10px;color:#f3e2b8}
+.sub{color:#9aa3b5;margin:0 0 6px}
+img{image-rendering:pixelated}
+.card{background:#2a3142;border:2px solid transparent;border-radius:8px;padding:12px 14px;cursor:pointer;margin-bottom:14px;transition:border-color .1s}
+.card:hover{border-color:#4a5677}
+.card.on{border-color:#f2c94c;background:#323a4f}
+.lbl{font-weight:600;margin-bottom:10px;display:flex;gap:8px;align-items:center}
+.lbl b{background:#1d2330;border-radius:4px;padding:0 7px;color:#f2c94c}
+.meta{color:#9aa3b5;font-size:12px;margin-top:8px}
+.mods{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-end}
+.mod{text-align:center;font-size:11px;color:#c9c2b2;width:132px}
+.mod .big{width:128px;height:128px;display:block}
+.mod .small{width:64px;height:64px;display:block;margin:6px auto 2px}
+.page{background:#f4f4f5;border-radius:6px;padding:4px}
+.dark .page{background:#16181d}
+.symrow{display:grid;grid-template-columns:150px 1fr;gap:14px;align-items:center;margin-bottom:10px}
+.symrow .who{font-weight:600}
+.chips{display:flex;gap:10px;flex-wrap:wrap}
+.chip{background:#2a3142;border:2px solid transparent;border-radius:8px;padding:8px 10px;cursor:pointer;text-align:center;font-size:12px;color:#c9c2b2}
+.chip:hover{border-color:#4a5677}
+.chip.on{border-color:#f2c94c;background:#323a4f}
+.chip img{width:64px;height:64px;display:block;margin:0 auto 4px}
+.bgsw{display:flex;gap:8px;margin:8px 0 0}
+.bgsw span{cursor:pointer;padding:2px 8px;border-radius:4px;background:#2a3142;font-size:12px}
+.bgsw span.on{background:#f2c94c;color:#1d2330}
+footer{position:fixed;left:0;right:0;bottom:0;background:#11151e;border-top:1px solid #333c50;padding:10px 24px;display:flex;gap:12px;align-items:center}
+footer code{flex:1;background:#1d2330;padding:8px 10px;border-radius:6px;color:#f2c94c;font:13px Consolas,monospace;white-space:nowrap;overflow:auto}
+footer button{background:#f2c94c;border:0;border-radius:6px;padding:8px 14px;font-weight:600;cursor:pointer}
+</style>
+</head>
+<body>
+<main>
+<h1>Meow Enhancements · ikony · 5. kolo</h1>
+<p class="sub">Úplně jiné směry než bloky v rámečku: 3D blok s kočkou, plochá moderní ikona, malá scéna a klubko. F2 z minula nahoře pro srovnání. Klikni na nejlepší, označ, co vadí, a pošli mi kód z lišty.</p>
+<p class="sub">Velká ikona = stránka modu na Modrinthu, malá = seznam a vyhledávání. Poslední ikona ukazuje, jak by vypadal další mod.</p>
+<div class="bgsw" id="bgsw"><span data-bg="light" class="on">světlý web</span><span data-bg="dark">tmavý web</span></div>
+
+<h2>1 · Tvar série</h2>
+<div id="styles"></div>
+
+<h2>2 · Co mi pořád vadí (můžeš víc)</h2>
+<div class="chips" id="fb"></div>
+
+<h2>3 · Symbol každého modu</h2>
+<div id="syms"></div>
+</main>
+<footer><code id="code"></code><button id="copy">Zkopírovat</button></footer>
+
+<script>
+const T={"amethyst_shard": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAGFBMVEUAAAD//dX+y+bPoPOzjvONasxvT6tUOYoaPFOGAAAAAXRSTlMAQObYZgAAAE1JREFUeNpjwA7Y0tIgjCQldYiAk6I5RMBFOBwsYOScCmakGJmmFoAEXAxT00ECqaEqYAGGspAQsABDeVlIAYSRHg4xlr00AWpTGqrFAMGSDqxEB/N+AAAAAElFTkSuQmCC", "arrow": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAWElEQVR42mMYemDatGn/QcDFxeU/yRpv3LgBxkA26QaANHSmq4MMgGgmFYA0a8hxw20nSzOITb5mKBjumh88ePD/2LFjlGkG0fb29qQbANSEoZksQ+ieuQAKQ1gwvwu6gQAAAABJRU5ErkJggg==", "black_concrete": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQAgMAAABinRfyAAAADFBMVEUKDBEJCxAICg8HCQ5GCpt0AAAAW0lEQVR42mNpVtn+mWU9tw4HS9WGtnyWnZ1JriwtsW9VWRQ/ZPuxnHxxSozlS7dfJcvZ42LzWLwV355mKWdSymHpV0rpYWHs323IMiXeVY6FYU70TZaHZqs/AADNlR6Ejkkl5wAAAABJRU5ErkJggg==", "bone": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAMAAAAoLQ9TAAAAElBMVEUAAAD///38++3o5dLLxqV7fmuVDo9QAAAAAXRSTlMAQObYZgAAADtJREFUeNqNz7ENADAMAkFj+P1XTk2KKHRHYZl5Jc7lhSpWa6pYhzLQnvl22rZUXkn0w3IfxGEq8Jh8AHk/AOKbFvVMAAAAAElFTkSuQmCC", "brewing_stand_item": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAJ1BMVEUAAADj2nbZzD/UtzqTk5PSgzPKYyp5eXlmZmZbW1tWVlZSUlIxMTGh01FYAAAAAXRSTlMAQObYZgAAAElJREFUeNpjwAsOMArwgBlnmBTOgGju06f37NkAYm1gVuCGKJpqCVU9ORJCc7ZaTIAwysKhjNJ0CGOGW0gniF61akXXqlVYbAQAmnUSv/lYvXcAAAAASUVORK5CYII=", "brush": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAMAAAAoLQ9TAAAANlBMVEUAAAD7w7buw5r8mYLbppG/lX+lg2/BWjaHbluGZSZzX06lSSZ1WCFrUR9ZQxltNCFJNhUgGAq7k09NAAAAAXRSTlMAQObYZgAAAFRJREFUeNp9ylEOgCAMA9A5O5yAIve/rJAYCx/abB+vqXzH3WcrrHe0op2/RreOA4O2j1xYNyKN0ZISLCDS65ICKddettJIn7nI6CNXmYrHbKr85QZE5wKdmeyv0gAAAABJRU5ErkJggg==", "dirt": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAFVBMVEV5VTq5hVyHh4eWbEpsbGx0WERZPSk6VlZqAAAAa0lEQVR42gXBwQnDQAxFwSd+0FnLgs8+5SyjsA2kgZQgY9j+S8gMM61oM9R6W85NeBDs4BPLSpbk9bBeary02zGC02JIMIpVFCm5kkbtDUPIYt5HnaQuffNxPCuAgfiVH1bk7T5EkTPPovwPGbIOYwnMHcMAAAAASUVORK5CYII=", "feather": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAQAAAC1+jfqAAAATklEQVR42rXRsQ2AUAwD0ew/QMbJEh7oUdH9gISE24tzheu/xOtBPOLGjtGIvW82HIw+46giWk6CIDuugtUetxvn/uj9eWttbrxljA+jXU9CdVLa6TttAAAAAElFTkSuQmCC", "fletching_table_front": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAMAAAAoLQ9TAAAAQlBMVEXXwYXkzY6un3allGeei2FtQhhJNhWQWB9ra2vGxsbY2Nj///8oHguJZycbFg1ERERtbW2WlpZLKxg4IRa4qHXIt3rMyslOAAAAl0lEQVR42gXBAUrDUBBF0Xsn8UtbCbSd7H+BgYKiSJDkeY4VMGDAQFX6WcmzkjZpZmAMelovfWHFKczxCA7didPj0+M2eD1+zFWKzUQ2tis7bBVZFBEFXWYMAkH4o7z3dG+K/pgaSn5JBBWwSAAgQVYKzi8IrkcGxPm0cvuWvJtdmHS8DSy9VSszzRhNQZdNgZzLqwRL6h8baTgfs4b/wQAAAABJRU5ErkJggg==", "fletching_table_top": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAMAAAAoLQ9TAAAAKlBMVEXXwYW4qHWun3bIt3r////T09OWlpa+vr7Y2NhJNhVoTh6llGeei2HkzY5swQuAAAAAfUlEQVR42gXByWHDAAwDwV2Quhyh/1LztGeYAdrSAgSMJmpMFOy2lGGYhMQ9NJpkfCF7bVtaggPueQQAnAAe1wYARHjd8wgAiH+Me24AqLuBHOcVALp3QpMzUtq9VV4npxqfW3zBaUt9PlJhVKN+kugAAFgFwBf48g8P+JUfzhMGBHL9y+gAAAAASUVORK5CYII=", "glass_bottle": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAbElEQVQ4y2NgGNTgSq7nfxBe6a76n3TNT7//P7N+KRxvPv+GNENAGkA2g/B0czHSDYAZAqJj+w/9JysMKDIAFAbIfJIMgWlG9zdRhuDSTLQhFBuAS2P32gvEBSguBUQbgE0RSZqRDUHHNMlwADOSe7Rn5KNOAAAAAElFTkSuQmCC", "golden_carrot": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAMAAAAoLQ9TAAAAIVBMVEUAAAD+/+bq7lfsy0XbohOyZBFxUAhXPQZTKQZUEgkwFgBLt1TOAAAAAXRSTlMAQObYZgAAAFZJREFUeNp9i0kOwDAIAwmryf8fXKEmDarUWlzGY+gr7vFqwkEeje47HsXtK0WBmNhswqw5EdgFD5Zq1sZ0DFFLnAGLak7CYuXy9MRKd176FKV7MukvF0a5Aj/F1yF7AAAAAElFTkSuQmCC", "grass_block_side": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAMAAAAoLQ9TAAAAeFBMVEV5VTqWbEq5hVyHh4dwsEZoqD5iojhsrEJhoTdpqT9npz1goDZXly1QkCZzs0l2tkyKuVp+vlRqqkCDslOBsFFmpjyQv2CSwWKTwmN/v1WXxmdvr0VkpDqcy2xrq0GNvF11tUttrUN0tEpfnzVxsUd0WERsbGxZPSmGrpghAAAAjElEQVR42gXBB0LCAAAEwd2LGkAFG3ZqIPf/HzLDebPebv+m8XXztlounk8cx5eP994/TN+f68W42nPo7n/Zu55/vn779Fg6t5e2U0+lBTEV2s5YoIptoUAIMEBCgggkClZBEUSKAgUstAAkCJIQm1QHEDQ4K5VCRQMAJCBcUZoSRRpKEwRFogwoKL0BxA0LD3lN79UAAAAASUVORK5CYII=", "grass_block_top": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAAAAAA6mKC9AAAA8UlEQVR42gUAWW+CMPj7yXuZ0ylHOWwpR6EFC0ERh8gh+ELGEl9mwh8zEC9iv2eaVxwodpoPHxKvlJmeGVp3E4uHXah8xXJIGMbndsRf+gwrm8ooU7hm+pK5jQI/5mgODzI8P/XmrhIfsnR9Q4ckxwkx1ySIQT3WITepZuHfIWokA4ZPbri7WnLEiJVaB00+9wMaj1NvcFsUKkjjz/fSXscR74KJIcgLWRtzIF6bxmREMrDGfSUt7kjubSdNofCUiGaR/U0jqpzrjQTUrriSoeUi2rwk7QOqy2s73WOhJgnuTu4G7ANxrmksgv9dZ4WkeAPz+JNw8txdwAAAAABJRU5ErkJggg==", "horse_spawn_egg": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAMAAAAoLQ9TAAAAOVBMVEUAAAD/9e7p18bNspa7l4SceWaUZzSNYC2DViN0ShpmQi9iOw5ZNQxPLglBIBk9IwcrGQUlEQYAAAB31nKZAAAAAXRSTlMAQObYZgAAAIJJREFUeNo1jEESwzAIA5ukIXKEDfj/jy1m3D2xOxo+xUzsszGzOSI6bZ0riIzgfYF5VYAFcR5AN1SgQeTIQGcFo2Q40di9Pq/Bc90A6eV4HlnWqN3/A3xvqpIVGoTzfWdXagUAI5JB3aEhZhLcCzZwrAFZT6tko5ZXcSbavbzwZOsPtY8I/NC47/MAAAAASUVORK5CYII=", "lead": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAMAAAAoLQ9TAAAAG1BMVEUAAACFRhuuc0umm5O1qJ9yYFSLcF+mZz1eLxCyzwsuAAAAAXRSTlMAQObYZgAAAEpJREFUeNqNj0EKgEAMA5usmvn/i0UEu4gLzqVkILStf8i2oylLQBusHhco9WkUnhJJIlPVCm2DmmHs72tYidyxdyh2TBcOAFaPnrehAXmOdEC6AAAAAElFTkSuQmCC", "name_tag": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAMAAAAoLQ9TAAAAJFBMVEUAAADg7+/E1tbmx4ytvLzOrG2Nm59ahJl6cWJ6b2BqYVJcRBeILO9mAAAAAXRSTlMAQObYZgAAAFNJREFUeNp9yjECgDAIQ1HaAI1y//s6CFKXsr1P5HBjqP6dpYO7d7jncJHln01nvCENVQvxlQYuV4vNJM2iDRAWUiaIzQaQ6RogXYv8d2G6LmL3AxycAnlPsxQsAAAAAElFTkSuQmCC", "oak_planks": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAMAAAAoLQ9TAAAAFVBMVEW4lF+vj1WfhE1nUCx+YjeWdEHCnWJT722OAAAAaUlEQVR42gXBgRHAMAyEMKCX339jVwLZtrFt4wH6ElAoBMQqhec75A45Dw/WtrUNDQSzlwJIifoArb6sT6++SmBDt23bCASwMusxtEq1yA/lDvQ4YLFB2xobCmWBqFhiD6zq+9KKL0P9AbiHDNWkCjANAAAAAElFTkSuQmCC", "paper": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAMAAAAoLQ9TAAAAFVBMVEUAAACurq7W1tbp6uv8/PLBwcGHh4cmBvGHAAAAAXRSTlMAQObYZgAAAEZJREFUeNqVjzkSgDAMA3U4+v+TGQJMHCrYTrtujB+Qr21xy6oyW64TZeULZm65bsRsuzwv8hgrQDNOgGU8gkU0EnSS7z8eqkoBXX1zFmAAAAAASUVORK5CYII=", "potion": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAbElEQVQ4y2NgGNTgSq7nfxBe6a76n3TNT7//P7N+KRxvPv+GNENAGkA2g/B0czHSDYAZAqJj+w/9JysMKDIAFAbIfJIMgWlG9zdRhuDSTLQhFBuAS2P32gvEBSguBUQbgE0RSZqRDUHHNMlwADOSe7Rn5KNOAAAAAElFTkSuQmCC", "potion_overlay": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAQAAAC1+jfqAAAAQ0lEQVR42mMYBZjg/38Ghln/Z/1P/o9VGigMVHIUCHEomQVWsAqiBKsCsNQUIGZgWPYfqxUgJcvAunG6YhZUmppeBwDP9zRJHKSp/AAAAABJRU5ErkJggg==", "rotten_flesh": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAJFBMVEUAAADFlWrFgVrFZUG0RCBqXRiDRBhvTRuLNBhiLBBSLBAoFAoaz3hLAAAAAXRSTlMAQObYZgAAAF1JREFUeNpjQAWrofSqbgjN5ea2AcxYYZ6ZuRvEWORhUTYbJKMS7B4JklvskdKcDRIoaXFWmQ0WMDX0mLEBqCLJXSOzG2SISnPnTJDaVR2Vs8GmcLXshpjLsBvVAQAPABsq5+AwRAAAAABJRU5ErkJggg==", "sand": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAElBMVEXaz6Pt68vn5Lvj27DVxJbRuoo9qeK3AAAAZUlEQVR42gXBMQrCQABE0U9m0gtiH28wkNiP2bUXzP3P4ntscjI0qD2u7bGQ6wS76PCxD0NvQ6LC7OlBOf3u/NqY2nMxjT6jKVuZqzlYZZFLTNJ9tnQMPzNF8pJEke5JfpDsMskfw+0REW3/INgAAAAASUVORK5CYII=", "smooth_stone": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAAAAAA6mKC9AAAAe0lEQVR42gXBMQEAMAzDsILuXwhBsMuPz0CcNLd3u8luspebFW1bfWBmeQ8EUN25tqhtFTJRQGxb3NmqqvJ43ETb0irqTniPB48H7c21VlTRZlZVbGvbmxXhPRAkc6ptW22bCWCL8B5mroJaFb1ZsK22Aju3yV2S293LfSmPnq/M1KtgAAAAAElFTkSuQmCC", "spawner": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAMAAAAoLQ9TAAAAFVBMVEUAAABAYngqRFVuBFMqJDUYLDkeGCfkRW1wAAAAAXRSTlMAQObYZgAAAGhJREFUeNptj1sKAwEMAieuk/sfueyjtJQSA+qHKFUzM0milqVgoULZ26BQHmPGzSSTi7Ku8GBdthYCQu2yCM4kgixr3JxGLsp5eOgh3LLSTlr89LAV6DtDE/3KYC9wSQt6f/2z5Xf+C4L5At8Zryp5AAAAAElFTkSuQmCC", "spruce_planks": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAMAAAAoLQ9TAAAAFVBMVEWCYTp6WjRwUi5VOh9aRCRhSy6IZTkEtiYIAAAAaUlEQVR42gXBgRHAMAyEMKCX339jVwLZtrFt4wH6ElAoBMQqhec75A45Dw/WtrUNDQSzlwJIifoArb6sT6++SmBDt23bCASwMusxtEq1yA/lDvQ4YLFB2xobCmWBqFhiD6zq+9KKL0P9AbiHDNWkCjANAAAAAElFTkSuQmCC", "suspicious_sand_0": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAFVBMVEXaz6Pt68vn5Lvj27DVxJbRuorGrnF+toGnAAAAdklEQVR42gXBwQ3CMBAEwFVuUwHK3yDgvSLmf7HjfyQ7NADXfwvMIBmlygq/s4y0THiN8gCZYHmOXqcDTdUMLTCHyTMchZvGQYJoS+wTUfMZvcjxHGgxp4xhNMRvxw75enqD18arNoNu7/61xWFx0UcDkFYjpD8aDBZibSgQhgAAAABJRU5ErkJggg==", "zombie_spawn_egg": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAMAAAAoLQ9TAAAAM1BMVEUAAAB9oWhyk14Ar69ph1YAf39KaS0iWo04UiZBN5kAW1sxRyIwKHIAR0cnOBomIVscGyaVAnXMAAAAAXRSTlMAQObYZgAAAGZJREFUeNp1j1sOgCAMBG3ZLdYHev/TKoVoSHT+Zro/nX4oN4PPZnMZPcrrUMVbCkQUCuthNREB8EzWGEDV+mSBSnWY7S2kpKiQLRxMAbmcLXhmeN5qiOJO0r16cG7ume3eS/D99wXbkwPSNxALPgAAAABJRU5ErkJggg=="};
+const STYLES=[
+ {v:'F2',name:'Okno ve tvaru tlapky (4. kolo)',meta:'Pro srovnání.'},
+ {v:'G1',name:'Kočka na bloku',meta:'Ve hře si kočky sedají na truhly a postele. Tady sedí černá kočka na 3D bloku modu, vedle leží jeho symbol. Série = vždy ta samá kočka na jiném bloku.'},
+ {v:'G2',name:'Plochá ikona aplikace',meta:'Moderní hladká ikona: zaoblený čtverec s ušima v barvě modu a bílá silueta symbolu. Žádné textury, čistý tvar.'},
+ {v:'G3',name:'Malá scéna',meta:'Obloha a zem ze světa modu, symbol svítí ve vzduchu a černá kočka ho pozoruje. Každý mod má jinou náladu (den, noc, poušť).'},
+ {v:'G4',name:'Klubko',meta:'Klubko vlny v barvě modu a v něm zapíchnutý symbol. Kočka tam není, „mňau“ připomíná klubko.'}];
+const MODS=[
+ {k:'fletching',name:'Fletching Table',ground:'fletching_table_front',col:'#b98a45',sym:[{k:'sip',name:'Šíp',tex:'arrow'},{k:'pirko',name:'Pírko',tex:'feather'}]},
+ {k:'alchemy',name:'Alchemy',ground:'smooth_stone',col:'#8e55c9',sym:[{k:'lektvar',name:'Lektvar',tex:'potion'},{k:'varna',name:'Varný stojan',tex:'brewing_stand_item'},{k:'ametyst',name:'Ametyst',tex:'amethyst_shard'}]},
+ {k:'archaeology',name:'Archaeology',ground:'suspicious_sand_0',col:'#d4b46a',sym:[{k:'stetec',name:'Štětec',tex:'brush'},{k:'kost',name:'Kost',tex:'bone'}]},
+ {k:'genetics',name:'Animal Genetics',ground:'grass_block_side',col:'#6aa84f',sym:[{k:'kun',name:'Kůň',tex:'horse_spawn_egg'},{k:'mrkev',name:'Zlatá mrkev',tex:'golden_carrot'},{k:'voditko',name:'Vodítko',tex:'lead'}]},
+ {k:'mobs',name:'Mob Variants',ground:'dirt',col:'#4f7f8f',sym:[{k:'zombie',name:'Zombie',tex:'zombie_spawn_egg'},{k:'maso',name:'Shnilé maso',tex:'rotten_flesh'}]},
+ {k:'next',name:'další mod',ground:'spruce_planks',col:'#8a8a8a',sym:[{k:'stitek',name:'Jmenovka',tex:'name_tag'}],example:true}];
+
+// ---------- pixel helpers ----------
+const IM={};
+function load(k){return new Promise(r=>{const i=new Image();i.onload=()=>{IM[k]=i;r()};i.src=T[k]})}
+function canvas(n=32){const c=document.createElement('canvas');c.width=c.height=n;const x=c.getContext('2d');x.imageSmoothingEnabled=false;return[c,x]}
+function hex(c){return[parseInt(c.slice(1,3),16),parseInt(c.slice(3,5),16),parseInt(c.slice(5,7),16)]}
+function shade(c,f){const[r,g,b]=hex(c);const m=v=>Math.max(0,Math.min(255,Math.round(f>1?v+(255-v)*(f-1):v*f)));return`rgb(${m(r)},${m(g)},${m(b)})`}
+function px(x,X,Y,col){x.fillStyle=col;x.fillRect(X,Y,1,1)}
+// The potion item needs its liquid tinted like the game does.
+function itemImage(tex){
+ if(tex!=='potion')return IM[tex];
+ const[c,x]=canvas(16);const[o,ox]=canvas(16);
+ ox.drawImage(IM.potion_overlay,0,0);ox.globalCompositeOperation='multiply';ox.fillStyle='#b25ee8';ox.fillRect(0,0,16,16);
+ ox.globalCompositeOperation='destination-in';ox.drawImage(IM.potion_overlay,0,0);
+ x.drawImage(o,0,0);x.drawImage(IM.potion,0,0);return c}
+function tile(x,tex,X,Y,W,H,dark=1){for(let ty=Y;ty<Y+H;ty+=16)for(let tx=X;tx<X+W;tx+=16)x.drawImage(IM[tex],0,0,Math.min(16,X+W-tx),Math.min(16,Y+H-ty),tx,ty,Math.min(16,X+W-tx),Math.min(16,Y+H-ty));
+ if(dark!==1){x.fillStyle=`rgba(0,0,0,${1-dark})`;x.fillRect(X,Y,W,H)}}
+// 1-px dark outline around every opaque pixel, so the symbol reads on any ground.
+function outlined(img,col='#1a1410'){const[c,x]=canvas(18);x.drawImage(img,1,1);const d=x.getImageData(0,0,18,18).data;const[o,ox]=canvas(18);
+ for(let y=0;y<18;y++)for(let X=0;X<18;X++){if(d[(y*18+X)*4+3])continue;
+  for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const a=X+dx,b=y+dy;if(a>=0&&b>=0&&a<18&&b<18&&d[(b*18+a)*4+3]>100){px(ox,X,y,col);break}}}
+ ox.drawImage(c,0,0);return o}
+const CAT=[ // k fur, h highlight, o outline, g/y eyes, p nose
+ '.o..........o.',
+ 'oko........oko',
+ 'okko......okko',
+ 'okhkoooooookhko',
+ 'okkkkkkkkkkkko',
+ 'okkkkkkkkkkkko',
+ 'okgykkkkkkgyko',
+ 'okggkkkkkkggko',
+ 'okkkkkpkkkkkko',
+ 'okkkkkkkkkkkko',
+ '.okkkkkkkkkko.',
+ '..oooooooooo..'];
+const CATCOL={o:'#08070b',k:'#1d1b24',h:'#34303f',g:'#58c25a',y:'#d9ec68',p:'#e08aa8'};
+function drawCat(x,X,Y){CAT.forEach((row,j)=>[...row].forEach((ch,i)=>{if(CATCOL[ch])px(x,X+i,Y+j,CATCOL[ch])}))}
+const PAW=['.w.w.','w.w.w','.....','.www.','wwwww','.www.'];
+function drawPaw(x,X,Y){x.fillStyle='rgba(10,8,12,.75)';x.beginPath();x.arc(X+3.5,Y+3.5,5.2,0,7);x.fill();
+ PAW.forEach((row,j)=>[...row].forEach((ch,i)=>{if(ch==='w')px(x,X+1+i,Y+1+j,'#f4efe4')}))}
+
+// ---------- shape helpers: a mask filled with the mod's ground ----------
+function groundData(m){const[g,gx]=canvas();tile(gx,m.ground,0,0,32,32);return gx.getImageData(0,0,32,32).data}
+function fillShape(x,m,sh,rim,inner,shadeEdge=true){const gd=groundData(m);
+ for(let Y=0;Y<32;Y++)for(let X=0;X<32;X++){if(!sh(X,Y))continue;
+  const e1=!sh(X-1,Y)||!sh(X+1,Y)||!sh(X,Y-1)||!sh(X,Y+1);
+  const e2=!sh(X-2,Y)||!sh(X+2,Y)||!sh(X,Y-2)||!sh(X,Y+2);
+  const e3=!sh(X-3,Y)||!sh(X+3,Y)||!sh(X,Y-3)||!sh(X,Y+3);
+  if(e1){px(x,X,Y,rim[0]);continue}
+  if(e2&&rim[1]){px(x,X,Y,rim[1]);continue}
+  if(e3&&inner){px(x,X,Y,inner);continue}
+  const i=(Y*32+X)*4,f=shadeEdge&&e3?.7:1;px(x,X,Y,`rgb(${gd[i]*f|0},${gd[i+1]*f|0},${gd[i+2]*f|0})`)}}
+function symbol(x,s,X,Y){x.fillStyle='rgba(0,0,0,.28)';x.beginPath();x.ellipse(X+9,Y+17,7,2,0,0,7);x.fill();x.drawImage(outlined(itemImage(s.tex)),X,Y)}
+const GOLD=['#4a3110','#e9c05a','#a87a28'];
+
+// E1 pet tag: every mod is a charm hanging on the same collar ring.
+function styleE1(m,s){const[c,x]=canvas();
+ for(let Y=0;Y<9;Y++)for(let X=10;X<22;X++){const d=Math.hypot(X-15.5,Y-4);if(d<=4.6&&d>=2.2)px(x,X,Y,d>4||d<2.8?GOLD[0]:(X+Y)%3?GOLD[1]:GOLD[2])}
+ fillShape(x,m,(X,Y)=>Math.hypot(X-15.5,Y-19)<=12.6,[GOLD[0],GOLD[1]],GOLD[2]);
+ symbol(x,s,7,10);return c.toDataURL()}
+// E2 crest: a shield whose top corners are cat ears.
+function styleE2(m,s){const[c,x]=canvas();
+ const ear=(X,Y,cx)=>Y>=0&&Y<=7&&Math.abs(X-cx)<=Y*0.75+0.5;
+ const sh=(X,Y)=>{if(X<2||X>29)return false;if(ear(X,Y,6.5)||ear(X,Y,24.5))return true;if(Y<6)return false;
+  if(Y<=19)return true;return Math.abs(X-15.5)<=13.5-(Y-19)*1.15};
+ fillShape(x,m,sh,[CATCOL.o,'#26232e'],shade(m.col,1));
+ px(x,6,4,CATCOL.p);px(x,6,5,CATCOL.p);px(x,7,5,CATCOL.p);px(x,25,4,CATCOL.p);px(x,25,5,CATCOL.p);px(x,24,5,CATCOL.p);
+ symbol(x,s,7,8);return c.toDataURL()}
+// E3 paw: the whole icon is a paw print, the mod lives in the big pad.
+function styleE3(m,s){const[c,x]=canvas();
+ const toe=(X,Y,cx,cy)=>((X-cx)/3.9)**2+((Y-cy)/4.6)**2<=1;
+ const pad=(X,Y)=>((X-15.5)/12.2)**2+((Y-21)/9.6)**2<=1;
+ const toes=(X,Y)=>toe(X,Y,4.2,9.5)||toe(X,Y,11.2,5)||toe(X,Y,19.8,5)||toe(X,Y,26.8,9.5);
+ for(let Y=0;Y<32;Y++)for(let X=0;X<32;X++){if(!toes(X,Y)||pad(X,Y))continue;
+  const e=!toes(X-1,Y)||!toes(X+1,Y)||!toes(X,Y-1)||!toes(X,Y+1);
+  px(x,X,Y,e?CATCOL.o:!toes(X-1,Y-1)||!toes(X,Y-2)?shade(m.col,1.3):!toes(X+1,Y+1)||!toes(X,Y+2)?shade(m.col,.75):shade(m.col,1))}
+ fillShape(x,m,pad,[CATCOL.o,shade(m.col,.6)],null);
+ symbol(x,s,7,12);return c.toDataURL()}
+// E4 monogram: a chunky M whose two peaks are cat ears, set on top of the block.
+function styleE4(m,s){const[c,x]=canvas();
+ x.fillStyle=CATCOL.o;x.fillRect(1,11,30,21);block(x,m,2,12,28,19);
+ const M=(X,Y)=>{const stem=c2=>Math.abs(X-c2)<=2.6&&(Y>=3&&Y<=12||Y<3&&Math.abs(X-c2)<=Y*1.1+0.5);
+  if(stem(3.5)||stem(27.5))return true;
+  if(X<6||X>25||Y>12)return false;const d=Math.abs(X-15.5),yc=2.5+(9.5-d)*0.95;return Y>=yc-2.2&&Y<=yc+2.2};
+ for(let Y=0;Y<14;Y++)for(let X=0;X<32;X++){if(!M(X,Y))continue;const e=!M(X-1,Y)||!M(X+1,Y)||!M(X,Y-1)||(Y<12&&!M(X,Y+1));
+  px(x,X,Y,e?CATCOL.o:(Y>=2&&Y<=5&&(X===3||X===4||X===27||X===28)?CATCOL.p:CATCOL.k))}
+ symbol(x,s,7,13);return c.toDataURL()}
+// E5 collector card: same dark card everywhere, a cat crest in the header, the mod in the window.
+function styleE5(m,s){const[c,x]=canvas();
+ x.fillStyle='#1b1a22';x.fillRect(0,0,32,32);x.fillStyle=shade(m.col,1);x.fillRect(1,1,30,30);x.fillStyle='#1b1a22';x.fillRect(2,2,28,28);
+ for(const[a,b]of[[1,1],[30,1],[1,30],[30,30]])px(x,a,b,GOLD[1]);
+ block(x,m,3,9,26,20);
+ catHeadMini(x,11,1,10,8,shade(m.col,1.1));
+ symbol(x,s,7,10);return c.toDataURL()}
+function catHeadMini(x,X,Y,W,H,col){const cx=(W-1)/2,cy=H*0.62,rx=W/2-0.2,ry=H*0.42;
+ const ear=(i,j,c2)=>j>=0&&j<=H*0.55&&Math.abs(i-c2)<=j*0.7+0.4;
+ for(let j=0;j<H;j++)for(let i=0;i<W;i++)if(((i-cx)/rx)**2+((j-cy)/ry)**2<=1||ear(i,j,1.5)||ear(i,j,W-2.5))px(x,X+i,Y+j,col);
+ px(x,X+2,Y+4,'#1b1a22');px(x,X+W-3,Y+4,'#1b1a22')}
+function block(x,m,X,Y,W,H){x.save();x.beginPath();x.rect(X,Y,W,H);x.clip();tile(x,m.ground,X,Y,W,H);x.restore();
+ x.fillStyle='rgba(255,255,255,.22)';x.fillRect(X,Y,W,1);x.fillRect(X,Y,1,H);
+ x.fillStyle='rgba(0,0,0,.35)';x.fillRect(X,Y+H-1,W,1);x.fillRect(X+W-1,Y,1,H)}
+
+// ---------- round 4: between the paw (E3) and the card (E5) ----------
+function rim(x,m,X,Y,W,H){x.fillStyle='#1b1a22';x.fillRect(X,Y,W,H);x.fillStyle=shade(m.col,1);x.fillRect(X+1,Y+1,W-2,H-2);x.fillStyle='#1b1a22';x.fillRect(X+2,Y+2,W-4,H-4)}
+function miniPaw(x,X,Y,col,dark){ // 12 x 9 paw print
+ const P=['.cc.cc..cc.cc.'.slice(0,12),'.cc.cc..cc.cc.'.slice(0,12)];
+ const rows=['.cc..cc..cc.','.cc..cc..cc.','............','cc..cccc..cc','cc.cccccc.cc','...cccccc...','...cccccc...','....cccc....'];
+ rows.forEach((r,j)=>[...r].forEach((ch,i)=>{if(ch==='c')px(x,X+i,Y+j,(j===0||j===3&&i<2||j===4&&i>9)?shade(col,1.25):col)}))}
+function styleF1(m,s){const[c,x]=canvas(); // card with a paw crest
+ rim(x,m,0,0,32,32);for(const[a,b]of[[1,1],[30,1],[1,30],[30,30]])px(x,a,b,GOLD[1]);
+ block(x,m,3,11,26,18);miniPaw(x,10,1,shade(m.col,1.05));symbol(x,s,7,11);return c.toDataURL()}
+function styleF2(m,s){const[c,x]=canvas(); // card whose window is cut as a paw
+ rim(x,m,0,0,32,32);for(const[a,b]of[[1,1],[30,1],[1,30],[30,30]])px(x,a,b,GOLD[1]);
+ const toe=(X,Y,cx,cy)=>((X-cx)/2.5)**2+((Y-cy)/3.0)**2<=1;
+ const pad=(X,Y)=>((X-15.5)/10.2)**2+((Y-21.5)/7.6)**2<=1;
+ const sh=(X,Y)=>pad(X,Y)||toe(X,Y,5.5,10.5)||toe(X,Y,11.8,5.5)||toe(X,Y,19.2,5.5)||toe(X,Y,25.5,10.5);
+ fillShape(x,m,sh,[shade(m.col,.55),null],null,false);symbol(x,s,7,12);return c.toDataURL()}
+function styleF3(m,s){const[c,x]=canvas(); // squared pixel paw, like a Minecraft button
+ const cham=(X,Y,x0,y0,w,h,k)=>X>=x0&&X<x0+w&&Y>=y0&&Y<y0+h&&!((X-x0)+(Y-y0)<k||(x0+w-1-X)+(Y-y0)<k||(X-x0)+(y0+h-1-Y)<k||(x0+w-1-X)+(y0+h-1-Y)<k);
+ const toes=[[1,4,6,6],[8,0,7,7],[17,0,7,7],[25,4,6,6]];
+ for(const[a,b,w,h]of toes)for(let Y=b;Y<b+h;Y++)for(let X=a;X<a+w;X++){if(!cham(X,Y,a,b,w,h,2))continue;
+  const e=!cham(X-1,Y,a,b,w,h,2)||!cham(X+1,Y,a,b,w,h,2)||!cham(X,Y-1,a,b,w,h,2)||!cham(X,Y+1,a,b,w,h,2);
+  const hl=!cham(X-1,Y-1,a,b,w,h,2)||!cham(X,Y-2,a,b,w,h,2)||!cham(X-2,Y,a,b,w,h,2);
+  const lo=!cham(X+1,Y+1,a,b,w,h,2)||!cham(X,Y+2,a,b,w,h,2)||!cham(X+2,Y,a,b,w,h,2);
+  px(x,X,Y,e?CATCOL.o:hl?shade(m.col,1.3):lo?shade(m.col,.7):shade(m.col,1))}
+ fillShape(x,m,(X,Y)=>cham(X,Y,2,11,28,21,4),[CATCOL.o,shade(m.col,.75)],shade(m.col,1),false);
+ symbol(x,s,7,13);return c.toDataURL()}
+function styleF4(m,s){const[c,x]=canvas(); // vanilla GUI panel with a coloured paw tab
+ x.fillStyle='#000';x.fillRect(1,0,30,32);x.fillRect(0,1,32,30);
+ x.fillStyle='#c6c6c6';x.fillRect(1,1,30,30);x.fillStyle='#fff';x.fillRect(1,1,29,2);x.fillRect(1,1,2,29);
+ x.fillStyle='#555';x.fillRect(3,30,28,1);x.fillRect(30,3,1,28);x.fillRect(29,29,1,1);
+ x.fillStyle=shade(m.col,1);x.fillRect(3,3,26,8);x.fillStyle=shade(m.col,1.25);x.fillRect(3,3,26,1);x.fillStyle=shade(m.col,.7);x.fillRect(3,10,26,1);
+ miniPaw(x,10,3,'#f4efe4');
+ x.fillStyle='#373737';x.fillRect(4,12,24,1);x.fillRect(4,12,1,17);x.fillStyle='#fff';x.fillRect(5,28,24,1);x.fillRect(28,13,1,16);
+ block(x,m,5,13,23,15);symbol(x,s,7,11);return c.toDataURL()}
+// ---------- round 5: completely different directions ----------
+const CUBE={fletching:['fletching_table_top','fletching_table_front'],alchemy:['smooth_stone','smooth_stone'],archaeology:['suspicious_sand_0','suspicious_sand_0'],
+ genetics:['grass_top','grass_block_side'],mobs:['spawner','spawner'],next:['spruce_planks','spruce_planks']};
+const SKY={fletching:['#f4b06a','#b8643c',0],alchemy:['#46286f','#140b28',1],archaeology:['#8fc8ee','#f1d9a0',0],genetics:['#6fb8ee','#cdeaf8',0],
+ mobs:['#1d2b40','#05080e',1],next:['#9aa3b5','#5a6275',0]};
+function tinted(tex,col){const[c,x]=canvas(16);x.drawImage(IM[tex],0,0);x.globalCompositeOperation='multiply';x.fillStyle=col;x.fillRect(0,0,16,16);
+ x.globalCompositeOperation='destination-in';x.drawImage(IM[tex],0,0);return c}
+function texOf(k){if(k==='grass_top'){IM._grass=IM._grass||tinted('grass_block_top','#7cbd4f');return IM._grass}return IM[k]}
+function face(x,img,o,u,v,dark){x.save();x.setTransform(u[0]/16,u[1]/16,v[0]/16,v[1]/16,o[0],o[1]);x.drawImage(img,0,0);
+ if(dark){x.fillStyle=`rgba(0,0,0,${dark})`;x.fillRect(0,0,16,16)}x.restore()}
+function cube(x,m,cx,top,w,H){const h=w/2,[t,sd]=CUBE[m.k];
+ if(m.k==='mobs'){for(const[o,u,v]of[[[cx,top],[w,h],[-w,h]],[[cx-w,top+h],[w,h],[0,H]],[[cx,top+2*h],[w,-h],[0,H]]])face(x,IM.black_concrete,o,u,v,0)}
+ face(x,texOf(t),[cx,top],[w,h],[-w,h],0);face(x,texOf(sd),[cx-w,top+h],[w,h],[0,H],.15);face(x,texOf(sd),[cx,top+2*h],[w,-h],[0,H],.38)}
+// Sitting black cat, side view, drawn on a 2-px grid.
+const SIT=['.......k.k..','.......kkk..','......kkkkk.','......kkkek.','......kkkkkk','.......kkk..','......kkkk..','.....kkkkk..',
+ '....kkkkkk..','...kkkkkkk..','...kkkkkkk..','kk.kkkkkkk..','.kkkkkkkkk..','...kk..kk...'];
+function sitCat(x,X,Y,g=2,rim){const at=(i,j)=>SIT[j]&&SIT[j][i]&&SIT[j][i]!=='.';
+ SIT.forEach((r,j)=>[...r].forEach((ch,i)=>{if(ch==='.')return;const e=!at(i-1,j)||!at(i+1,j)||!at(i,j-1)||!at(i,j+1);
+  x.fillStyle=ch==='e'?'#7ee06a':e?(rim||'#08070b'):'#1d1b24';x.fillRect(X+i*g,Y+j*g,g,g)}))}
+function bigItem(x,s,X,Y,scale=2){const o=outlined(itemImage(s.tex));x.drawImage(o,X,Y,18*scale,18*scale)}
+
+// G1: a black cat sits on the mod's block, like cats sit on chests and beds in the game.
+function styleG1(m,s){const[c,x]=canvas(64);
+ x.fillStyle='rgba(0,0,0,.22)';x.beginPath();x.ellipse(32,60,26,4,0,0,7);x.fill();
+ cube(x,m,32,22,21,19);sitCat(x,8,7);bigItem(x,s,29,2,1.7);return c.toDataURL()}
+// G2: flat app icon. Rounded square with ears in the mod colour, the symbol as a clean white silhouette.
+function styleG2(m,s){const[c,x]=canvas(128);x.imageSmoothingEnabled=true;
+ const path=()=>{x.beginPath();const L=10,T=26,R=118,B=120,r=26;
+  x.moveTo(L+r,T);x.lineTo(30,T);x.lineTo(38,6);x.quadraticCurveTo(41,2,45,6);x.lineTo(58,T);x.lineTo(70,T);x.lineTo(83,6);x.quadraticCurveTo(87,2,90,6);x.lineTo(98,T);
+  x.lineTo(R-r,T);x.quadraticCurveTo(R,T,R,T+r);x.lineTo(R,B-r);x.quadraticCurveTo(R,B,R-r,B);x.lineTo(L+r,B);x.quadraticCurveTo(L,B,L,B-r);x.lineTo(L,T+r);x.quadraticCurveTo(L,T,L+r,T);x.closePath()};
+ const g=x.createLinearGradient(0,0,0,128);g.addColorStop(0,shade(m.col,1.3));g.addColorStop(1,shade(m.col,.62));
+ x.fillStyle='rgba(0,0,0,.25)';x.save();x.translate(0,4);path();x.fill();x.restore();
+ path();x.fillStyle=g;x.fill();x.save();path();x.clip();x.fillStyle='rgba(255,255,255,.12)';x.fillRect(0,0,128,60);x.restore();
+ const[w,wx]=canvas(16);wx.drawImage(itemImage(s.tex),0,0);wx.globalCompositeOperation='source-in';wx.fillStyle='#fff';wx.fillRect(0,0,16,16);
+ const[d,dx]=canvas(16);dx.drawImage(itemImage(s.tex),0,0);dx.globalCompositeOperation='source-in';dx.fillStyle='rgba(0,0,0,.28)';dx.fillRect(0,0,16,16);
+ x.imageSmoothingEnabled=false;x.drawImage(d,32,48,64,64);x.drawImage(w,32,44,64,64);return c.toDataURL()}
+// G3: a little scene. Sky and ground of the mod's world, the symbol glowing, a cat watching it.
+function styleG3(m,s){const[c,x]=canvas(64);const[top,bot,night]=SKY[m.k];
+ for(let y=0;y<48;y+=2){const t=y/48;const a=hex(top),b=hex(bot);x.fillStyle=`rgb(${a.map((v,i)=>Math.round(v+(b[i]-v)*t)).join(',')})`;x.fillRect(0,y,64,2)}
+ if(night){[[6,6],[16,14],[44,8],[56,18],[36,4],[24,26]].forEach(([a,b])=>{x.fillStyle='#fff7c8';x.fillRect(a,b,2,2)});x.fillStyle='#f1ecd2';x.fillRect(50,4,8,8);x.fillStyle='#d8d2b4';x.fillRect(52,6,2,2)}
+ const gl=x.createRadialGradient(44,24,2,44,24,22);gl.addColorStop(0,'rgba(255,255,230,.55)');gl.addColorStop(1,'rgba(255,255,230,0)');x.fillStyle=gl;x.fillRect(16,0,48,48);
+ x.save();x.beginPath();x.rect(0,46,64,18);x.clip();for(let X=0;X<64;X+=32)x.drawImage(texOf(CUBE[m.k][1]==='grass_block_side'?'grass_block_side':m.ground),0,0,16,16,X,46,32,32);x.restore();
+ x.fillStyle='rgba(0,0,0,.25)';x.fillRect(0,46,64,2);
+ x.fillStyle='rgba(0,0,0,.3)';x.beginPath();x.ellipse(44,45,10,2,0,0,7);x.fill();
+ bigItem(x,s,26,6,2);sitCat(x,2,18,2,night?'#4a4560':null);return c.toDataURL()}
+// G4: a ball of yarn in the mod's colour with the symbol stuck in it.
+function styleG4(m,s){const[c,x]=canvas(32);const cx=14.5,cy=19.5,r=11.2;
+ for(let Y=0;Y<32;Y++)for(let X=0;X<32;X++){const d=Math.hypot(X-cx,Y-cy);if(d>r)continue;
+  if(d>r-1){px(x,X,Y,shade(m.col,.4));continue}
+  const a=Math.sin((X*0.8+Y*0.45)*1.25),b=Math.sin((X*-0.5+Y*0.9)*1.1),lit=(X-cx)+(Y-cy)<-4?1.2:(X-cx)+(Y-cy)>6?.78:1;
+  px(x,X,Y,shade(m.col,(a>0.55?1.25:a<-0.6?.72:b>0.7?1.12:1)*lit))}
+ [[24,28],[25,29],[26,29],[27,30],[28,30],[29,31],[30,31]].forEach(([a,b])=>px(x,a,b,shade(m.col,.85)));
+ x.drawImage(outlined(itemImage(s.tex)),13,0);return c.toDataURL()}
+function styleF2ref(m,s){return styleF2(m,s)}
+const DRAW={F2:styleF2,G1:styleG1,G2:styleG2,G3:styleG3,G4:styleG4};
+
+// ---------- state ----------
+const FB=[['kreslene','moc kreslené'],['minecraft','chci víc minecraftové'],['malo-kocka','málo poznat kočku'],['moc-kocka','moc kočky'],['symbol','symbol je malý'],['tmave','moc tmavé'],['barvy','barvy modů'],['detail','málo detailu, chci jemnější pixely'],['rozdilne','mody vypadají moc stejně']];
+const S={fb:[],style:null,bg:'light',sym:Object.fromEntries(MODS.filter(m=>!m.example).map(m=>[m.k,m.sym[0].k]))};
+function symOf(m){return m.sym.find(s=>s.k===S.sym[m.k])||m.sym[0]}
+function render(){
+ document.body.classList.toggle('dark',S.bg==='dark');
+ document.querySelectorAll('#bgsw span').forEach(e=>e.classList.toggle('on',e.dataset.bg===S.bg));
+ document.getElementById('styles').innerHTML=STYLES.map(st=>`<div class="card${S.style===st.v?' on':''}" data-style="${st.v}">
+  <div class="lbl"><b>${st.v}</b>${st.name}</div><div class="mods">${MODS.map(m=>{const src=DRAW[st.v](m,symOf(m));
+   return`<div class="mod"><div class="page"><img class="big" src="${src}"></div><img class="small" src="${src}">${m.name}</div>`}).join('')}</div>
+  <div class="meta">${st.meta}</div></div>`).join('');
+ const st=S.style||'G1';
+ document.getElementById('syms').innerHTML=MODS.filter(m=>!m.example).map(m=>`<div class="symrow"><div class="who">${m.name}</div><div class="chips">${
+  m.sym.map(s=>`<div class="chip${S.sym[m.k]===s.k?' on':''}" data-mod="${m.k}" data-sym="${s.k}"><img src="${DRAW[st](m,s)}">${s.name}</div>`).join('')}</div></div>`).join('')
+  +`<p class="sub">Symboly ukazuju ve stylu ${st}${S.style?'':' (zatím nic nevybráno)'}.</p>`;
+ document.getElementById('fb').innerHTML=FB.map(([k,n])=>`<div class="chip${S.fb.includes(k)?' on':''}" data-fb="${k}">${n}</div>`).join('');
+ document.getElementById('code').textContent='IKONY5 · smer='+(S.style||'?')+' · vadi='+(S.fb.join(',')||'-')+' · '+MODS.filter(m=>!m.example).map(m=>m.k+'='+S.sym[m.k]).join(' · ');
+}
+document.addEventListener('click',e=>{
+ const st=e.target.closest('[data-style]');if(st){S.style=st.dataset.style;render();return}
+ const ch=e.target.closest('[data-sym]');if(ch){S.sym[ch.dataset.mod]=ch.dataset.sym;render();return}
+ const f=e.target.closest('[data-fb]');if(f){const k=f.dataset.fb;S.fb=S.fb.includes(k)?S.fb.filter(v=>v!==k):[...S.fb,k];render();return}
+ const bg=e.target.closest('[data-bg]');if(bg){S.bg=bg.dataset.bg;render()}});
+document.getElementById('copy').onclick=()=>{navigator.clipboard.writeText(document.getElementById('code').textContent);
+ const b=document.getElementById('copy');b.textContent='Zkopírováno';setTimeout(()=>b.textContent='Zkopírovat',1200)};
+Promise.all(Object.keys(T).map(load)).then(render);
+</script>
+</body>
+</html>
