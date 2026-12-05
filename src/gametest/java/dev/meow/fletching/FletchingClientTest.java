@@ -298,7 +298,10 @@ public final class FletchingClientTest implements FabricClientGameTest {
                 var level = player.level();
                 var pos = player.blockPosition().relative(Direction.NORTH);
                 level.setBlockAndUpdate(pos, Blocks.FLETCHING_TABLE.defaultBlockState());
-                FletchingGameTest.plans(level, pos);
+                // Storage stays locked so the test can install its plan through the page.
+                var shelf = BlueprintShelf.at(level, pos);
+                shelf.install(BlueprintShelf.INLAYS);
+                shelf.install(BlueprintShelf.QUIVERS);
                 level.getBlockState(pos).useWithoutItem(level, player, new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false));
             });
             context.waitForScreen(FletchingScreen.class);
@@ -308,9 +311,31 @@ public final class FletchingClientTest implements FabricClientGameTest {
                 if (!menu.getSlot(FletchingMenu.SHAFT).isActive() || menu.getSlot(FletchingMenu.TIP).isActive()
                     || menu.getSlot(FletchingMenu.FEATHER).isActive() || menu.getSlot(FletchingMenu.OUTPUT).isActive())
                     throw new AssertionError("The empty Ammo tab shows only the base");
+                if (!menu.getSlot(FletchingMenu.PATTERN_SLOT).isActive() || !menu.getSlot(FletchingMenu.FIRST_TOOL).isActive())
+                    throw new AssertionError("Ammo shows the pattern slot and the tool rack");
             });
             context.takeScreenshot("fletching-empty");
             checkWorkbenchPresentations(context);
+            context.clickScreenButton("Storage");
+            context.waitFor(client -> ((FletchingMenu) client.player.containerMenu).lockedUpgrade() == BlueprintShelf.STORAGE
+                && client.player.containerMenu.getSlot(FletchingMenu.INSTALL_SLOT).isActive()
+                && !client.player.containerMenu.getSlot(FletchingMenu.FIRST_PATTERN_SLOT).isActive());
+            context.getInput().setCursorPos(0, 0);
+            context.takeScreenshot("locked-storage");
+            world.getServer().runOnServer(server -> {
+                var menu = server.getPlayerList().getPlayers().getFirst().containerMenu;
+                menu.setCarried(new ItemStack(MeowFletching.STORAGE_PLAN));
+                menu.broadcastChanges();
+            });
+            context.waitFor(client -> client.player.containerMenu.getCarried().is(MeowFletching.STORAGE_PLAN));
+            context.runOnClient(client -> client.gameMode.handleContainerInput(client.player.containerMenu.containerId,
+                FletchingMenu.INSTALL_SLOT, 0, ContainerInput.PICKUP, client.player));
+            world.getServer().waitFor(server -> {
+                var menu = (FletchingMenu) server.getPlayerList().getPlayers().getFirst().containerMenu;
+                return menu.hasStorage() && menu.getCarried().isEmpty();
+            });
+            context.waitFor(client -> ((FletchingMenu) client.player.containerMenu).hasStorage()
+                && client.player.containerMenu.getSlot(FletchingMenu.FIRST_PATTERN_SLOT).isActive());
             context.clickScreenButton("Quiver");
             world.getServer().waitFor(server -> ((FletchingMenu) server.getPlayerList().getPlayers().getFirst().containerMenu).quiversTab());
             checkTableCenter(context);
@@ -356,12 +381,14 @@ public final class FletchingClientTest implements FabricClientGameTest {
                 .anyMatch(w -> w instanceof net.minecraft.client.gui.components.Button b
                     && b.visible && b.active && b.getMessage().getString().equals("4 × 16")));
             context.runOnClient(client -> {
-                var labels = client.gui.screen().children().stream()
-                    .filter(w -> w instanceof net.minecraft.client.gui.components.Button b && b.visible)
-                    .map(w -> ((net.minecraft.client.gui.components.Button) w).getMessage().getString())
-                    .filter(label -> label.contains(" × ")).toList();
-                if (!labels.equals(java.util.List.of("1 × 64", "2 × 32", "4 × 16")))
+                var layouts = client.gui.screen().children().stream()
+                    .filter(w -> w instanceof net.minecraft.client.gui.components.Button b && b.visible
+                        && b.getMessage().getString().contains(" × "))
+                    .map(w -> (net.minecraft.client.gui.components.Button) w).toList();
+                var labels = layouts.stream().map(b -> b.getMessage().getString()).toList();
+                if (!labels.equals(java.util.List.of("1 × 64", "2 × 32", "4 × 16", "8 × 8")))
                     throw new AssertionError("Unexpected quiver layouts: " + labels);
+                if (layouts.getLast().active) throw new AssertionError("A small quiver cannot take eight pockets");
             });
             context.clickScreenButton("4 × 16");
             world.getServer().waitFor(server -> Quiver.slots(((FletchingMenu) server.getPlayerList().getPlayers().getFirst().containerMenu).quiver()) == 4);
@@ -394,9 +421,12 @@ public final class FletchingClientTest implements FabricClientGameTest {
                 menu.getSlot(FletchingMenu.FIRST_PATTERN_SLOT + 4).set(new ItemStack(MeowFletching.CROSSWIND_PATTERN));
                 menu.getSlot(FletchingMenu.FIRST_PATTERN_SLOT + ShaftUpgrade.REDSTONE_PULSE.shelfSlot).set(new ItemStack(MeowFletching.PULSE_PATTERN));
                 menu.getSlot(FletchingMenu.FIRST_PATTERN_SLOT + 2).set(new ItemStack(MeowFletching.EMBER_PATTERN));
+                menu.getSlot(FletchingMenu.FIRST_SUPPLY + FletchingMenu.SUPPLIES.indexOf(Items.QUARTZ)).set(new ItemStack(Items.QUARTZ, 3));
+                menu.getSlot(FletchingMenu.FIRST_SUPPLY + FletchingMenu.SUPPLIES.indexOf(Items.AMETHYST_SHARD)).set(new ItemStack(Items.AMETHYST_SHARD, 2));
                 menu.broadcastChanges();
             });
-            context.waitFor(client -> ((FletchingMenu) client.player.containerMenu).supports(ShaftUpgrade.CROSSWIND));
+            context.waitFor(client -> client.player.containerMenu.getSlot(FletchingMenu.FIRST_PATTERN_SLOT + 4).getItem().is(MeowFletching.CROSSWIND_PATTERN)
+                && ((FletchingMenu) client.player.containerMenu).storedSupply(FletchingMenu.SUPPLIES.indexOf(Items.AMETHYST_SHARD)) == 2);
             context.takeScreenshot("blueprint-storage");
             context.clickScreenButton("Upgrades");
             context.waitFor(client -> ((FletchingMenu) client.player.containerMenu).activeTab() == FletchingMenu.INLAYS_TAB);
@@ -441,22 +471,48 @@ public final class FletchingClientTest implements FabricClientGameTest {
             context.waitTicks(5);
             context.takeScreenshot("arrow-tooltip");
             context.getInput().setCursorPos(0, 0);
+            // With storage the material comes from the note: the first stocked supply, then the picked one.
+            int quartz = FletchingMenu.SUPPLIES.indexOf(Items.QUARTZ), amethyst = FletchingMenu.SUPPLIES.indexOf(Items.AMETHYST_SHARD);
+            world.getServer().runOnServer(server -> {
+                var menu = server.getPlayerList().getPlayers().getFirst().containerMenu;
+                menu.getSlot(FletchingMenu.INLAY_MATERIAL).set(ItemStack.EMPTY);
+                menu.getSlot(FletchingMenu.INLAY_ARROW).set(new ItemStack(Items.ARROW, 4));
+                menu.broadcastChanges();
+            });
+            context.waitFor(client -> {
+                var menu = (FletchingMenu) client.player.containerMenu;
+                return menu.storedInlay() == quartz && !menu.getSlot(FletchingMenu.INLAY_MATERIAL).isActive()
+                    && menu.getSlot(FletchingMenu.INLAY_OUTPUT).hasItem();
+            });
+            String amethystName = context.computeOnClient(client -> new ItemStack(Items.AMETHYST_SHARD).getHoverName().getString());
+            context.clickScreenButton(amethystName);
+            world.getServer().waitFor(server -> ((FletchingMenu) server.getPlayerList().getPlayers().getFirst().containerMenu).storedInlay() == amethyst);
+            context.waitFor(client -> ArrowInlays.of(client.player.containerMenu.getSlot(FletchingMenu.INLAY_OUTPUT).getItem())
+                .level(ArrowInlays.Kind.AMETHYST) == 1);
+            context.getInput().setCursorPos(0, 0);
+            context.takeScreenshot("inlay-note");
+            hoverNoteRow(context, amethyst);
+            context.getInput().scroll(1);
+            world.getServer().waitFor(server -> ((FletchingMenu) server.getPlayerList().getPlayers().getFirst().containerMenu).storedInlay() == quartz);
+            context.getInput().setCursorPos(0, 0);
             context.clickScreenButton("Ammo");
             world.getServer().runOnServer(server -> {
                 var player = server.getPlayerList().getPlayers().getFirst();
                 player.containerMenu.getSlot(FletchingMenu.SHAFT).set(new ItemStack(Items.END_ROD));
                 player.containerMenu.broadcastChanges();
             });
-            context.waitFor(client -> client.gui.screen().children().stream()
-                .anyMatch(w -> w instanceof net.minecraft.client.gui.components.Button b && b.visible && b.active
-                    && b.getMessage().getString().equals("Piercing Arrowhead")));
-            context.clickScreenButton("Piercing Arrowhead");
+            context.waitFor(client -> client.player.containerMenu.getSlot(FletchingMenu.OUTPUT).getItem().is(ArrowParts.END_COMPLETE.item));
+            choosePattern(context, MeowFletching.PIERCING_PATTERN);
             world.getServer().waitFor(server -> server.getPlayerList().getPlayers().getFirst().containerMenu
                 .getSlot(FletchingMenu.OUTPUT).getItem().is(ArrowParts.END_PIERCING.item));
             context.waitFor(client -> client.player.containerMenu.getSlot(FletchingMenu.OUTPUT).getItem().is(ArrowParts.END_PIERCING.item));
             context.getInput().setCursorPos(0, 0);
             context.takeScreenshot("end-piercing-arrows");
-            context.clickScreenButton("Flint Arrowhead");
+            // The wheel walks back through the stored patterns to the basic shape.
+            hoverSlot(context, FletchingMenu.PATTERN_SLOT);
+            context.getInput().scroll(1);
+            context.waitFor(client -> ((FletchingMenu) client.player.containerMenu).selectedPattern() == null);
+            context.getInput().setCursorPos(0, 0);
             world.getServer().runOnServer(server -> {
                 var menu = server.getPlayerList().getPlayers().getFirst().containerMenu;
                 menu.getSlot(FletchingMenu.SHAFT).set(new ItemStack(Items.STICK));
@@ -476,6 +532,15 @@ public final class FletchingClientTest implements FabricClientGameTest {
                 menu.setCarried(ItemStack.EMPTY);
                 player.giveExperienceLevels(2);
                 menu.getSlot(FletchingMenu.SHAFT).set(new ItemStack(Items.BREEZE_ROD));
+                menu.broadcastChanges();
+            });
+            // A shaft pattern turns the Ammo groove into tuning.
+            choosePattern(context, MeowFletching.CROSSWIND_PATTERN);
+            context.waitFor(client -> ((FletchingMenu) client.player.containerMenu).tuning() == ShaftUpgrade.CROSSWIND
+                && client.player.containerMenu.getSlot(FletchingMenu.UPGRADE_SLOT).isActive());
+            context.getInput().setCursorPos(0, 0);
+            world.getServer().runOnServer(server -> {
+                var menu = server.getPlayerList().getPlayers().getFirst().containerMenu;
                 menu.getSlot(FletchingMenu.UPGRADE_SLOT).set(new ItemStack(Items.LAPIS_LAZULI, 3));
                 menu.broadcastChanges();
             });
@@ -493,6 +558,9 @@ public final class FletchingClientTest implements FabricClientGameTest {
                 player.containerMenu.getSlot(FletchingMenu.SHAFT).set(new ItemStack(ArrowParts.COPPER_COMPLETE.item, 4));
                 player.containerMenu.broadcastChanges();
             });
+            context.waitFor(client -> client.player.containerMenu.getSlot(FletchingMenu.SHAFT).getItem().is(ArrowParts.COPPER_COMPLETE.item));
+            choosePattern(context, MeowFletching.PULSE_PATTERN);
+            context.getInput().setCursorPos(0, 0);
             context.waitFor(client -> client.player.containerMenu.getSlot(FletchingMenu.UPGRADE_SLOT).mayPlace(new ItemStack(Items.REDSTONE))
                 && !client.player.containerMenu.getSlot(FletchingMenu.UPGRADE_SLOT).mayPlace(new ItemStack(Items.LAPIS_LAZULI)));
             context.takeScreenshot("redstone-shaft-upgrade");
@@ -788,17 +856,45 @@ public final class FletchingClientTest implements FabricClientGameTest {
         context.runOnClient(client -> {
             var screen = (FletchingScreen) client.gui.screen();
             var position = (dev.meow.fletching.test.mixin.TestContainerScreenAccessor) (Object) screen;
-            int left = position.meow$left();
-            if (left != (screen.width - 176) / 2 || position.meow$top() != (screen.height - 184) / 2)
+            int left = position.meow$left(), top = position.meow$top();
+            if (left != (screen.width - 176) / 2 || top != (screen.height - 222) / 2)
                 throw new AssertionError("The workbench panel must be centered independently of its tabs");
-            for (String name : java.util.List.of("Ammo", "Quiver", "Upgrades")) {
+            int raised = 0;
+            for (String name : java.util.List.of("Ammo", "Parts", "Storage", "Upgrades", "Quiver")) {
                 var tab = screen.children().stream().filter(w -> w instanceof net.minecraft.client.gui.components.Button)
                     .map(w -> (net.minecraft.client.gui.components.Button) w)
                     .filter(b -> b.getMessage().getString().equals(name)).findFirst().orElseThrow();
-                if (tab.getX() < 0 || left >= 21 && tab.getX() + tab.getWidth() != left || tab.getY() + tab.getHeight() > position.meow$top() + 89)
-                    throw new AssertionError("Tab must fit against the left edge of the panel: " + name);
+                int right = tab.getX() + tab.getWidth();
+                // Closed tabs end at the frame, the open one overlaps it by two pixels.
+                if (tab.getX() < 0 || right != left && right != left + 2 || tab.getY() < top || tab.getY() + tab.getHeight() > top + 130)
+                    throw new AssertionError("Tab must fit against the left edge of the frame above the inventory: " + name);
+                if (right == left + 2) raised++;
             }
+            if (raised != 1) throw new AssertionError("Exactly the open tab must stand out, got " + raised);
         });
+    }
+
+    /** Clicks the empty pattern slot until the wanted stored pattern, or the basic shape for null, is selected. */
+    private static void choosePattern(ClientGameTestContext context, net.minecraft.world.item.Item pattern) {
+        for (int click = 0; click <= BlueprintShelf.SIZE; click++) {
+            if (context.computeOnClient(client -> ((FletchingMenu) client.player.containerMenu).selectedPattern() == pattern)) return;
+            var before = context.computeOnClient(client -> java.util.Optional.ofNullable(((FletchingMenu) client.player.containerMenu).selectedPattern()));
+            hoverSlot(context, FletchingMenu.PATTERN_SLOT);
+            context.getInput().pressMouse(0);
+            context.waitFor(client -> !java.util.Optional.ofNullable(((FletchingMenu) client.player.containerMenu).selectedPattern()).equals(before));
+        }
+        throw new AssertionError("Clicking the pattern slot never selected " + pattern);
+    }
+
+    private static void hoverNoteRow(ClientGameTestContext context, int supply) {
+        var cursor = context.computeOnClient(client -> {
+            var screen = (dev.meow.fletching.test.mixin.TestContainerScreenAccessor) client.gui.screen();
+            double scale = client.getWindow().getGuiScale();
+            // Note rows start at (180, 26) beside the frame, 14 pixels apart.
+            return new double[]{(screen.meow$left() + 228) * scale, (screen.meow$top() + 26 + supply * 14 + 6) * scale};
+        });
+        context.getInput().setCursorPos(cursor[0], cursor[1]);
+        context.waitTicks(4);
     }
 
     private static void choosePriority(ClientGameTestContext context, String choice) {
