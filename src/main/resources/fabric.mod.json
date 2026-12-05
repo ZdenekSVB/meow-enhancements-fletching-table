@@ -4,6 +4,7 @@
   "version": "${version}",
   "name": "Meow Enhancements — Fletching Table",
   "description": "Assemble arrows at the fletching table and organize them in quivers. Earn Two Birds, One Arrow to fire tools from a crossbow, or Who's the Pillager Now? to fire dyes.",
+  "icon": "assets/meow_fletching/icon.png",
   "environment": "*",
   "entrypoints": {
     "main": ["dev.meow.fletching.MeowFletching"],
