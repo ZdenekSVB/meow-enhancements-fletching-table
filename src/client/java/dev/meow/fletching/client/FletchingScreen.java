@@ -1,5 +1,6 @@
 package dev.meow.fletching.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import dev.meow.fletching.ArrowParts;
 import dev.meow.fletching.BenchTool;
 import dev.meow.fletching.BlueprintShelf;
@@ -283,7 +284,8 @@ public final class FletchingScreen extends AbstractContainerScreen<FletchingMenu
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         if (cyclesPattern(event.x(), event.y())) {
-            select(event.button() == 1 ? FletchingMenu.PREVIOUS_PATTERN : FletchingMenu.NEXT_PATTERN);
+            // MC 26.3 numbers mouse buttons LEFT = 1, RIGHT = 3: always compare with InputConstants, never a bare number.
+            select(event.button() == InputConstants.MOUSE_BUTTON_RIGHT ? FletchingMenu.PREVIOUS_PATTERN : FletchingMenu.NEXT_PATTERN);
             minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1f));
             return true;
         }
