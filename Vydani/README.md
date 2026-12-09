@@ -1,5 +1,7 @@
 # Archiv Fletching Table
 
+**1.12.0** (9. prosince 2026) je plné vydání se šípařskou dílnou, plánky Úložiště, Vylepšení a Toulec, novým dřevěným GUI a opraveným přepínáním vzorů myší. Vydáno na Modrinthu jako release. [Vydání na Modrinthu](https://modrinth.com/mod/meow-enhancements-fletching-table/version/1.12.0+26.3) · [JAR pro Fabric 26.3](meow-fletching-table-1.12.0+26.3.jar) · [Přehled změn](../CHANGELOG.md)
+
 **1.12.0-preview.1** přidává dílnu s nářadím, záložkami podle sousedních bloků, celým větrným pírkem a proudovou letkou. [Import do Modrinth App](Nahledy/meow-fletching-table-1.12.0-preview.1+26.3.mrpack) · [JAR pro Fabric 26.3](Nahledy/meow-fletching-table-1.12.0-preview.1+26.3.jar)
 
 **1.11.0-preview.3** ve znění z 1. prosince 2026 zahrnuje opravu barviva z kuše. Betonový prášek přebírá barvu, ztvrdlý beton ji zachová. [Import do Modrinth App](Nahledy/meow-fletching-table-1.11.0-preview.3+26.3.mrpack) · [JAR pro Fabric 26.3](Nahledy/meow-fletching-table-1.11.0-preview.3+26.3.jar)

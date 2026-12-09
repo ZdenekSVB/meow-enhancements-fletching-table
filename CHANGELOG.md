@@ -2,6 +2,13 @@
 
 Nové číslo verze dostává větší herní změna nebo ucelená sada funkcí. Drobné úpravy textů a vzhledu sbíráme do příštího vydání.
 
+## 1.12.0 · šípařská dílna a plánky
+
+Plné vydání shrnuje všechny změny od 1.10.1, tedy náhledové verze 1.11.0-preview.1 až 1.12.0-preview.2 níže. Navíc oproti 1.12.0-preview.2:
+
+- Ve slotu na vzor teď levé tlačítko přepne na další uložený vzor a pravé na předchozí. Dřív byly směry prohozené.
+- Mod má ikonu série Meow Enhancements.
+
 ## 1.12.0-preview.2 · plánky a dřevěný stůl
 
 - Rozšíření stolu už neodemykají sousední bloky. Vyrábí se tři plánky: Úložiště (provázek, papír, sud, dřevěné půlbloky), Vylepšení (železo, ametyst, kovářský stůl) a Toulec (provázek, kůže, stojan na zbroj). Plánek se vkládá na zamčené záložce a zůstane ve stole. Při rozbití stolu vypadne.
