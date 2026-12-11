@@ -320,6 +320,11 @@ public final class ArrowUpgradeTest {
             var six = FletchingBatch.match(new ItemStack(Items.STICK), new ItemStack(Items.FLINT), feather, HeadShape.BASIC).result();
             test.assertTrue(six.getCount() == 6 && FlightVane.of(six) == vane, "Direct crafting yields six arrows with the vane");
         });
+        var ring = new ArrayList<>(Collections.nCopies(9, new ItemStack(Items.FEATHER)));
+        ring.set(4, new ItemStack(Items.SHULKER_SHELL));
+        var ringInput = CraftingInput.of(3, 3, ring);
+        var shulker = level.getServer().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, ringInput, level).orElseThrow().value().assemble(ringInput);
+        test.assertTrue(shulker.is(MeowFletching.SHULKER_FEATHER) && shulker.getCount() == 8, "One shulker shell turns eight feathers");
         var wind = FletchingBatch.match(new ItemStack(Items.ARROW), ItemStack.EMPTY, new ItemStack(MeowFletching.BOOSTED_FLETCHING), HeadShape.BASIC).result();
         var swapped = FletchingBatch.match(wind, ItemStack.EMPTY, new ItemStack(MeowFletching.PHANTOM_VANE), HeadShape.BASIC).result();
         test.assertTrue(FlightVane.of(swapped) == FlightVane.PHANTOM && !swapped.has(MeowFletching.BOOSTED_FLIGHT), "A new vane replaces the old one");

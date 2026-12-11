@@ -9,7 +9,7 @@ Nové číslo verze dostává větší herní změna nebo ucelená sada funkcí.
   - **Magmové pírko** z magmového krému: hořící šíp (Plamen nebo průlet ohněm či lávou) jednou zrychlí o 25 %.
   - **Chorusové pírko** z pukavého chorusového ovoce: v Endu šíp vyletí o 25 % rychleji a doletí dál.
   - **Fantomové pírko** z blány fantoma: šíp padá o 40 % méně a letí plošší drahou.
-  - **Shulkerové pírko**: šíp se za letu mírně stáčí k nepřátelským mobům do 6 bloků před sebou.
+  - **Shulkerové pírko** ze schránky shulkera uprostřed a 8 pírek kolem (dá 8 pírek): šíp se za letu mírně stáčí k nepřátelským mobům do 6 bloků před sebou.
 - Zrychlení z letek nepřidává poškození, stejně jako u větrné letky.
 - Nové letky mají vlastní tvar textury podle materiálu a jsou v kreativní záložce i v ukázkách stolu.
 
