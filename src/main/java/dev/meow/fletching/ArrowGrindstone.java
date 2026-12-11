@@ -34,8 +34,7 @@ public final class ArrowGrindstone {
             // Keep the shaft's upgrades on its single physical item; the wind bonus belongs to the feather.
             var arrow = held.split(1);
             var shaft = arrow.transmuteCopy(ArrowParts.of(parts.body, Items.AIR, false).item, 1);
-            shaft.remove(MeowFletching.BOOSTED_FLIGHT);
-            shaft.remove(MeowFletching.CURRENT_FLIGHT);
+            FlightVane.clear(shaft);
             var front = hit.getDirection().getAxis().isHorizontal() ? hit.getDirection() : player.getDirection().getOpposite();
             var origin = Vec3.atCenterOf(hit.getBlockPos()).add(front.getUnitVec3().scale(0.72));
             if (!server.noCollision(AABB.ofSize(origin.add(0, 0.125, 0), 0.25, 0.25, 0.25))) {

@@ -43,10 +43,18 @@ final class ArrowTooltip {
             }
         } else lines.add(text("no_point").withStyle(ChatFormatting.GRAY));
 
-        if (stack.has(MeowFletching.BOOSTED_FLIGHT)) {
-            lines.add(text("wind_feather", Math.round((ArrowInlays.BOOST_SPEED - 1) * 100)).withStyle(ChatFormatting.AQUA));
-        } else if (stack.has(MeowFletching.CURRENT_FLIGHT)) {
+        var special = dev.meow.fletching.FlightVane.of(stack);
+        int boost = Math.round((ArrowInlays.BOOST_SPEED - 1) * 100);
+        if (special == dev.meow.fletching.FlightVane.WIND) {
+            lines.add(text("wind_feather", boost).withStyle(ChatFormatting.AQUA));
+        } else if (special == dev.meow.fletching.FlightVane.TIDE) {
             lines.add(text("water_i").withStyle(ChatFormatting.AQUA));
+        } else if (special == dev.meow.fletching.FlightVane.PHANTOM) {
+            lines.add(text("vane.phantom", Math.round((1 - dev.meow.fletching.FlightVane.PHANTOM_GRAVITY) * 100)).withStyle(ChatFormatting.AQUA));
+        } else if (special == dev.meow.fletching.FlightVane.SHULKER) {
+            lines.add(text("vane.shulker", (int) dev.meow.fletching.FlightVane.HOMING_RANGE).withStyle(ChatFormatting.AQUA));
+        } else if (special != null) {
+            lines.add(text("vane." + special.name().toLowerCase(Locale.ROOT), boost).withStyle(ChatFormatting.AQUA));
         } else if (!parts.feathered) {
             lines.add(text("no_feather", Math.round((1 - ArrowParts.UNFLETCHED_SPEED) * 100)).withStyle(ChatFormatting.GRAY));
         } else lines.add(text("feather").withStyle(ChatFormatting.GRAY));

@@ -20,17 +20,16 @@ public record FletchingBatch(int bases, int tips, int feathers, ItemStack output
     }
 
     public static boolean isFeather(ItemStack stack) {
-        return wholeFeather(stack) || stack.is(MeowFletching.FLETCHING)
-            || stack.is(MeowFletching.BOOSTED_FLETCHING) || stack.is(MeowFletching.CURRENT_FLETCHING);
+        return wholeFeather(stack) || stack.is(MeowFletching.FLETCHING) || FlightVane.fromPart(stack) != null;
     }
 
     public static boolean wholeFeather(ItemStack stack) {
-        return stack.is(Items.FEATHER) || stack.is(MeowFletching.WIND_FEATHER);
+        return stack.is(Items.FEATHER) || FlightVane.fromFeather(stack) != null;
     }
 
     public static Item vane(ItemStack arrow) {
-        if (arrow.has(MeowFletching.CURRENT_FLIGHT)) return MeowFletching.CURRENT_FLETCHING;
-        return arrow.has(MeowFletching.BOOSTED_FLIGHT) ? MeowFletching.BOOSTED_FLETCHING : MeowFletching.FLETCHING;
+        var special = FlightVane.of(arrow);
+        return special == null ? MeowFletching.FLETCHING : special.vane();
     }
 
     public static FletchingBatch cut(ItemStack raw, HeadShape shape) {
@@ -39,7 +38,7 @@ public record FletchingBatch(int bases, int tips, int feathers, ItemStack output
         Item part;
         if (head != null) part = head.point(shape);
         else if (body != null) part = ArrowParts.of(body, Items.AIR, false).item;
-        else if (wholeFeather(raw)) part = raw.is(MeowFletching.WIND_FEATHER) ? MeowFletching.BOOSTED_FLETCHING : MeowFletching.FLETCHING;
+        else if (wholeFeather(raw)) part = FlightVane.fromFeather(raw) == null ? MeowFletching.FLETCHING : FlightVane.fromFeather(raw).vane();
         else return null;
         return new FletchingBatch(1, 0, 0, part, PIECES);
     }
@@ -53,17 +52,14 @@ public record FletchingBatch(int bases, int tips, int feathers, ItemStack output
         boolean rawFeather = wholeFeather(feather);
         if (base.isEmpty()) return null;
 
-        boolean boosted = feather.is(MeowFletching.BOOSTED_FLETCHING) || feather.is(MeowFletching.WIND_FEATHER);
-        boolean current = feather.is(MeowFletching.CURRENT_FLETCHING);
+        var special = FlightVane.fromPart(feather);
         var assembled = ArrowParts.appearance(base.getItem());
-        if (tip.isEmpty() && assembled != null && assembled.feathered && (boosted || current)) {
-            var trait = boosted ? MeowFletching.BOOSTED_FLIGHT : MeowFletching.CURRENT_FLIGHT;
-            if (base.has(trait)) return null;
+        if (tip.isEmpty() && assembled != null && assembled.feathered && special != null) {
+            if (base.has(special.component())) return null;
             int count = rawFeather ? PIECES : 1;
             if (base.getCount() < count) return null;
             var upgraded = base.copyWithCount(count);
-            upgraded.remove(boosted ? MeowFletching.CURRENT_FLIGHT : MeowFletching.BOOSTED_FLIGHT);
-            upgraded.set(trait, net.minecraft.util.Unit.INSTANCE);
+            special.apply(upgraded);
             return new FletchingBatch(count, 0, 1, upgraded, 0, 0);
         }
         ArrowParts.Body material = ArrowParts.Body.fromRaw(base.getItem());
@@ -85,8 +81,7 @@ public record FletchingBatch(int bases, int tips, int feathers, ItemStack output
         Item product = ArrowParts.of(existing.body, addTip ? point : existing.tip, existing.feathered || addFeather).item;
         int count = rawShaft && rawTip && rawFeather ? 6 : batch;
         var output = rawShaft ? new ItemStack(product, count) : base.transmuteCopy(product, count);
-        if (boosted) output.set(MeowFletching.BOOSTED_FLIGHT, net.minecraft.util.Unit.INSTANCE);
-        if (current) output.set(MeowFletching.CURRENT_FLIGHT, net.minecraft.util.Unit.INSTANCE);
+        if (special != null) special.apply(output);
         return new FletchingBatch(bases, tips, feathers, output, 0, 0);
     }
 }

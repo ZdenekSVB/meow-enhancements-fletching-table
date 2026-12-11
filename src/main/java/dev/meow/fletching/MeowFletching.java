@@ -59,6 +59,21 @@ public final class MeowFletching implements ModInitializer {
     public static final DataComponentType<net.minecraft.util.Unit> BOOSTED_FLIGHT = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE,
         Identifier.fromNamespaceAndPath(ID, "boosted_flight"), DataComponentType.<net.minecraft.util.Unit>builder()
             .persistent(net.minecraft.util.Unit.CODEC).networkSynchronized(StreamCodec.unit(net.minecraft.util.Unit.INSTANCE)).build());
+    public static final Item BLAZE_VANE = part("blaze_vane");
+    public static final Item BLAZE_FEATHER = part("blaze_feather");
+    public static final DataComponentType<net.minecraft.util.Unit> BLAZE_FLIGHT = flight("blaze_flight");
+    public static final Item MAGMA_VANE = part("magma_vane");
+    public static final Item MAGMA_FEATHER = part("magma_feather");
+    public static final DataComponentType<net.minecraft.util.Unit> MAGMA_FLIGHT = flight("magma_flight");
+    public static final Item CHORUS_VANE = part("chorus_vane");
+    public static final Item CHORUS_FEATHER = part("chorus_feather");
+    public static final DataComponentType<net.minecraft.util.Unit> CHORUS_FLIGHT = flight("chorus_flight");
+    public static final Item PHANTOM_VANE = part("phantom_vane");
+    public static final Item PHANTOM_FEATHER = part("phantom_feather");
+    public static final DataComponentType<net.minecraft.util.Unit> PHANTOM_FLIGHT = flight("phantom_flight");
+    public static final Item SHULKER_VANE = part("shulker_vane");
+    public static final Item SHULKER_FEATHER = part("shulker_feather");
+    public static final DataComponentType<net.minecraft.util.Unit> SHULKER_FLIGHT = flight("shulker_flight");
     public static final Item BARBED_PATTERN = part("barbed_pattern");
     public static final Item PIERCING_PATTERN = part("piercing_pattern");
     public static final Item EMBER_PATTERN = part("ember_trail_pattern");
@@ -117,6 +132,12 @@ public final class MeowFletching implements ModInitializer {
         return Registry.register(BuiltInRegistries.ITEM, Identifier.fromNamespaceAndPath(ID, name), new ArrowItem(properties(name)));
     }
 
+    private static DataComponentType<net.minecraft.util.Unit> flight(String name) {
+        return Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, Identifier.fromNamespaceAndPath(ID, name),
+            DataComponentType.<net.minecraft.util.Unit>builder().persistent(net.minecraft.util.Unit.CODEC)
+                .networkSynchronized(StreamCodec.unit(net.minecraft.util.Unit.INSTANCE)).build());
+    }
+
     static Item part(String name) {
         return Registry.register(BuiltInRegistries.ITEM, Identifier.fromNamespaceAndPath(ID, name), new Item(properties(name)));
     }
@@ -153,6 +174,10 @@ public final class MeowFletching implements ModInitializer {
                 entries.accept(BOOSTED_FLETCHING);
                 entries.accept(WIND_FEATHER);
                 entries.accept(CURRENT_FLETCHING);
+                for (var vane : FlightVane.DIMENSIONAL) {
+                    entries.accept(vane.feather());
+                    entries.accept(vane.vane());
+                }
                 for (var material : HeadMaterial.values())
                     for (var shape : HeadShape.values()) entries.accept(material.point(shape));
                 entries.accept(BARBED_PATTERN);

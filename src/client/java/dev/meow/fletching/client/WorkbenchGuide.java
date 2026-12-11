@@ -19,7 +19,8 @@ final class WorkbenchGuide {
         MeowFletching.WOODEN, Items.IRON_INGOT, Items.DIAMOND, Items.NETHERITE_INGOT);
     private static final List<Item> TIPS = List.of(MeowFletching.FLINT_POINT, Items.FLINT, MeowFletching.PIERCING_POINT,
         MeowFletching.BARBED_POINT, Items.IRON_INGOT, Items.DIAMOND, Items.NETHERITE_INGOT);
-    private static final List<Item> FLIGHTS = List.of(MeowFletching.FLETCHING, Items.FEATHER, MeowFletching.BOOSTED_FLETCHING, MeowFletching.WIND_FEATHER, MeowFletching.CURRENT_FLETCHING);
+    private static final List<Item> FLIGHTS = List.of(MeowFletching.FLETCHING, Items.FEATHER, MeowFletching.BOOSTED_FLETCHING, MeowFletching.WIND_FEATHER, MeowFletching.CURRENT_FLETCHING,
+        MeowFletching.BLAZE_VANE, MeowFletching.MAGMA_VANE, MeowFletching.CHORUS_VANE, MeowFletching.PHANTOM_VANE, MeowFletching.SHULKER_VANE);
     private static final List<Item> QUIVERS = List.of(MeowFletching.QUIVER, MeowFletching.COPPER_QUIVER,
         MeowFletching.GOLD_QUIVER, MeowFletching.EMERALD_QUIVER, MeowFletching.ECHO_QUIVER);
     private static final List<Item> MATERIALS = List.of(Items.AMETHYST_SHARD, Items.RESIN_CLUMP, Items.ECHO_SHARD,
@@ -45,7 +46,7 @@ final class WorkbenchGuide {
                 if (slot.index == FletchingMenu.INLAY_ARROW) yield List.of(Items.ARROW, MeowFletching.BARBED, MeowFletching.PIERCING);
                 if (slot.index == FletchingMenu.INLAY_MATERIAL) yield MATERIALS;
                 if (slot.index == FletchingMenu.INLAY_OUTPUT) yield List.of();
-                if (slot.index == FletchingMenu.CUT_SLOT) yield List.of(Items.FLINT, Items.FEATHER, Items.STICK, MeowFletching.WIND_FEATHER, Items.IRON_INGOT, Items.DIAMOND, Items.NETHERITE_INGOT);
+                if (slot.index == FletchingMenu.CUT_SLOT) yield List.of(Items.FLINT, Items.FEATHER, Items.STICK, MeowFletching.WIND_FEATHER, MeowFletching.BLAZE_FEATHER, MeowFletching.CHORUS_FEATHER, Items.IRON_INGOT, Items.DIAMOND, Items.NETHERITE_INGOT);
                 if (slot.index >= FletchingMenu.FIRST_TOOL && slot.index < FletchingMenu.FIRST_SUPPLY) {
                     var tool = BenchTool.values()[slot.index - FletchingMenu.FIRST_TOOL];
                     var head = menu.headMaterial();

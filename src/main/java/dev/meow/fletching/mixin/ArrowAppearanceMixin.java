@@ -1,6 +1,10 @@
 package dev.meow.fletching.mixin;
 
 import dev.meow.fletching.ArrowAppearance;
+import dev.meow.fletching.ArrowInlays;
+import dev.meow.fletching.FlightVane;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.monster.Enemy;
 import dev.meow.fletching.ArrowParts;
 import dev.meow.fletching.ShaftUpgrade;
 import net.minecraft.core.particles.ParticleTypes;
@@ -24,7 +28,7 @@ abstract class ArrowAppearanceMixin extends AbstractArrow implements ArrowAppear
     @Unique private static final EntityDataAccessor<Boolean> MEOW_CROSSWIND =
         SynchedEntityData.defineId(Arrow.class, EntityDataSerializers.BOOLEAN);
 
-    @Unique private static final EntityDataAccessor<Byte> MEOW_CURRENT =
+    @Unique private static final EntityDataAccessor<Byte> MEOW_VANE =
         SynchedEntityData.defineId(Arrow.class, EntityDataSerializers.BYTE);
 
     protected ArrowAppearanceMixin(EntityType<? extends AbstractArrow> type, Level level) {
@@ -33,7 +37,7 @@ abstract class ArrowAppearanceMixin extends AbstractArrow implements ArrowAppear
 
     @Inject(method = "defineSynchedData", at = @At("TAIL"))
     private void meow$track(SynchedEntityData.Builder builder, CallbackInfo ci) {
-        builder.define(MEOW_CURRENT, (byte) 0);
+        builder.define(MEOW_VANE, (byte) 0);
         builder.define(MEOW_PARTS, (byte) 0);
         builder.define(MEOW_CROSSWIND, false);
     }
@@ -43,7 +47,8 @@ abstract class ArrowAppearanceMixin extends AbstractArrow implements ArrowAppear
     private void meow$syncAppearance(CallbackInfo ci) {
         if (!level().isClientSide()) {
             var stack = getPickupItemStackOrigin();
-            getEntityData().set(MEOW_CURRENT, (byte) (stack.has(dev.meow.fletching.MeowFletching.CURRENT_FLIGHT) ? 1 : 0));
+            var special = FlightVane.of(stack);
+            getEntityData().set(MEOW_VANE, (byte) (special == null ? 0 : special.id()));
             getEntityData().set(MEOW_PARTS, ArrowParts.visualId(stack));
             getEntityData().set(MEOW_CROSSWIND, ShaftUpgrade.CROSSWIND.active(stack));
             var parts = meow$visibleArrow();
@@ -53,13 +58,64 @@ abstract class ArrowAppearanceMixin extends AbstractArrow implements ArrowAppear
 
     @Override
     protected float getWaterInertia() {
-        return getEntityData().get(MEOW_CURRENT) == 1 ? getAirDrag() : super.getWaterInertia();
+        return meow$vane() == FlightVane.TIDE ? getAirDrag() : super.getWaterInertia();
     }
 
     @Override
     protected double getDefaultGravity() {
         double gravity = super.getDefaultGravity();
+        if (meow$vane() == FlightVane.PHANTOM) gravity *= FlightVane.PHANTOM_GRAVITY;
         return getEntityData().get(MEOW_CROSSWIND) ? gravity * 0.5 : gravity;
+    }
+
+    @Unique private boolean meow$heated;
+    @Unique private int meow$flightTicks;
+
+    @Unique
+    private FlightVane meow$vane() {
+        return FlightVane.byId(getEntityData().get(MEOW_VANE));
+    }
+
+    @Override
+    public float meow$vaneBoost() {
+        var special = meow$vane();
+        if (special == null) return 1;
+        return special.launchSpeed(level()) * (meow$heated ? ArrowInlays.BOOST_SPEED : 1);
+    }
+
+    // Both sides run the same steering so the client does not snap back each time the server corrects it.
+    @Inject(method = "tick", at = @At("HEAD"))
+    private void meow$vaneFlight(CallbackInfo ci) {
+        var special = meow$vane();
+        if (special == null || isInGround()) return;
+        if (special == FlightVane.MAGMA && !meow$heated && isOnFire()) {
+            meow$heated = true;
+            setDeltaMovement(getDeltaMovement().scale(ArrowInlays.BOOST_SPEED));
+        }
+        if (special == FlightVane.SHULKER && ++meow$flightTicks > 2) meow$home();
+    }
+
+    @Unique
+    private void meow$home() {
+        var velocity = getDeltaMovement();
+        double speed = velocity.length();
+        if (speed < 0.3) return;
+        var direction = velocity.scale(1 / speed);
+        var from = position();
+        LivingEntity best = null;
+        double nearest = FlightVane.HOMING_RANGE;
+        for (var target : level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(FlightVane.HOMING_RANGE),
+                target -> target instanceof Enemy && target.isAlive() && !target.isSpectator() && target != getOwner())) {
+            var to = target.getBoundingBox().getCenter().subtract(from);
+            double distance = to.length();
+            if (distance < 0.01 || distance >= nearest || to.scale(1 / distance).dot(direction) < 0.6) continue;
+            nearest = distance;
+            best = target;
+        }
+        if (best == null) return;
+        var toward = best.getBoundingBox().getCenter().subtract(from).normalize();
+        setDeltaMovement(direction.add(toward.subtract(direction).scale(FlightVane.HOMING_TURN)).normalize().scale(speed));
+        if (level().isClientSide() && tickCount % 3 == 0) level().addParticle(ParticleTypes.END_ROD, getX(), getY(), getZ(), 0, 0, 0);
     }
 
     @Inject(method = "tick", at = @At("HEAD"))

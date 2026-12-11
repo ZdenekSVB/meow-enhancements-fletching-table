@@ -303,4 +303,82 @@ public final class ArrowUpgradeTest {
             "Actual merchants roll every quiver tier, every material and experts without quivers");
         test.succeed();
     }
+
+    @GameTest
+    public void dimensionalFeathersRecipesAndParts(GameTestHelper test) {
+        var level = test.getLevel();
+        var ingredients = java.util.Map.of(FlightVane.BLAZE, Items.BLAZE_POWDER, FlightVane.MAGMA, Items.MAGMA_CREAM,
+            FlightVane.CHORUS, Items.POPPED_CHORUS_FRUIT, FlightVane.PHANTOM, Items.PHANTOM_MEMBRANE);
+        ingredients.forEach((vane, ingredient) -> {
+            var grid = new ArrayList<>(Collections.nCopies(9, new ItemStack(ingredient)));
+            grid.set(4, new ItemStack(Items.FEATHER));
+            var input = CraftingInput.of(3, 3, grid);
+            var feather = level.getServer().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, level).orElseThrow().value().assemble(input);
+            test.assertTrue(feather.is(vane.feather()) && feather.getCount() == 1, "Eight ingredients around a feather make one " + vane);
+            var cut = FletchingBatch.cut(feather, HeadShape.BASIC).result();
+            test.assertTrue(cut.is(vane.vane()) && cut.getCount() == 4, "A sword cuts the whole feather into four vanes");
+            var six = FletchingBatch.match(new ItemStack(Items.STICK), new ItemStack(Items.FLINT), feather, HeadShape.BASIC).result();
+            test.assertTrue(six.getCount() == 6 && FlightVane.of(six) == vane, "Direct crafting yields six arrows with the vane");
+        });
+        var wind = FletchingBatch.match(new ItemStack(Items.ARROW), ItemStack.EMPTY, new ItemStack(MeowFletching.BOOSTED_FLETCHING), HeadShape.BASIC).result();
+        var swapped = FletchingBatch.match(wind, ItemStack.EMPTY, new ItemStack(MeowFletching.PHANTOM_VANE), HeadShape.BASIC).result();
+        test.assertTrue(FlightVane.of(swapped) == FlightVane.PHANTOM && !swapped.has(MeowFletching.BOOSTED_FLIGHT), "A new vane replaces the old one");
+        test.assertTrue(FletchingBatch.vane(swapped) == MeowFletching.PHANTOM_VANE, "Taking the arrow apart returns the phantom vane");
+        test.assertTrue(FletchingBatch.match(swapped, ItemStack.EMPTY, new ItemStack(MeowFletching.PHANTOM_VANE), HeadShape.BASIC) == null,
+            "The same vane cannot go on twice");
+        test.succeed();
+    }
+
+    private static ItemStack vaned(FlightVane vane) {
+        var stack = new ItemStack(Items.ARROW);
+        vane.apply(stack);
+        return stack;
+    }
+
+    @GameTest
+    public void dimensionalVanesInFlight(GameTestHelper test) {
+        var level = test.getLevel();
+        var plain = new Arrow(level, 0, 100, 0, new ItemStack(Items.ARROW), null);
+        var blaze = new Arrow(level, 0, 100, 0, vaned(FlightVane.BLAZE), null);
+        var chorus = new Arrow(level, 0, 100, 0, vaned(FlightVane.CHORUS), null);
+        for (var arrow : List.of(plain, blaze, chorus)) arrow.shoot(1, 0, 0, 2, 0);
+        test.assertValueEqual(blaze.getDeltaMovement().x, plain.getDeltaMovement().x, "Blaze vanes only speed up in the Nether");
+        test.assertValueEqual(chorus.getDeltaMovement().x, plain.getDeltaMovement().x, "Chorus vanes only speed up in the End");
+        test.assertValueEqual(FlightVane.BLAZE.launchSpeed(level), 1f, "No blaze bonus in the overworld");
+        var phantom = new Arrow(level, 0, 100, 0, vaned(FlightVane.PHANTOM), null) {
+            double fall() { return getGravity(); }
+        };
+        var still = new Arrow(level, 0, 100, 0, new ItemStack(Items.ARROW), null) {
+            double fall() { return getGravity(); }
+        };
+        test.assertTrue(Math.abs(phantom.fall() / still.fall() - FlightVane.PHANTOM_GRAVITY) < 1e-6, "Phantom vanes fall slower");
+
+        var start = test.absoluteVec(new net.minecraft.world.phys.Vec3(1.5, 4, 1.5));
+        var burning = new Arrow(level, start.x, start.y, start.z, new ItemStack(Items.ARROW), null);
+        var magma = new Arrow(level, start.x, start.y, start.z + 2, vaned(FlightVane.MAGMA), null);
+        for (var arrow : List.of(burning, magma)) {
+            level.addFreshEntity(arrow);
+            arrow.setDeltaMovement(0.5, 0, 0);
+            arrow.igniteForSeconds(5);
+            arrow.tick();
+        }
+        test.assertTrue(Math.abs(magma.getDeltaMovement().x / burning.getDeltaMovement().x - ArrowInlays.BOOST_SPEED) < 1e-4,
+            "A burning magma arrow speeds up once");
+        test.assertValueEqual(((ArrowAppearance) magma).meow$vaneBoost(), ArrowInlays.BOOST_SPEED, "Impact ignores the magma boost");
+
+        var zombie = EntityTypes.ZOMBIE.create(level, EntitySpawnReason.COMMAND);
+        zombie.setNoAi(true);
+        zombie.setPos(start.add(4, -1, 1));
+        level.addFreshEntity(zombie);
+        var homing = new Arrow(level, start.x, start.y, start.z, vaned(FlightVane.SHULKER), null);
+        var straight = new Arrow(level, start.x, start.y, start.z, new ItemStack(Items.ARROW), null);
+        for (var arrow : List.of(homing, straight)) {
+            level.addFreshEntity(arrow);
+            arrow.setDeltaMovement(0.5, 0, 0);
+            for (int i = 0; i < 4; i++) arrow.tick();
+        }
+        test.assertTrue(homing.getDeltaMovement().z > 0.01 && Math.abs(straight.getDeltaMovement().z) < 1e-6, "A shulker arrow curves toward the zombie");
+        for (var entity : List.of(burning, magma, homing, straight, zombie)) entity.discard();
+        test.succeed();
+    }
 }

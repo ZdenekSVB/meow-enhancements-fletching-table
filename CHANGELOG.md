@@ -2,6 +2,17 @@
 
 Nové číslo verze dostává větší herní změna nebo ucelená sada funkcí. Drobné úpravy textů a vzhledu sbíráme do příštího vydání.
 
+## 1.13.0-preview.1 · letky pro Nether a End
+
+- Pět nových pírek: 8 ingrediencí kolem obyčejného pírka dá jedno celé pírko. Z něj rovnou vyrobíš 6 šípů, nebo ho mečem v Součástkách rozřežeš na 4 letky. Letka se nasazuje i na hotový šíp a nahradí jinou zvláštní letku.
+  - **Žárové pírko** z prášku z ohnivé tyče: v Netheru šíp vyletí o 25 % rychleji a doletí dál.
+  - **Magmové pírko** z magmového krému: hořící šíp (Plamen nebo průlet ohněm či lávou) jednou zrychlí o 25 %.
+  - **Chorusové pírko** z pukavého chorusového ovoce: v Endu šíp vyletí o 25 % rychleji a doletí dál.
+  - **Fantomové pírko** z blány fantoma: šíp padá o 40 % méně a letí plošší drahou.
+  - **Shulkerové pírko**: šíp se za letu mírně stáčí k nepřátelským mobům do 6 bloků před sebou.
+- Zrychlení z letek nepřidává poškození, stejně jako u větrné letky.
+- Nové letky mají vlastní tvar textury podle materiálu a jsou v kreativní záložce i v ukázkách stolu.
+
 ## 1.12.1-preview.1 · ukázky nářadí
 
 - Prázdné sloty na krumpáč, meč a sekeru střídají ukázky všech použitelných nástrojů jako ostatní sloty: krumpáč od kamenného po netheritový, meč a sekeru od dřevěného po netheritový. S vloženou surovinou na hrot se střídají jen krumpáče, které ji opracují.

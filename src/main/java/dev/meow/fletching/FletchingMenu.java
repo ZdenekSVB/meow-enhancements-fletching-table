@@ -193,8 +193,8 @@ public final class FletchingMenu extends AbstractContainerMenu {
         var base = inputs.getItem(SHAFT);
         var parts = ArrowParts.appearance(base.getItem());
         if (parts == null || !parts.feathered) return FletchingBatch.isFeather(stack);
-        return (stack.is(MeowFletching.BOOSTED_FLETCHING) || stack.is(MeowFletching.WIND_FEATHER)) && !base.has(MeowFletching.BOOSTED_FLIGHT)
-            || stack.is(MeowFletching.CURRENT_FLETCHING) && !base.has(MeowFletching.CURRENT_FLIGHT);
+        var special = FlightVane.fromPart(stack);
+        return special != null && !base.has(special.component());
     }
 
     private boolean showPart(int index) {

@@ -148,7 +148,8 @@ abstract class ArrowImpactMixin {
         target = "Lnet/minecraft/world/phys/Vec3;length()D", ordinal = 0))
     private double meow$referenceSpeed(double speed) {
         var arrow = (AbstractArrow) (Object) this;
-        if (arrow.getPickupItemStackOrigin().has(MeowFletching.BOOSTED_FLIGHT)) return speed / ArrowInlays.BOOST_SPEED;
+        if (arrow instanceof dev.meow.fletching.ArrowAppearance appearance && appearance.meow$vaneBoost() != 1)
+            return speed / appearance.meow$vaneBoost();
         ArrowParts parts = ArrowParts.incomplete(arrow.getPickupItemStackOrigin());
         return parts != null && !parts.feathered ? speed / ArrowParts.UNFLETCHED_SPEED : speed;
     }

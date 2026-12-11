@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "III",
+    "IFI",
+    "III"
+  ],
+  "key": {
+    "I": "minecraft:phantom_membrane",
+    "F": "minecraft:feather"
+  },
+  "result": {
+    "id": "meow_fletching:phantom_feather",
+    "count": 1
+  },
+  "group": "meow_fletching:dimensional_feather"
+}
