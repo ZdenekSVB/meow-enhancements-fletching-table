@@ -2,6 +2,14 @@
 
 Nové číslo verze dostává větší herní změna nebo ucelená sada funkcí. Drobné úpravy textů a vzhledu sbíráme do příštího vydání.
 
+## 1.13.0-preview.2 · nastavení
+
+- Nastavení přes Cloth Config. S modem Mod Menu se otevře ze seznamu modů, bez něj tlačítkem Šípařský stůl… v Možnostech. Cloth Config je přibalený v modu, nic dalšího se neinstaluje.
+- **Můj klient:** pořadí toulců, vlastnosti šípů jen se Shiftem a částice letek.
+- **Hratelnost:** zrychlení letek, menší pád fantomové letky, dosah a síla stáčení shulkerové letky a šance vrátit letku z moba. Platí ve vlastním světě a v LAN, na cizím serveru platí hodnoty serveru, které se klientům posílají.
+- **Letky:** každou novou letku jde vypnout. Šíp s vypnutou letkou letí jako obyčejný a popisek to ukáže.
+- Nastavení je v `config/meow-fletching.json`. Dřívější volba pořadí toulců se do něj převede.
+
 ## 1.13.0-preview.1 · letky pro Nether a End
 
 - Pět nových pírek: 8 ingrediencí kolem obyčejného pírka dá jedno celé pírko. Z něj rovnou vyrobíš 6 šípů, nebo ho mečem v Součástkách rozřežeš na 4 letky. Letka se nasazuje i na hotový šíp a nahradí jinou zvláštní letku.

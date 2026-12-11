@@ -1,7 +1,7 @@
 package dev.meow.fletching.mixin;
 
 import dev.meow.fletching.ArrowAppearance;
-import dev.meow.fletching.ArrowInlays;
+import dev.meow.fletching.FletchingConfig;
 import dev.meow.fletching.FlightVane;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Enemy;
@@ -64,7 +64,7 @@ abstract class ArrowAppearanceMixin extends AbstractArrow implements ArrowAppear
     @Override
     protected double getDefaultGravity() {
         double gravity = super.getDefaultGravity();
-        if (meow$vane() == FlightVane.PHANTOM) gravity *= FlightVane.PHANTOM_GRAVITY;
+        if (meow$vane() == FlightVane.PHANTOM && FlightVane.PHANTOM.active()) gravity *= FletchingConfig.gameplay().phantomGravity();
         return getEntityData().get(MEOW_CROSSWIND) ? gravity * 0.5 : gravity;
     }
 
@@ -80,17 +80,17 @@ abstract class ArrowAppearanceMixin extends AbstractArrow implements ArrowAppear
     public float meow$vaneBoost() {
         var special = meow$vane();
         if (special == null) return 1;
-        return special.launchSpeed(level()) * (meow$heated ? ArrowInlays.BOOST_SPEED : 1);
+        return special.launchSpeed(level()) * (meow$heated ? FletchingConfig.gameplay().speedMultiplier() : 1);
     }
 
     // Both sides run the same steering so the client does not snap back each time the server corrects it.
     @Inject(method = "tick", at = @At("HEAD"))
     private void meow$vaneFlight(CallbackInfo ci) {
         var special = meow$vane();
-        if (special == null || isInGround()) return;
+        if (special == null || isInGround() || !special.active()) return;
         if (special == FlightVane.MAGMA && !meow$heated && isOnFire()) {
             meow$heated = true;
-            setDeltaMovement(getDeltaMovement().scale(ArrowInlays.BOOST_SPEED));
+            setDeltaMovement(getDeltaMovement().scale(FletchingConfig.gameplay().speedMultiplier()));
         }
         if (special == FlightVane.SHULKER && ++meow$flightTicks > 2) meow$home();
     }
@@ -103,8 +103,9 @@ abstract class ArrowAppearanceMixin extends AbstractArrow implements ArrowAppear
         var direction = velocity.scale(1 / speed);
         var from = position();
         LivingEntity best = null;
-        double nearest = FlightVane.HOMING_RANGE;
-        for (var target : level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(FlightVane.HOMING_RANGE),
+        var settings = FletchingConfig.gameplay();
+        double nearest = settings.shulkerRange;
+        for (var target : level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(settings.shulkerRange),
                 target -> target instanceof Enemy && target.isAlive() && !target.isSpectator() && target != getOwner())) {
             var to = target.getBoundingBox().getCenter().subtract(from);
             double distance = to.length();
@@ -114,8 +115,8 @@ abstract class ArrowAppearanceMixin extends AbstractArrow implements ArrowAppear
         }
         if (best == null) return;
         var toward = best.getBoundingBox().getCenter().subtract(from).normalize();
-        setDeltaMovement(direction.add(toward.subtract(direction).scale(FlightVane.HOMING_TURN)).normalize().scale(speed));
-        if (level().isClientSide() && tickCount % 3 == 0) level().addParticle(ParticleTypes.END_ROD, getX(), getY(), getZ(), 0, 0, 0);
+        setDeltaMovement(direction.add(toward.subtract(direction).scale(settings.shulkerTurnRate())).normalize().scale(speed));
+        if (level().isClientSide() && FletchingConfig.local().client.vaneParticles && tickCount % 3 == 0) level().addParticle(ParticleTypes.END_ROD, getX(), getY(), getZ(), 0, 0, 0);
     }
 
     @Inject(method = "tick", at = @At("HEAD"))

@@ -898,16 +898,17 @@ public final class FletchingClientTest implements FabricClientGameTest {
     }
 
     private static void choosePriority(ClientGameTestContext context, String choice) {
-        context.runOnClient(client -> client.gui.setScreen(new net.minecraft.client.gui.screens.options.OptionsScreen(client.gui.screen(), client.options)));
-        context.clickScreenButton("Quivers…");
-        context.waitForScreen(dev.meow.fletching.client.QuiverSettingsScreen.class);
-        boolean active = context.computeOnClient(client -> client.gui.screen().children().stream()
-            .anyMatch(w -> w instanceof net.minecraft.client.gui.components.Button b && b.active && b.getMessage().getString().equals(choice)));
-        if (active) context.clickScreenButton(choice);
-        if (choice.equals("Main inventory first")) context.takeScreenshot("quiver-settings");
-        context.clickScreenButton("Done");
-        context.waitForScreen(net.minecraft.client.gui.screens.options.OptionsScreen.class);
-        context.clickScreenButton("Done");
+        // The Cloth Config screen stores the choice in the settings file and tells the server, as done here.
+        context.runOnClient(client -> {
+            for (var priority : QuiverPriority.values()) {
+                var name = net.minecraft.network.chat.Component.translatable("meow_fletching.priority." + priority.getSerializedName()).getString();
+                if (!name.equals(choice)) continue;
+                FletchingConfig.local().client.quiverPriority = priority;
+                FletchingConfig.save();
+                net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new QuiverPriority.Update(priority));
+            }
+        });
+        context.waitTicks(2);
     }
 
     private static String arrowInfo(Minecraft client, ItemStack stack) {

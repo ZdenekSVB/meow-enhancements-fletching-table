@@ -13,8 +13,6 @@ public enum FlightVane {
 
     /** Vanes made from a whole feather ringed by eight Nether or End ingredients. */
     public static final List<FlightVane> DIMENSIONAL = List.of(BLAZE, MAGMA, CHORUS, PHANTOM, SHULKER);
-    public static final float PHANTOM_GRAVITY = 0.6f;
-    public static final double HOMING_RANGE = 6, HOMING_TURN = 0.12;
 
     public DataComponentType<Unit> component() {
         return switch (this) {
@@ -54,12 +52,19 @@ public enum FlightVane {
         };
     }
 
+    /** Whether this vane works under the current gameplay settings. */
+    public boolean active() {
+        return FletchingConfig.gameplay().enabled(this);
+    }
+
     /** Launch speed multiplier in this level; the bonus never adds damage. */
     public float launchSpeed(Level level) {
+        if (!active()) return 1;
+        float boost = FletchingConfig.gameplay().speedMultiplier();
         return switch (this) {
-            case WIND -> ArrowInlays.BOOST_SPEED;
-            case BLAZE -> level.dimension() == Level.NETHER ? ArrowInlays.BOOST_SPEED : 1;
-            case CHORUS -> level.dimension() == Level.END ? ArrowInlays.BOOST_SPEED : 1;
+            case WIND -> boost;
+            case BLAZE -> level.dimension() == Level.NETHER ? boost : 1;
+            case CHORUS -> level.dimension() == Level.END ? boost : 1;
             default -> 1;
         };
     }

@@ -4,6 +4,7 @@ import dev.meow.fletching.ArrowInlays;
 import dev.meow.fletching.ArrowParts;
 import dev.meow.fletching.HeadShape;
 import dev.meow.fletching.EmbeddedArrows;
+import dev.meow.fletching.FletchingConfig;
 import dev.meow.fletching.MeowFletching;
 import dev.meow.fletching.ShaftUpgrade;
 import java.util.List;
@@ -19,6 +20,10 @@ final class ArrowTooltip {
     static void append(ItemStack stack, List<Component> lines) {
         var parts = ArrowParts.appearance(stack.getItem());
         if (parts == null) return;
+        if (FletchingConfig.local().client.arrowDetailsWithShift && !net.minecraft.client.Minecraft.getInstance().hasShiftDown()) {
+            lines.add(text("hold_shift").withStyle(ChatFormatting.DARK_GRAY));
+            return;
+        }
 
         var inlays = ArrowInlays.of(stack);
         int recovery = inlays.recovery(parts);
@@ -44,17 +49,18 @@ final class ArrowTooltip {
         } else lines.add(text("no_point").withStyle(ChatFormatting.GRAY));
 
         var special = dev.meow.fletching.FlightVane.of(stack);
-        int boost = Math.round((ArrowInlays.BOOST_SPEED - 1) * 100);
+        var settings = FletchingConfig.gameplay();
+        int boost = settings.vaneSpeedBonus;
         if (special == dev.meow.fletching.FlightVane.WIND) {
             lines.add(text("wind_feather", boost).withStyle(ChatFormatting.AQUA));
         } else if (special == dev.meow.fletching.FlightVane.TIDE) {
             lines.add(text("water_i").withStyle(ChatFormatting.AQUA));
         } else if (special == dev.meow.fletching.FlightVane.PHANTOM) {
-            lines.add(text("vane.phantom", Math.round((1 - dev.meow.fletching.FlightVane.PHANTOM_GRAVITY) * 100)).withStyle(ChatFormatting.AQUA));
+            lines.add(vaneLine(special, text("vane.phantom", settings.phantomDropReduction)));
         } else if (special == dev.meow.fletching.FlightVane.SHULKER) {
-            lines.add(text("vane.shulker", (int) dev.meow.fletching.FlightVane.HOMING_RANGE).withStyle(ChatFormatting.AQUA));
+            lines.add(vaneLine(special, text("vane.shulker", settings.shulkerRange)));
         } else if (special != null) {
-            lines.add(text("vane." + special.name().toLowerCase(Locale.ROOT), boost).withStyle(ChatFormatting.AQUA));
+            lines.add(vaneLine(special, text("vane." + special.name().toLowerCase(Locale.ROOT), boost)));
         } else if (!parts.feathered) {
             lines.add(text("no_feather", Math.round((1 - ArrowParts.UNFLETCHED_SPEED) * 100)).withStyle(ChatFormatting.GRAY));
         } else lines.add(text("feather").withStyle(ChatFormatting.GRAY));
@@ -96,5 +102,9 @@ final class ArrowTooltip {
 
     private static MutableComponent text(String key, Object... args) {
         return Component.translatable("meow_fletching.arrow_stats." + key, args);
+    }
+
+    private static Component vaneLine(dev.meow.fletching.FlightVane vane, MutableComponent line) {
+        return vane.active() ? line.withStyle(ChatFormatting.AQUA) : line.append(text("vane_off")).withStyle(ChatFormatting.DARK_GRAY);
     }
 }

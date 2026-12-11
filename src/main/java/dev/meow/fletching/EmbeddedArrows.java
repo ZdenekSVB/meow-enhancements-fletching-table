@@ -61,7 +61,8 @@ public final class EmbeddedArrows {
     }
 
     public static int featherChance(ItemStack arrow) {
-        return arrow.has(MeowFletching.BOOSTED_FLIGHT) ? 50 : 20;
+        var settings = FletchingConfig.gameplay();
+        return arrow.has(MeowFletching.BOOSTED_FLIGHT) ? settings.windFeatherSalvage : settings.featherSalvage;
     }
 
     static List<ItemStack> salvage(ArrowParts parts, ItemStack ammo, RandomSource random) {

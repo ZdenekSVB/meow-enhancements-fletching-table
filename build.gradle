@@ -2,7 +2,7 @@ plugins {
     id 'net.fabricmc.fabric-loom' version '1.19.4'
 }
 
-version = '1.13.0-preview.1+26.3'
+version = '1.13.0-preview.2+26.3'
 group = 'dev.meow.fletching'
 
 loom {
@@ -24,8 +24,17 @@ fabricApi {
     }
 }
 
+repositories {
+    maven { url = 'https://maven.shedaniel.me/' }
+    maven { url = 'https://maven.terraformersmc.com/releases/' }
+}
+
 dependencies {
     minecraft 'com.mojang:minecraft:26.3'
+    // Cloth Config ships inside the mod so players install nothing extra; Mod Menu stays optional.
+    implementation('me.shedaniel.cloth:cloth-config-fabric:26.3.161') { exclude group: 'net.fabricmc.fabric-api' }
+    include 'me.shedaniel.cloth:cloth-config-fabric:26.3.161'
+    compileOnly 'com.terraformersmc:modmenu:21.0.3'
     implementation 'net.fabricmc:fabric-loader:0.20.1'
     implementation 'net.fabricmc.fabric-api:fabric-api:0.166.2+26.3'
 }

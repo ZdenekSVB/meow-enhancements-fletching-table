@@ -356,7 +356,7 @@ public final class ArrowUpgradeTest {
         var still = new Arrow(level, 0, 100, 0, new ItemStack(Items.ARROW), null) {
             double fall() { return getGravity(); }
         };
-        test.assertTrue(Math.abs(phantom.fall() / still.fall() - FlightVane.PHANTOM_GRAVITY) < 1e-6, "Phantom vanes fall slower");
+        test.assertTrue(Math.abs(phantom.fall() / still.fall() - FletchingConfig.gameplay().phantomGravity()) < 1e-6, "Phantom vanes fall slower");
 
         var start = test.absoluteVec(new net.minecraft.world.phys.Vec3(1.5, 4, 1.5));
         var burning = new Arrow(level, start.x, start.y, start.z, new ItemStack(Items.ARROW), null);
@@ -384,6 +384,27 @@ public final class ArrowUpgradeTest {
         }
         test.assertTrue(homing.getDeltaMovement().z > 0.01 && Math.abs(straight.getDeltaMovement().z) < 1e-6, "A shulker arrow curves toward the zombie");
         for (var entity : List.of(burning, magma, homing, straight, zombie)) entity.discard();
+        test.succeed();
+    }
+
+    @GameTest
+    public void gameplaySettingsTravelToClients(GameTestHelper test) {
+        var values = new FletchingConfig.Gameplay();
+        values.vaneSpeedBonus = 40;
+        values.phantomDropReduction = 95;
+        values.shulkerRange = 9;
+        values.magmaVane = false;
+        values.featherSalvage = 33;
+        var buffer = io.netty.buffer.Unpooled.buffer();
+        FletchingConfig.Gameplay.CODEC.encode(buffer, values);
+        var copy = FletchingConfig.Gameplay.CODEC.decode(buffer);
+        test.assertValueEqual(copy.vaneSpeedBonus, 40, "Speed bonus survives the trip");
+        test.assertValueEqual(copy.phantomDropReduction, 90, "Values are clamped to their range");
+        test.assertValueEqual(copy.shulkerRange, 9, "Range survives the trip");
+        test.assertTrue(!copy.enabled(FlightVane.MAGMA) && copy.enabled(FlightVane.BLAZE) && copy.enabled(FlightVane.WIND),
+            "Disabled vanes stay disabled, the rest stay on");
+        test.assertValueEqual(copy.featherSalvage, 33, "Salvage chance survives the trip");
+        test.assertValueEqual(copy.speedMultiplier(), 1.4f, "The bonus turns into a multiplier");
         test.succeed();
     }
 }
