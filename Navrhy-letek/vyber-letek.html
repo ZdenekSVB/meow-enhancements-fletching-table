@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Letky pro Nether a End</title>
+<meta name="claude:search" content="Klikací výběr nových letek na šípy pro Minecraft mod Fletching Table. Karty s pixelovými texturami 16×16, kliknutím se vybere schopnost, vzhled a recept a dole se složí kód k odeslání. Tmavá stránka ve stylu inventáře Minecraftu.">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:#1d2330;color:#e8e2d4;font:15px/1.5 "Segoe UI",system-ui,sans-serif}
+main{max-width:1180px;margin:0 auto;padding:22px 18px 120px}
+h1{font-size:26px;line-height:1.1;margin:0 0 6px}
+h2{font-size:18px;margin:30px 0 4px;color:#f3e2b8}
+.sub{color:#9aa3b5;margin:0 0 12px}
+canvas,img{image-rendering:pixelated}
+.hero{display:flex;gap:18px;align-items:center;flex-wrap:wrap;background:#2a3142;border-radius:10px;padding:14px 16px;margin:14px 0}
+.hero figure{margin:0;text-align:center;font-size:13px;color:#c9c2b2}
+.slot{width:72px;height:72px;background:#8b8b8b;box-shadow:inset 3px 3px #373737,inset -3px -3px #fff;padding:6px;display:block;margin:0 auto 4px}
+.slot canvas,.slot img{width:60px;height:60px;display:block}
+.row{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.card{background:#2a3142;border:2px solid transparent;border-radius:8px;padding:12px 14px;cursor:pointer;text-align:left;color:inherit;font:inherit}
+.card:hover{border-color:#4a5677}
+.card:focus-visible{outline:2px solid #f2c94c;outline-offset:2px}
+.card.on{border-color:#f2c94c;background:#323a4f}
+.lbl{font-weight:600;display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.lbl b{background:#1d2330;border-radius:4px;padding:0 7px;color:#f2c94c;font-family:Consolas,monospace}
+.card p{margin:6px 0 0;color:#c9c2b2;font-size:14px}
+.card .meta{color:#9aa3b5;font-size:13px;margin-top:6px}
+.trio{display:flex;gap:8px;flex-wrap:wrap}
+.trio .slot{width:52px;height:52px;padding:4px;box-shadow:inset 2px 2px #373737,inset -2px -2px #fff;margin:0}
+.trio .slot canvas,.trio .slot img{width:44px;height:44px}
+.craft{display:flex;align-items:center;gap:8px;background:#c6c6c6;padding:6px;border-radius:3px;box-shadow:inset 2px 2px #fff,inset -2px -2px #555;width:max-content;max-width:100%}
+.grid{display:grid;grid-template-columns:repeat(3,30px)}
+.sl{width:30px;height:30px;background:#8b8b8b;box-shadow:inset 2px 2px #373737,inset -2px -2px #fff;padding:3px}
+.sl img,.sl canvas{width:24px;height:24px;display:block}
+.arr{color:#555;font-size:20px;font-weight:700}
+.res{position:relative}
+.res span{position:absolute;right:1px;bottom:-2px;color:#fff;text-shadow:1px 1px #3f3f3f;font:12px Consolas,monospace}
+.plan{display:grid;gap:8px;counter-reset:s;padding:0;margin:8px 0 0;list-style:none}
+.plan li{background:#2a3142;border-radius:8px;padding:10px 14px 10px 46px;position:relative}
+.plan li::before{counter-increment:s;content:counter(s);position:absolute;left:12px;top:10px;width:24px;height:24px;border-radius:50%;background:#1d2330;color:#f2c94c;text-align:center;font:600 13px/24px Consolas,monospace}
+.plan b{color:#f3e2b8}
+#pick{position:fixed;left:0;right:0;bottom:0;background:#141922;border-top:1px solid #3a4560;padding:10px 18px;display:flex;gap:14px;align-items:center;flex-wrap:wrap;justify-content:center}
+#pick code{background:#2a3142;padding:4px 10px;border-radius:4px;color:#f2c94c;font:15px Consolas,monospace;overflow-wrap:anywhere}
+#pick button{background:#3a4560;color:#fff;border:0;border-radius:5px;padding:10px 16px;cursor:pointer;font:inherit;min-height:44px}
+#pick button:focus-visible{outline:2px solid #f2c94c}
+#msg{color:#9aa3b5;font-size:13px}
+</style>
+</head>
+<body>
+<main>
+<h1>Nové letky pro Nether a End</h1>
+<p class="sub">Klikni na to, co se ti líbí. U Netheru a Endu můžeš vybrat víc schopností. Vzhled a recept vyber jeden. Kód dole zkopíruj a pošli mi.</p>
+
+<div class="hero" id="today"></div>
+<p class="sub">Takhle vypadají dnešní letky. Šíp může mít jen jednu zvláštní letku, nová letka tedy nahradí větrnou nebo proudovou.</p>
+
+<h2>Nether · schopnost</h2>
+<p class="sub">Co letka dělá. Můžeš vybrat víc karet, nebo žádnou.</p>
+<div class="row" data-g="N" data-multi="1"></div>
+
+<h2>End · schopnost</h2>
+<p class="sub">Co letka dělá. Můžeš vybrat víc karet, nebo žádnou.</p>
+<div class="row" data-g="E" data-multi="1"></div>
+
+<h2>Vzhled letek</h2>
+<p class="sub">Tři přístupy k texturám 16×16. Každá karta ukazuje všech šest letek, aby šlo porovnat celou sadu.</p>
+<div class="row" data-g="V"></div>
+
+<h2>Recept</h2>
+<p class="sub">Ukázka na žárové letce. Stejný princip by platil pro všechny nové letky.</p>
+<div class="row" data-g="R"></div>
+
+<h2>Plán po výběru</h2>
+<ol class="plan">
+<li><b>Předměty a textury.</b> Vybrané letky dostanou předmět, texturu podle vybraného vzhledu, český a anglický název a místo v kreativní záložce.</li>
+<li><b>Recepty.</b> Recept podle vybrané karty a zápis do knihy receptů, stejně jako u proudové letky.</li>
+<li><b>Vlastnost šípu.</b> Každá letka je nová vlastnost letu. Vyloučí větrnou a proudovou, vypadne zpátky při rozebrání na brusu a ukáže se v popisku šípu.</li>
+<li><b>Chování za letu.</b> Úprava rychlosti, gravitace nebo prostředí podle vybraných schopností. Šíp v Netheru a Endu pozná svět, ve kterém letí.</li>
+<li><b>Šípařský stůl.</b> Letku půjde nasadit na hotový šíp ve slotu na opeření a stůl ji bude střídat v ukázkách slotu.</li>
+<li><b>Testy a profil.</b> Herní testy pro každou schopnost, changelog a verze 1.13.0-preview.1 do profilu Modrinth App k tvému testu.</li>
+</ol>
+</main>
+
+<div id="pick"><span>Kód:</span><code id="code">LETKY –</code><button id="copy" type="button">Zkopírovat kód</button><span id="msg"></span></div>
+
+<script>
+{
+const IMG={"fletching":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAbUlEQVR4XmNgoAcoq638D8Lo4kQBkMa3H6+RZwBMM1kGIGveenQvaQagaybJAIo0gwDMAGTN6Aag81EASBKXZpjhJBkAEyMqNkoCbMAaV8S5/wexsXkHXQ8GQNaMyys4AUijo7Eu3NlEaxzaAACYvcUqU/zbOgAAAABJRU5ErkJggg==","boosted_fletching":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAbUlEQVR4XmNgoAco6Fj5H4TRxYkCII1P3v8nzwCYZrIMQNa8dv8j0gxA10ySARRpBgGYAcia0Q1A56MAkCQuzTDDSTIAJkZUbJQE2IA1rohz/w9iY/MOuh4MgKwZl1dwApBGR2NduLOJ1ji0AQDbkc8TA6TqGAAAAABJRU5ErkJggg==","current_fletching":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAArUlEQVR4nGNgoAewaWr9D8LY5JiI0VwR74RTnokSzXgNsEHSvOnCHdIMsCFSM1YDbLBovnbxEcORumpGkrywCUkzNkvwGrAJTTPMdpDGLQ+Po0QnCwMBANKM7K2OhftQvMOCrLgkwOb/J305Bqe1SxjOfPrKwGDkyQCyEeQiEMYWFozoNq6Ic/8P0nzCyJNBS18Oq1dwGlASYPP/7OOPDPvPXgY7G9kbhLw6hAEAwuNnS6r9wGQAAAAASUVORK5CYII=","wind_feather":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAmElEQVR4nGNgGHLg6Ze//5H5TJQawkSqxu6p+1DEmMixFZnPRIoLQLZbWGqC2dI8zIwgmoVYmw+few7m2xpJwjXjdcFTNCefOH6doTTbCascBgApQMYFnbtR+MhqWRjI8DcyYES3GcYG+RnZ2TCAbggjuokrDj35D9IIAsiasdmOYgDInzA2yMmg0CakGScAuQKESdJELgAA5RdltTLXhqsAAAAASUVORK5CYII=","feather":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAQAAAC1+jfqAAAATklEQVR42rXRsQ2AUAwD0ew/QMbJEh7oUdH9gISE24tzheu/xOtBPOLGjtGIvW82HIw+46giWk6CIDuugtUetxvn/uj9eWttbrxljA+jXU9CdVLa6TttAAAAAElFTkSuQmCC","blaze_powder":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAMAAAAoLQ9TAAAATlBMVEUAAACVMwD/owD//7X//jHKjAn/4AD/ywDNVgD7jAD/2EL4owDKdgD/2UL7vzHqigD/6k3/30bIYQDSgAPnhQCoSQCoTwDNZQCrPgD//24XhfpfAAAAAXRSTlMAQObYZgAAAGZJREFUeNoFwYmBgkAAALHMroD3nx9i/42aAAAABABoBgARBOgUaAQIIUBoFED30JgBmqlXSwL9/PZqW9bZHjS+lnUuc5zGLdDcPtfz9j0u1yPQR+ft+f+3PwKk5/HYjwBQFQAAeAPPZwJwf+Cq8QAAAABJRU5ErkJggg==","ghast_tear":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAATUlEQVQ4y2NgGAV4gUVExH9zL6//ZGveevv2//mHD5NnCMiA8x8/gg0h2QCY7SADQJhkV8BsBwGyDQC5AATIDgeQBooCEWYI2ZpHEAAALQlb55AbNLUAAAAASUVORK5CYII=","magma_cream":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAKlBMVEUAAAD+/v706U7G3Ffmyy+kxkrqpyeLqkHVhSDFXRhSdSm9QBi0GDphGBr7Q9AfAAAAAXRSTlMAQObYZgAAAFlJREFUeNpjwApWrYLSpaZrQTTXImXjqgsghqGQsgmIsVxRKLn7LJCx1Ei5yXsukLHY2Chjz14QQ8nMoxMkxeXs1j0bpJh3WXbnWRCD4e7JOXchRt+9i9VmAGnfHDd9ZydmAAAAAElFTkSuQmCC","popped_chorus_fruit":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAMAAAAoLQ9TAAAAGFBMVEUAAAC3jbekfKSPZI93TXdkPGRSLFJPKk9UivTWAAAAAXRSTlMAQObYZgAAAFpJREFUeNqNy0EKw0AUw9DUkjP3v3GZn1C6CcQ7PfDxsO79Jwn5UWMkib07iEA6TfCTCF4QTIC2I9UGoJZzIHYaB+bTVqhrwIAFbziWaKc3jFh1TV9yrl3v9gU1AQJPzCTT5wAAAABJRU5ErkJggg==","phantom_membrane":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAMAAAAoLQ9TAAAAHlBMVEUAAACCbXLDuaHc2cCOf3qpm4ecioN+YnuVjHlvUWx4XYtIAAAAAXRSTlMAQObYZgAAAGJJREFUeNqVjzkSxDAIBD2XLf7/4S2k9RE4MQFFN0zA9qEAPGEDpcuBbDblWiztjqlTSDZp4ziqmTEphRrrwJN3akwBKr2/E3KSmM+EAkp/UabQPEYn2vRUAJqXqZqtXn/8Afv5AmLOG89GAAAAAElFTkSuQmCC","shulker_shell":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAMAAAAoLQ9TAAAAGFBMVEUAAACrhKqXaZePY4+EUolsSGtSNGBDJlB0NhDwAAAAAXRSTlMAQObYZgAAAFJJREFUeNp1zzkOADEMQlFvwP1vPJJtRZMiv+N12DOS93L3I70iAit0jwkaqIaRgRVgIVqAAxVVBJC5QEURmeKCjClQtmADsoaJaJDsgn+UXq8/J2ECTZx+ohQAAAAASUVORK5CYII="};
+const BASE=[
+'................',
+'.........AA.....',
+'........ABA.....',
+'.......ABBA.....',
+'......ABBCA.....',
+'.....ABBCCA.....',
+'....ABBCCA......',
+'....ABCCAA...A..',
+'....ACCAA..ABA..',
+'....ACCA.ABBA...',
+'...DCEDABCCA....',
+'....EDACCAA.....',
+'...DF.AAA.......'];
+const FEATHER=[
+'................',
+'................',
+'............L...',
+'............LL..',
+'...........LDL..',
+'..........LLDLL.',
+'..........LDML..',
+'........LLMDL...',
+'......L.LLDLLL..',
+'.....LLLLDLLL...',
+'.....LLLDML.....',
+'...LLLMDLLLL....',
+'....MDDLLL......',
+'..DDDMLLL.......',
+'.....MM.........'];
+const WOOD={D:'#74503c',E:'#a85e47',F:'#41332d'};
+const SHAPES={
+blaze:[
+'..........A.....',
+'.........ABA..A.',
+'........ABA..ABA',
+'.......ABBA.ABA.',
+'......ABBCAABA..',
+'.....ABBCCBBA...',
+'....ABBCCCBA....',
+'....ABCCCCA..A..',
+'....ACCCCA..ABA.',
+'....ACCAA.ABBA..',
+'...DCEDAABCCA...',
+'....EDACCCAA....',
+'...DF.AAAA......'],
+ghast:[
+'................',
+'..........A.....',
+'.........ABA....',
+'........ABBA....',
+'.......ABBBCA...',
+'......ABBBCCA...',
+'.....ABBBCCA....',
+'....ABBCCCA..A..',
+'....ACCCCA..ABA.',
+'....ACCAA..ABBA.',
+'...DCEDA.ABBCA..',
+'....EDAAACCA....',
+'...DF..AAA......'],
+magma:[
+'................',
+'.........AAA....',
+'........ABBCA...',
+'........ACCCA...',
+'.......AAAAA....',
+'......ABBCA.....',
+'.....ACCCCA.....',
+'....AAAAAA...AA.',
+'....ABCA....ABCA',
+'....ACCA...ACCA.',
+'...DCEDA.AAAA...',
+'....EDACCA......',
+'...DF.AAA.......'],
+chorus:[
+'................',
+'..........A.....',
+'........A.BA....',
+'........BAAB....',
+'......A.ABCA....',
+'......BAABCA.A..',
+'.....ABBCCA.AB..',
+'....ABBCCA.ABA..',
+'....ABCCAAABA...',
+'....ACCA.ABCA...',
+'...DCEDABCCA....',
+'....EDACCAA.....',
+'...DF.AAA.......'],
+phantom:[
+'................',
+'...........A....',
+'.........AAGA...',
+'.......AABBGA...',
+'......ABBBGCA...',
+'.....ABBBGCA....',
+'....ABBBGCCA....',
+'....ABBGCCA..A..',
+'....ABGCCA..AGA.',
+'....AGCCA.ABGA..',
+'...DCEDAABGCA...',
+'....EDAGCCA.....',
+'...DF.AAA.......'],
+shulker:[
+'................',
+'.........AA.....',
+'........ABBA....',
+'.......ABBBA....',
+'......AGGGGA....',
+'.....ABBCCA.....',
+'....ABBCCCA.....',
+'....AGGGGA...A..',
+'....ABCCA...ABA.',
+'....ACCA..ABBA..',
+'...DCEDA.AGGA...',
+'....EDACCAA.....',
+'...DF.AAA.......']};
+const T='transparent';
+const VANES={
+blaze:{name:'Žárová',pal:{A:'#8a3a0c',B:'#ffe27a',C:'#f39a1e',G:'#c25a10'},ing:'blaze_powder',
+ dots:[[13,2,'#ffe27a'],[11,1,'#f39a1e'],[14,5,'#ffcf40'],[12,4,'#ff7a1a'],[15,3,'#f39a1e']]},
+ghast:{name:'Ghastí',pal:{A:'#7c8f99',B:'#ffffff',C:'#cfe3ea',G:'#9fb7c2'},ing:'ghast_tear',
+ dots:[[13,10,'#cfe3ea'],[13,11,'#ffffff'],[12,12,'#9fb7c2'],[13,12,'#cfe3ea']]},
+magma:{name:'Magmová',pal:{A:'#4a1d0e',B:'#f8b03a',C:'#c9541c',G:'#2a120a'},ing:'magma_cream',
+ dots:[[7,5,'#2a120a'],[8,6,'#2a120a'],[6,8,'#2a120a'],[11,9,'#2a120a'],[8,4,'#ffe066']]},
+chorus:{name:'Chorusová',pal:{A:'#6b4a7a',B:'#f0dcef',C:'#c39bc4',G:'#8a5a96'},ing:'popped_chorus_fruit',
+ dots:[[7,4,'#8a5a96'],[6,7,'#8a5a96'],[9,10,'#8a5a96'],[12,8,'#8a5a96']]},
+phantom:{name:'Fantomová',pal:{A:'#4b5a7a',B:'#d9e4d0',C:'#8ea0b8',G:'#56688a'},ing:'phantom_membrane',
+ dots:[[7,5,T],[6,7,T],[10,10,T],[8,3,T]]},
+shulker:{name:'Shulkerová',pal:{A:'#4e2a5e',B:'#c7a0d6',C:'#8a5aa0',G:'#3a1f47'},ing:'shulker_shell',
+ dots:[[5,6,'#3a1f47'],[6,6,'#3a1f47'],[7,6,'#3a1f47'],[8,6,'#3a1f47'],[10,9,'#3a1f47'],[11,9,'#3a1f47']]}};
+
+function draw(rows,pal,dots){
+  const c=document.createElement('canvas');c.width=c.height=16;const g=c.getContext('2d');
+  rows.forEach((r,y)=>[...r.padEnd(16,'.')].forEach((ch,x)=>{const col=WOOD[ch]||pal[ch];if(col){g.fillStyle=col;g.fillRect(x,y,1,1)}}));
+  (dots||[]).forEach(([x,y,col])=>{if(col===T)g.clearRect(x,y,1,1);else{g.fillStyle=col;g.fillRect(x,y,1,1)}});
+  return c.toDataURL();
+}
+const LOOK={
+  A:k=>draw(BASE,VANES[k].pal),
+  B:k=>draw(BASE,VANES[k].pal,VANES[k].dots),
+  C:k=>draw(SHAPES[k],VANES[k].pal)};
+const slot=(src,cls='slot')=>`<span class="${cls}"><img src="${src}" alt=""></span>`;
+const sl=src=>`<span class="sl">${src?`<img src="${src}" alt="">`:''}</span>`;
+
+document.getElementById('today').innerHTML=[['fletching','Letka'],['boosted_fletching','Větrem posílená'],['current_fletching','Proudová'],['wind_feather','Větrné pírko']]
+  .map(([k,n])=>`<figure>${slot(IMG[k])}${n}</figure>`).join('');
+
+const ability=(k,id,text,meta)=>({id,title:VANES[k].name+' letka',body:`<div class="trio">${slot(IMG[VANES[k].ing])}${slot(LOOK.A(k))}</div><p>${text}</p><div class="meta">${meta}</div>`});
+const GROUPS={
+N:[
+ ability('blaze','A','V Netheru šíp letí o 25 % rychleji a dál. V ostatních světech se chová jako obyčejná letka.','Ingredience: prášek z ohnivé tyče. Přesně tvůj nápad.'),
+ ability('ghast','B','Šíp proletí lávou bez zpomalení a neshoří. Stejný princip jako proudová letka, jen pro lávu.','Ingredience: slza ghasta.'),
+ ability('magma','C','Hořící šíp, z luku s Plamenem nebo prostřelený lávou, letí o 25 % rychleji v jakémkoli světě.','Ingredience: magmový krém.')],
+E:[
+ ability('chorus','A','V Endu šíp letí o 25 % rychleji a dál. V ostatních světech se chová jako obyčejná letka.','Ingredience: pukavé chorusové ovoce. Přesně tvůj nápad.'),
+ ability('phantom','B','Šíp méně padá a letí plošší drahou, dál a přesněji na velkou vzdálenost. Funguje všude.','Ingredience: blána fantoma.'),
+ ability('shulker','C','Šíp se za letu mírně stáčí k nejbližšímu mobovi do 6 bloků. Netrefí za roh, jen opraví malou chybu.','Ingredience: úlomek schránky shulkera.')],
+V:[
+ {id:'A',title:'Přebarvení',look:'A',text:'Stejný tvar jako dnešní letky, jen barvy materiálu. Celá sada působí jednotně.'},
+ {id:'B',title:'Přebarvení s detailem',look:'B',text:'Stejný tvar a k tomu drobnosti z materiálu: jiskry, kapka, praskliny, díry v bláně, švy schránky.'},
+ {id:'C',title:'Vlastní tvar',look:'C',text:'Každá letka má tvar podle materiálu: plamen, slza, hroudy, větvička chorusu, blána s žebry, pláty schránky.'}]
+ .map(v=>({id:v.id,title:v.title,body:`<div class="trio">${Object.keys(VANES).map(k=>slot(LOOK[v.look](k))).join('')}</div><p>${v.text}</p>`})),
+R:[
+ {id:'A',title:'1 + 1 → 1',grid:[,,,,'blaze_powder','fletching'],out:1,text:'Ingredience a letka kdekoli ve výrobní mřížce. Stejně jako dnešní proudová letka.'},
+ {id:'B',title:'Kříž ze 4 letek → 4',grid:[,'fletching',,'fletching','blaze_powder','fletching',,'fletching'],out:4,text:'Jedna ingredience uprostřed a 4 letky kolem dají 4 nové letky. Levnější na hromadnou výrobu.'},
+ {id:'C',title:'Pírko z 8 ingrediencí',grid:['blaze_powder','blaze_powder','blaze_powder','blaze_powder','feather','blaze_powder','blaze_powder','blaze_powder','blaze_powder'],out:1,feather:true,text:'Jako větrné pírko: 8 ingrediencí kolem pírka dá celé pírko. Z něj rovnou 6 šípů, nebo ho meč rozřeže na 4 letky.'}]
+ .map(r=>({id:r.id,title:r.title,body:`<div class="craft"><div class="grid">${Array.from({length:9},(_,i)=>sl(r.grid[i]&&IMG[r.grid[i]])).join('')}</div><span class="arr">➜</span><span class="sl res"><img src="${r.feather?draw(FEATHER,{L:VANES.blaze.pal.B,D:VANES.blaze.pal.A,M:VANES.blaze.pal.C}):LOOK.A('blaze')}" alt="">${r.out>1?`<span>${r.out}</span>`:''}</span></div><p>${r.text}</p>`}))};
+
+const pick={N:new Set(),E:new Set(),V:new Set(),R:new Set()};
+for(const row of document.querySelectorAll('.row')){
+  const g=row.dataset.g;
+  row.innerHTML=GROUPS[g].map(c=>`<button type="button" class="card" data-id="${c.id}" aria-pressed="false"><div class="lbl"><b>${g}-${c.id}</b>${c.title}</div>${c.body}</button>`).join('');
+  row.addEventListener('click',e=>{
+    const card=e.target.closest('.card');if(!card)return;
+    const set=pick[g],id=card.dataset.id;
+    if(set.has(id))set.delete(id);else{if(!row.dataset.multi)set.clear();set.add(id)}
+    row.querySelectorAll('.card').forEach(c=>{const on=set.has(c.dataset.id);c.classList.toggle('on',on);c.setAttribute('aria-pressed',on)});
+    update();
+  });
+}
+const codeEl=document.getElementById('code'),msg=document.getElementById('msg');
+function update(){
+  const parts=['N','E','V','R'].flatMap(g=>[...pick[g]].sort().map(id=>g+'-'+id));
+  codeEl.textContent='LETKY '+(parts.join(' ')||'–');msg.textContent='';
+}
+document.getElementById('copy').addEventListener('click',async()=>{
+  try{await navigator.clipboard.writeText(codeEl.textContent);msg.textContent='Zkopírováno'}
+  catch{const r=document.createRange();r.selectNodeContents(codeEl);const s=getSelection();s.removeAllRanges();s.addRange(r);msg.textContent='Kód je označený, zkopíruj Ctrl+C'}
+});
+}
+</script>
+</body>
+</html>
