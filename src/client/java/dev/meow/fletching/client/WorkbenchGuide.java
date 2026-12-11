@@ -1,5 +1,6 @@
 package dev.meow.fletching.client;
 
+import dev.meow.fletching.BenchTool;
 import dev.meow.fletching.BlueprintShelf;
 import dev.meow.fletching.FletchingMenu;
 import dev.meow.fletching.MeowFletching;
@@ -24,6 +25,11 @@ final class WorkbenchGuide {
     private static final List<Item> MATERIALS = List.of(Items.AMETHYST_SHARD, Items.RESIN_CLUMP, Items.ECHO_SHARD,
         Items.SLIME_BALL, Items.PRISMARINE_SHARD, Items.QUARTZ);
 
+    /** Tool sockets cycle every tier that works there; the pickaxe narrows to the tiers that can shape the inserted head. */
+    private static final List<Item> PICKAXES = List.of(Items.STONE_PICKAXE, Items.IRON_PICKAXE, Items.DIAMOND_PICKAXE, Items.NETHERITE_PICKAXE);
+    private static final List<Item> SWORDS = List.of(Items.WOODEN_SWORD, Items.STONE_SWORD, Items.IRON_SWORD, Items.DIAMOND_SWORD, Items.NETHERITE_SWORD);
+    private static final List<Item> AXES = List.of(Items.WOODEN_AXE, Items.STONE_AXE, Items.IRON_AXE, Items.DIAMOND_AXE, Items.NETHERITE_AXE);
+
     static List<Item> examples(FletchingMenu menu, Slot slot) {
         List<Item> items = switch (slot.index) {
             case 0 -> TIPS;
@@ -41,11 +47,11 @@ final class WorkbenchGuide {
                 if (slot.index == FletchingMenu.INLAY_OUTPUT) yield List.of();
                 if (slot.index == FletchingMenu.CUT_SLOT) yield List.of(Items.FLINT, Items.FEATHER, Items.STICK, MeowFletching.WIND_FEATHER, Items.IRON_INGOT, Items.DIAMOND, Items.NETHERITE_INGOT);
                 if (slot.index >= FletchingMenu.FIRST_TOOL && slot.index < FletchingMenu.FIRST_SUPPLY) {
-                    var tool = dev.meow.fletching.BenchTool.values()[slot.index - FletchingMenu.FIRST_TOOL];
+                    var tool = BenchTool.values()[slot.index - FletchingMenu.FIRST_TOOL];
                     var head = menu.headMaterial();
-                    if (tool == dev.meow.fletching.BenchTool.PICK && head != null)
-                        yield List.of(switch (head) { case FLINT -> Items.STONE_PICKAXE; case IRON -> Items.IRON_PICKAXE; case DIAMOND -> Items.DIAMOND_PICKAXE; case NETHERITE -> Items.NETHERITE_PICKAXE; });
-                    yield List.of(tool.example);
+                    if (tool == BenchTool.PICK && head != null)
+                        yield PICKAXES.stream().filter(pick -> BenchTool.canShape(pick.getDefaultInstance(), head)).toList();
+                    yield switch (tool) { case PICK -> PICKAXES; case BLADE -> SWORDS; case AXE -> AXES; };
                 }
                 if (slot.index >= FletchingMenu.FIRST_SUPPLY && slot.index < FletchingMenu.FIRST_SUPPLY + FletchingMenu.SUPPLIES.size())
                     yield List.of(FletchingMenu.SUPPLIES.get(slot.index - FletchingMenu.FIRST_SUPPLY));

@@ -2,6 +2,10 @@
 
 Nové číslo verze dostává větší herní změna nebo ucelená sada funkcí. Drobné úpravy textů a vzhledu sbíráme do příštího vydání.
 
+## 1.12.1-preview.1 · ukázky nářadí
+
+- Prázdné sloty na krumpáč, meč a sekeru střídají ukázky všech použitelných nástrojů jako ostatní sloty: krumpáč od kamenného po netheritový, meč a sekeru od dřevěného po netheritový. S vloženou surovinou na hrot se střídají jen krumpáče, které ji opracují.
+
 ## 1.12.0 · šípařská dílna a plánky
 
 Plné vydání shrnuje všechny změny od 1.10.1, tedy náhledové verze 1.11.0-preview.1 až 1.12.0-preview.2 níže. Navíc oproti 1.12.0-preview.2:
