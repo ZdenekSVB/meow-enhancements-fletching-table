@@ -2,6 +2,11 @@
 
 Nové číslo verze dostává větší herní změna nebo ucelená sada funkcí. Drobné úpravy textů a vzhledu sbíráme do příštího vydání.
 
+## 1.13.0-preview.3 · Minecraft 26.4
+
+- Mod běží na Minecraftu 26.4 (Fabric API 0.169.3). Verze pro 26.3 končí u 1.13.0-preview.2.
+- Hraje se stejně jako v 1.13.0-preview.2, změnilo se jen napojení na novou verzi hry: šípy z dávkovače, kreslení slotů ve stole a v toulci, Alt + kolečko nad toulcem a obrazovka nastavení.
+
 ## 1.13.0-preview.2 · nastavení
 
 - Nastavení přes Cloth Config. S modem Mod Menu se otevře ze seznamu modů, bez něj tlačítkem Šípařský stůl… v Možnostech. Cloth Config je přibalený v modu, nic dalšího se neinstaluje.

@@ -47,7 +47,7 @@ public record QuiverPaint(Map<Part, Integer> colors) {
     }
 
     public QuiverPaint apply(Part part, DyeColor dye) {
-        int pigment = dye.getTextureDiffuseColor() & 0xffffff;
+        int pigment = net.minecraft.util.CommonColors.TEXTURE_TINT_COLORS.pick(dye) & 0xffffff;
         Integer current = colors.get(part);
         if (current == null) {
             // A first coat leaves a little of the natural lightness of the leather.

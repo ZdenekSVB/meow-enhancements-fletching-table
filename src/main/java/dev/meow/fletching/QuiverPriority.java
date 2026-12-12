@@ -15,7 +15,7 @@ public enum QuiverPriority implements StringRepresentable {
     HOTBAR, BACKPACK, FULLEST;
 
     public static final EnumCodec<QuiverPriority> CODEC = StringRepresentable.fromEnum(QuiverPriority::values);
-    private static final StreamCodec<ByteBuf, QuiverPriority> NETWORK = ByteBufCodecs.fromCodec(CODEC);
+    private static final StreamCodec<ByteBuf, QuiverPriority> NETWORK = ByteBufCodecs.fromCodecTrusted(CODEC);
     public static final AttachmentType<QuiverPriority> PREFERENCE = AttachmentRegistry.create(
         Identifier.fromNamespaceAndPath(MeowFletching.ID, "quiver_priority"),
         builder -> builder.copyOnDeath().syncWith(NETWORK, AttachmentSyncPredicate.targetOnly()));

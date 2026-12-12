@@ -1,5 +1,8 @@
 package dev.meow.fletching.client;
 
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.client.core.registries.BuiltInClientRegistries;
 import dev.meow.fletching.MeowFletching;
 import dev.meow.fletching.CycleQuiverPayload;
 import dev.meow.fletching.CycleQuiverSlotPayload;
@@ -40,15 +43,28 @@ public final class MeowFletchingClient implements ClientModInitializer {
         return true;
     }
 
+    /** The inventory slot of the quiver a screen slot stands for, or NOT_FOUND_INDEX. */
+    public static int quiverSlot(Inventory inventory, net.minecraft.world.inventory.Slot slot) {
+        if (slot == null || !slot.isActive()) return Inventory.NOT_FOUND_INDEX;
+        if (inventory.player.containerMenu instanceof dev.meow.fletching.QuiverMenu menu && slot.index < menu.pocketCount())
+            return menu.inventorySlot();
+        var stack = slot.getItem();
+        if (!Quiver.isQuiver(stack)) return Inventory.NOT_FOUND_INDEX;
+        if (inventory.getItem(Inventory.SLOT_OFFHAND) == stack) return Inventory.SLOT_OFFHAND;
+        return inventory.getNonEquipmentItems().indexOf(stack);
+    }
+
     @Override
     public void onInitializeClient() {
-        net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(dev.meow.fletching.CrossbowPayload.TYPE,
-            CrossbowPayloadRenderer::new);
-        RangeSelectItemModelProperties.ID_MAPPER.put(
+        // MC 26.4 keeps renderers, item model properties and menu screens in client registries.
+        Registry.register(BuiltInClientRegistries.ENTITY_RENDERER,
+            BuiltInRegistries.ENTITY_TYPE.getKey(dev.meow.fletching.CrossbowPayload.TYPE),
+            (net.minecraft.client.renderer.entity.EntityRendererProvider<dev.meow.fletching.CrossbowPayload>) CrossbowPayloadRenderer::new);
+        Registry.register(BuiltInClientRegistries.RANGE_SELECT_ITEM_MODEL_PROPERTY_TYPE,
             Identifier.fromNamespaceAndPath(MeowFletching.ID, "quiver_arrow_count"), QuiverArrowCount.CODEC);
         var paintId = Identifier.fromNamespaceAndPath(MeowFletching.ID, "quiver_part");
-        net.minecraft.client.color.item.ItemTintSources.ID_MAPPER.put(paintId, QuiverPartColor.CODEC);
-        net.minecraft.client.renderer.item.properties.conditional.ConditionalItemModelProperties.ID_MAPPER.put(paintId, QuiverPartColor.CODEC);
+        Registry.register(BuiltInClientRegistries.ITEM_TINT_SOURCE_TYPE, paintId, QuiverPartColor.CODEC);
+        Registry.register(BuiltInClientRegistries.CONDITIONAL_ITEM_MODEL_PROPERTY_TYPE, paintId, QuiverPartColor.CODEC);
         net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> {
             ArrowTooltip.append(stack, lines);
             if (Quiver.isQuiver(stack)
@@ -74,7 +90,7 @@ public final class MeowFletchingClient implements ClientModInitializer {
         ClientTooltipComponentCallback.EVENT.register(component ->
             component instanceof Quiver.Preview contents ? new QuiverPreview(contents) : null);
         HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR,
-            Identifier.fromNamespaceAndPath(MeowFletching.ID, "quiver_selection"), (graphics, delta) -> {
+            Identifier.fromNamespaceAndPath(MeowFletching.ID, "quiver_selection"), graphics -> {
                 var client = Minecraft.getInstance();
                 if (previewTicks == 0 || client.player == null || client.gui.screen() != null) return;
                 var quiver = Quiver.find(client.player);
@@ -106,8 +122,10 @@ public final class MeowFletchingClient implements ClientModInitializer {
                 }
             }
         });
-        MenuScreens.register(MeowFletching.MENU, FletchingScreen::new);
-        MenuScreens.register(MeowFletching.QUIVER_MENU, QuiverScreen::new);
+        Registry.register(BuiltInClientRegistries.MENU_SCREEN, BuiltInRegistries.MENU.getKey(MeowFletching.MENU),
+            (MenuScreens.ScreenConstructor<dev.meow.fletching.FletchingMenu, FletchingScreen>) FletchingScreen::new);
+        Registry.register(BuiltInClientRegistries.MENU_SCREEN, BuiltInRegistries.MENU.getKey(MeowFletching.QUIVER_MENU),
+            (MenuScreens.ScreenConstructor<dev.meow.fletching.QuiverMenu, QuiverScreen>) QuiverScreen::new);
         NockedArrowAtlas.register();
         var mod = FabricLoader.getInstance().getModContainer(MeowFletching.ID).orElseThrow();
         for (String style : new String[]{"peeled", "bark"}) {

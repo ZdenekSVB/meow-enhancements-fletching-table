@@ -18,7 +18,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -94,7 +94,7 @@ public final class FletchingScreen extends AbstractContainerScreen<FletchingMenu
             this.tip = tip;
         }
 
-        @Override protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) { draw.draw(g, this); }
+        @Override protected void extractContents(GuiGraphicsExtractor g) { draw.draw(g, this); }
 
         boolean over(double mouseX, double mouseY) {
             return visible && mouseX >= getX() && mouseX < getX() + width && mouseY >= getY() && mouseY < getY() + height;
@@ -168,7 +168,7 @@ public final class FletchingScreen extends AbstractContainerScreen<FletchingMenu
         }
         for (var shape : HeadShape.values()) {
             var button = shapes[shape.ordinal()];
-            button.visible = pageOpen(FletchingMenu.PARTS_TAB) && menu.shapingHead();
+            button.setVisible(pageOpen(FletchingMenu.PARTS_TAB) && menu.shapingHead());
             button.active = menu.supports(shape);
             var material = menu.headMaterial();
             button.setMessage(new ItemStack(material == null ? shape.point() : material.point(shape)).getHoverName());
@@ -178,18 +178,18 @@ public final class FletchingScreen extends AbstractContainerScreen<FletchingMenu
         boolean quiverPage = pageOpen(FletchingMenu.QUIVERS_TAB);
         for (int i = 0; i < layouts.length; i++) {
             int count = LAYOUT_COUNTS[i];
-            layouts[i].visible = quiverPage;
+            layouts[i].setVisible(quiverPage);
             layouts[i].setMessage(layoutText(count));
             layouts[i].active = holding && Quiver.layouts(quiver).contains(count) && Quiver.slots(quiver) != count
                 && Quiver.repack(quiver, count) != null;
         }
         for (var mode : PocketOrder.values()) {
-            orders[mode.ordinal()].visible = quiverPage;
+            orders[mode.ordinal()].setVisible(quiverPage);
             orders[mode.ordinal()].active = holding && Quiver.slots(quiver) > 1;
         }
         boolean inlays = pageOpen(FletchingMenu.INLAYS_TAB);
         for (int i = 0; i < notes.length; i++) {
-            notes[i].visible = inlays;
+            notes[i].setVisible(inlays);
             notes[i].active = menu.hasStorage() && menu.storedSupply(i) > 0;
         }
     }
@@ -238,8 +238,9 @@ public final class FletchingScreen extends AbstractContainerScreen<FletchingMenu
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
-        super.extractRenderState(graphics, mouseX, mouseY, delta);
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        super.extractRenderState(graphics);
+        int mouseX = graphics.mouseX(), mouseY = graphics.mouseY();
         if (!menu.getCarried().isEmpty()) return;
         for (var peg : pegs) {
             if (!peg.over(mouseX, mouseY)) continue;
@@ -254,6 +255,8 @@ public final class FletchingScreen extends AbstractContainerScreen<FletchingMenu
                 : noteTip(supply), mouseX, mouseY);
             return;
         }
+        var hoveredWidget = getHoveredSlot();
+        var hoveredSlot = hoveredWidget == null ? null : hoveredWidget.slot();
         if (hoveredSlot == null || !hoveredSlot.isActive() || hoveredSlot.hasItem()) return;
         if (hoveredSlot.index == FletchingMenu.PATTERN_SLOT && !menu.storedPatterns().isEmpty()) {
             var pattern = menu.selectedPattern();
@@ -286,7 +289,7 @@ public final class FletchingScreen extends AbstractContainerScreen<FletchingMenu
         if (cyclesPattern(event.x(), event.y())) {
             // MC 26.3 numbers mouse buttons LEFT = 1, RIGHT = 3: always compare with InputConstants, never a bare number.
             select(event.button() == InputConstants.MOUSE_BUTTON_RIGHT ? FletchingMenu.PREVIOUS_PATTERN : FletchingMenu.NEXT_PATTERN);
-            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1f));
+            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK));
             return true;
         }
         return super.mouseClicked(event, doubleClick);
@@ -313,10 +316,10 @@ public final class FletchingScreen extends AbstractContainerScreen<FletchingMenu
     }
 
     @Override
-    protected boolean hasClickedOutside(double mouseX, double mouseY, int panelX, int panelY) {
+    protected boolean hasClickedOutside(double mouseX, double mouseY) {
         for (var tab : tabs) if (tab != null && tab.over(mouseX, mouseY)) return false;
         if (overNote(mouseX, mouseY)) return false;
-        return super.hasClickedOutside(mouseX, mouseY, panelX, panelY);
+        return super.hasClickedOutside(mouseX, mouseY);
     }
 
     // ---------- drawing kit ----------
@@ -414,11 +417,11 @@ public final class FletchingScreen extends AbstractContainerScreen<FletchingMenu
         boolean on = menu.activeTab() == PAGES[index];
         boolean locked = !menu.pageAvailable(PAGES[index]);
         g.fill(x, y, x + w, y + h, 0xFF1C1108);
-        g.blitSprite(RenderPipelines.GUI_TEXTURED, TAB_WOOD, 76, 110, 0, index * TAB_PITCH, x + 1, y + 1, w - 1, h - 2);
+        g.blitSprite(GuiPipeline.TEXTURED, TAB_WOOD, 76, 110, 0, index * TAB_PITCH, x + 1, y + 1, w - 1, h - 2);
         g.fill(x + 1, y + 1, x + w, y + 2, 0xFFA57A4C);
         g.fill(x + 1, y + 1, x + 2, y + h - 1, 0xFFA57A4C);
         if (on) g.fill(x + 1, y + h - 2, x + w, y + h - 1, 0xFF3A2513);
-        else g.fill(x + 1, y + 1, x + w, y + h - 1, locked ? 0x99140A04 : tab.isHoveredOrFocused() ? 0x2E140A04 : 0x57140A04);
+        else g.fill(x + 1, y + 1, x + w, y + h - 1, locked ? 0x99140A04 : (tab.isHovered() || tab.isFocused()) ? 0x2E140A04 : 0x57140A04);
         g.fakeItem(ICONS[index].getDefaultInstance(), x + 4, y + 2);
         if (locked) g.fill(x + 4, y + 2, x + 20, y + 18, 0xA0402A16);
         if (w > 30) {
@@ -440,7 +443,7 @@ public final class FletchingScreen extends AbstractContainerScreen<FletchingMenu
     private void tokenBase(GuiGraphicsExtractor g, Peg peg, boolean on) {
         int x = peg.getX(), y = peg.getY() + (on ? 1 : 0), w = peg.getWidth(), h = peg.getHeight();
         boolean off = !peg.active && !on;
-        int fill = on ? 0xFF8F6A40 : off ? 0xFFA58A68 : peg.isHoveredOrFocused() ? 0xFFD6B07A : 0xFFC9A26A;
+        int fill = on ? 0xFF8F6A40 : off ? 0xFFA58A68 : (peg.isHovered() || peg.isFocused()) ? 0xFFD6B07A : 0xFFC9A26A;
         if (on) g.outline(x - 1, y - 1, w + 2, h + 2, 0xFFF2C94C);
         else g.fill(x, y + h, x + w, y + h + 1, 0xFF2E1D10);
         g.fill(x, y, x + w, y + h, fill);
@@ -480,7 +483,7 @@ public final class FletchingScreen extends AbstractContainerScreen<FletchingMenu
         if (selected) {
             g.fill(x, y, x + w, y + h, 0xFFE3C98C);
             g.outline(x, y, w, h, 0xFFB8892F);
-        } else if (row.active && row.isHoveredOrFocused()) g.fill(x, y, x + w, y + h, 0x26A0783C);
+        } else if (row.active && (row.isHovered() || row.isFocused())) g.fill(x, y, x + w, y + h, 0x26A0783C);
         scaledItem(g, FletchingMenu.SUPPLIES.get(supply).getDefaultInstance(), x + 1, y + 1, 0.75f);
         if (none) g.fill(x + 1, y + 1, x + 13, y + 13, 0xA6EFE3C2);
         int color = none ? 0xFFA8987C : INK;
@@ -502,7 +505,7 @@ public final class FletchingScreen extends AbstractContainerScreen<FletchingMenu
     // ---------- background ----------
 
     @Override
-    protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+    protected void extractLabels(GuiGraphicsExtractor graphics) {
         int page = 0;
         for (int i = 0; i < PAGES.length; i++) if (PAGES[i] == menu.activeTab()) page = i;
         var heading = Component.empty().append(title).append(" · ").append(label("tab." + NAMES[page]));
@@ -512,17 +515,18 @@ public final class FletchingScreen extends AbstractContainerScreen<FletchingMenu
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
-        super.extractBackground(graphics, mouseX, mouseY, delta);
+    public void extractBackground(GuiGraphicsExtractor graphics) {
+        super.extractBackground(graphics);
+        int mouseX = graphics.mouseX(), mouseY = graphics.mouseY();
         int x = leftPos, y = topPos;
         drawInventoryPanel(graphics, x, y);
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, FRAME, x, y, 176, 126);
+        graphics.blitSprite(GuiPipeline.TEXTURED, FRAME, x, y, 176, 126);
         graphics.outline(x, y, 176, 126, 0xFF1C1108);
         graphics.fill(x + 1, y + 1, x + 175, y + 2, 0xFFA57A4C);
         graphics.fill(x + 1, y + 1, x + 2, y + 125, 0xFFA57A4C);
         graphics.fill(x + 174, y + 2, x + 175, y + 125, 0xFF3A2513);
         graphics.outline(x + 6, y + 15, 164, 110, 0xFF2E1D10);
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, BOARD, 164, 110, 1, 1, x + BX, y + BY, 162, 108);
+        graphics.blitSprite(GuiPipeline.TEXTURED, BOARD, 164, 110, 1, 1, x + BX, y + BY, 162, 108);
         graphics.fill(x + BX, y + BY, x + BX + 162, y + BY + 1, 0xFFD6B27A);
         graphics.fill(x + BX, y + BY, x + BX + 1, y + BY + 108, 0xFFD6B27A);
         graphics.fill(x + BX, y + BY + 107, x + BX + 162, y + BY + 108, 0xFF7A5530);

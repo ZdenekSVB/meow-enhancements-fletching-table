@@ -52,6 +52,7 @@ public final class FletchingClientTest implements FabricClientGameTest {
                 var ahead = player.getLookAngle().multiply(1, 0, 1).normalize().scale(3);
                 cow.setPos(player.position().add(ahead).add(0, 0.65, 0));
                 cow.setYRot(player.getYRot() + 90);
+                cow.setYHeadRot(player.getYRot() + 90); // MC 26.4 aims by head rotation, and test players spawn with a random one.
                 cow.yBodyRot = cow.getYRot();
                 cow.setNoGravity(true);
                 cow.setNoAi(true);
@@ -364,7 +365,7 @@ public final class FletchingClientTest implements FabricClientGameTest {
                 menu.broadcastChanges();
             });
             context.waitFor(client -> client.gui.screen().children().stream()
-                .anyMatch(w -> w instanceof net.minecraft.client.gui.components.Button b && b.visible && b.getMessage().getString().equals("1 × 512")));
+                .anyMatch(w -> w instanceof net.minecraft.client.gui.components.Button b && b.isVisible() && b.getMessage().getString().equals("1 × 512")));
             context.clickScreenButton("8 × 64");
             world.getServer().waitFor(server -> Quiver.slots(((FletchingMenu) server.getPlayerList().getPlayers().getFirst().containerMenu).quiver()) == 8);
             context.waitFor(client -> Quiver.slots(((FletchingMenu) client.player.containerMenu).quiver()) == 8);
@@ -379,10 +380,10 @@ public final class FletchingClientTest implements FabricClientGameTest {
             });
             context.waitFor(client -> client.gui.screen().children().stream()
                 .anyMatch(w -> w instanceof net.minecraft.client.gui.components.Button b
-                    && b.visible && b.active && b.getMessage().getString().equals("4 × 16")));
+                    && b.isVisible() && b.active && b.getMessage().getString().equals("4 × 16")));
             context.runOnClient(client -> {
                 var layouts = client.gui.screen().children().stream()
-                    .filter(w -> w instanceof net.minecraft.client.gui.components.Button b && b.visible
+                    .filter(w -> w instanceof net.minecraft.client.gui.components.Button b && b.isVisible()
                         && b.getMessage().getString().contains(" × "))
                     .map(w -> (net.minecraft.client.gui.components.Button) w).toList();
                 var labels = layouts.stream().map(b -> b.getMessage().getString()).toList();

@@ -154,6 +154,7 @@ public final class PayloadTest {
         player.setPos(origin.getX() + .5, origin.getY() - 1.1, origin.getZ() + .5);
         player.setXRot(0);
         player.setYRot(0);
+        player.setYHeadRot(0); // MC 26.4 aims by head rotation, and test players spawn with a random one.
         level.setBlockAndUpdate(target, Blocks.OAK_LOG.defaultBlockState());
         var toolHand = bowHand == InteractionHand.MAIN_HAND ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
         var bow = new ItemStack(Items.CROSSBOW);
@@ -194,6 +195,7 @@ public final class PayloadTest {
         player.setPos(origin.getX() + .5, origin.getY() - 1.1, origin.getZ() + .5);
         player.setXRot(0);
         player.setYRot(0);
+        player.setYHeadRot(0); // MC 26.4 aims by head rotation, and test players spawn with a random one.
         var enchantments = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
         var pick = new ItemStack(Items.DIAMOND_PICKAXE);
         pick.enchant(enchantments.getOrThrow(Enchantments.FORTUNE), 3);
@@ -236,6 +238,7 @@ public final class PayloadTest {
         player.setPos(origin.getX() + .5, origin.getY() - 1.1, origin.getZ() + .5);
         player.setXRot(0);
         player.setYRot(0);
+        player.setYHeadRot(0); // MC 26.4 aims by head rotation, and test players spawn with a random one.
         level.setBlockAndUpdate(target, Blocks.GRASS_BLOCK.defaultBlockState());
         var shovel = new ItemStack(Items.IRON_SHOVEL);
         shovel.enchant(level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.SILK_TOUCH), 1);

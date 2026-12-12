@@ -99,12 +99,14 @@ public final class ArrowheadBalanceTest {
         zombie.tick();
         test.assertValueEqual(zombie.getArmorValue(), armored ? 22 : 2, "Zombie armor including natural protection");
         var muzzle = new AABB(source.pos()).inflate(1);
-        var behavior = DispenserBlock.DISPENSER_REGISTRY.get(ammo);
+        // MC 26.4: an item says how a dispenser fires it through its dispense_behavior component.
+        var behavior = new ItemStack(ammo).get(net.minecraft.core.component.DataComponents.DISPENSE_BEHAVIOR);
+        test.assertTrue(behavior != null, ammo + " has a dispenser behaviour");
         int hits = 0;
         for (int attempts = 0; attempts < 1500 && zombie.isAlive(); attempts++) {
             zombie.damageCooldownTime = 0; // Count distinct hits outside the ordinary damage cooldown.
             float health = zombie.getHealth();
-            behavior.dispense(source, new ItemStack(ammo));
+            net.minecraft.core.dispenser.DispenseBehavior.dispense(behavior.value(), source, new ItemStack(ammo));
             var arrow = level.getEntitiesOfClass(Arrow.class, muzzle).getFirst();
             for (int tick = 0; tick < 32 && !arrow.isRemoved() && arrow.getY() > zombie.getY(); tick++)
                 arrow.tick();

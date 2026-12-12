@@ -5,7 +5,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.toasts.Toast;
 import net.minecraft.client.gui.components.toasts.ToastManager;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
@@ -38,7 +38,7 @@ public final class CrossbowUnlockToast implements Toast {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, Font font, long visibleTime) {
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, BACKGROUND, 0, 0, width, height());
+        graphics.blitSprite(GuiPipeline.TEXTURED, BACKGROUND, 0, 0, width, height());
         graphics.fakeItem(icon, 8, 8);
         graphics.text(font, HEADER, 30, 7, 0xFFFFFF55, false);
         graphics.text(font, reward, 30, 18, 0xFFFFFFFF, false);

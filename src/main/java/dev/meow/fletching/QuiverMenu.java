@@ -49,7 +49,7 @@ public final class QuiverMenu extends AbstractContainerMenu {
         for (int i = 0; i < pocketCount(); i++) {
             if (i < initial.size()) pockets.getItems().set(i, initial.get(i));
             int x = 80 + (2 * (i % columns) + 1 - columns) * 12;
-            addSlot(new Slot(pockets, i, x, 29 + (i / columns) * 24) {
+            addSlot(new Slot(pockets, i, x, 29 + (i / columns) * 24, Slot.Section.CONTAINER) {
                 @Override public boolean mayPlace(ItemStack stack) { return Quiver.isArrow(stack); }
                 @Override public int getMaxStackSize() { return capacity; }
                 @Override public int getMaxStackSize(ItemStack stack) { return pockets.getMaxStackSize(stack); }

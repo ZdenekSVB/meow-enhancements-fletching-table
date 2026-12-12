@@ -28,7 +28,7 @@ public final class EmbeddedArrows {
     public static final AttachmentType<List<Mark>> MARKS = AttachmentRegistry.create(
         Identifier.fromNamespaceAndPath(MeowFletching.ID, "embedded_arrow_marks"),
         builder -> builder.persistent(Mark.CODEC.listOf())
-            .syncWith(ByteBufCodecs.fromCodec(Mark.CODEC.listOf()), AttachmentSyncPredicate.all()));
+            .syncWith(ByteBufCodecs.fromCodecTrusted(Mark.CODEC.listOf()), AttachmentSyncPredicate.all()));
 
     private EmbeddedArrows() {}
 
@@ -45,9 +45,9 @@ public final class EmbeddedArrows {
             float yaw = (float)Math.toDegrees(Math.atan2(direction.x, direction.z));
             float pitch = (float)Math.toDegrees(Math.atan2(direction.y, direction.horizontalDistance()));
             return new Mark(ArrowParts.visualId(arrow.getPickupItemStackOrigin()),
-                (float)Mth.clamp(offset.x / mob.getBbWidth(), -0.5, 0.5),
-                (float)Mth.clamp(offset.y / mob.getBbHeight(), 0.05, 0.95),
-                (float)Mth.clamp(offset.z / mob.getBbWidth(), -0.5, 0.5), yaw + mob.yBodyRot, pitch);
+                (float)Math.clamp(offset.x / mob.getBbWidth(), -0.5, 0.5),
+                (float)Math.clamp(offset.y / mob.getBbHeight(), 0.05, 0.95),
+                (float)Math.clamp(offset.z / mob.getBbWidth(), -0.5, 0.5), yaw + mob.yBodyRot, pitch);
         }
     }
 

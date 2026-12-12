@@ -104,7 +104,7 @@ public final class FletchingMenu extends AbstractContainerMenu {
         inputSlot(FEATHER, 90, 70, this::acceptsFeather);
         addResultSlot(142, 70, false);
         addStandardInventorySlots(inventory, 8, 140);
-        addSlot(new Slot(holder, 0, 18, 27) {
+        addSlot(new Slot(holder, 0, 18, 27, Slot.Section.CONTAINER) {
             @Override public boolean isActive() { return quiversTab() && pageAvailable(QUIVERS_TAB); }
             @Override public boolean mayPickup(Player player) { return isActive(); }
             @Override public boolean mayPlace(ItemStack stack) { return isActive() && Quiver.isQuiver(stack); }
@@ -112,7 +112,7 @@ public final class FletchingMenu extends AbstractContainerMenu {
         inputSlot(UPGRADE_INPUT, 90, 70, this::acceptsIngredient);
         for (int i = 0; i < BlueprintShelf.SIZE; i++) {
             int pattern = i;
-            addSlot(new Slot(shelf, i, 17 + i * 25, 55) {
+            addSlot(new Slot(shelf, i, 17 + i * 25, 55, Slot.Section.CONTAINER) {
                 @Override public boolean isActive() { return activeTab() == BLUEPRINTS_TAB && pageAvailable(BLUEPRINTS_TAB); }
                 @Override public int getMaxStackSize() { return 1; }
                 @Override public boolean mayPlace(ItemStack stack) { return isActive() && stack.is(BlueprintShelf.pattern(pattern)); }
@@ -128,13 +128,13 @@ public final class FletchingMenu extends AbstractContainerMenu {
             inputSlot(SUPPLY_INPUT + i, 17 + i * 25, 87, stack -> stack.is(supply));
         }
         addResultSlot(141, 62, true);
-        addSlot(new Slot(installer, 0, 81, 61) {
+        addSlot(new Slot(installer, 0, 81, 61, Slot.Section.INPUT) {
             @Override public boolean isActive() { return lockedUpgrade() != 0; }
             @Override public int getMaxStackSize() { return 1; }
             @Override public boolean mayPlace(ItemStack stack) { return isActive() && BlueprintShelf.upgradeOf(stack) == lockedUpgrade(); }
             @Override public boolean mayPickup(Player player) { return false; }
         });
-        addSlot(new Slot(inputs, PATTERN_INPUT, 150, 25) {
+        addSlot(new Slot(inputs, PATTERN_INPUT, 150, 25, Slot.Section.INPUT) {
             @Override public boolean isActive() { return activeTab() == ARROWS_TAB || activeTab() == PARTS_TAB; }
             @Override public int getMaxStackSize() { return 1; }
             @Override public boolean mayPlace(ItemStack stack) { return isActive() && BlueprintShelf.isPattern(stack) && patternFits(stack.getItem()); }
@@ -144,7 +144,7 @@ public final class FletchingMenu extends AbstractContainerMenu {
     }
 
     private void addResultSlot(int x, int y, boolean forInlays) {
-        addSlot(new Slot(result, 0, x, y) {
+        addSlot(new Slot(result, 0, x, y, Slot.Section.RESULT) {
             @Override public boolean isActive() { return forInlays ? activeTab() == INLAYS_TAB && pageAvailable(INLAYS_TAB) : activeTab() == PARTS_TAB || activeTab() == ARROWS_TAB && hasAmmoInputs(); }
             @Override public boolean mayPickup(Player player) { return isActive() && hasCurrentResult(); }
             @Override public boolean mayPlace(ItemStack stack) { return false; }
@@ -383,7 +383,7 @@ public final class FletchingMenu extends AbstractContainerMenu {
     }
 
     private void inputSlot(int inputIndex, int x, int y, Predicate<ItemStack> accepts) {
-        addSlot(new Slot(inputs, inputIndex, x, y) {
+        addSlot(new Slot(inputs, inputIndex, x, y, Slot.Section.INPUT) {
             @Override public boolean isActive() {
                 if (lockedUpgrade() != 0) return false;
                 if (inputIndex >= SUPPLY_INPUT) return activeTab() == BLUEPRINTS_TAB;

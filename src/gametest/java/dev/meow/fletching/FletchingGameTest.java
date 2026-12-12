@@ -59,7 +59,7 @@ public final class FletchingGameTest {
             var dyedGrid = CraftingInput.of(3, 3, List.of(empty, leather, empty, string, dyed, string, leather, leather, leather));
             context.assertTrue(recipe.matches(dyedGrid, level), "The quiver recipe accepts an empty " + color + " bundle");
             var actual = recipes.getRecipeFor(RecipeType.CRAFTING, dyedGrid, level).orElseThrow().value().assemble(dyedGrid);
-            int rgb = color.getTextureDiffuseColor() & 0xffffff;
+            int rgb = net.minecraft.util.CommonColors.TEXTURE_TINT_COLORS.pick(color) & 0xffffff;
             var panels = new QuiverPaint(java.util.Map.of(QuiverPaint.Part.UPPER, rgb, QuiverPaint.Part.LOWER, rgb));
             context.assertTrue(actual.is(MeowFletching.QUIVER) && panels.equals(actual.get(MeowFletching.QUIVER_PAINT)), "Both leather panels inherit " + color);
             dyed.set(DataComponents.BUNDLE_CONTENTS, BundleContents.EMPTY.copyWithContents(List.of(leather.copy()).stream()));

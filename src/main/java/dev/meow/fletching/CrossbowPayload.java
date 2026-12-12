@@ -121,7 +121,7 @@ public final class CrossbowPayload extends ThrowableItemProjectile {
         else slot = EquipmentSlot.FEET;
         var armor = target.getItemBySlot(slot);
         if (!armor.is(ItemTags.CAULDRON_CAN_REMOVE_DYE)) return false;
-        var dyed = new DyedItemColor(color.getTextureDiffuseColor() & 0xFFFFFF);
+        var dyed = new DyedItemColor(net.minecraft.util.CommonColors.TEXTURE_TINT_COLORS.pick(color) & 0xFFFFFF);
         if (dyed.equals(armor.get(DataComponents.DYED_COLOR))) return false;
         var replacement = armor.copy();
         replacement.set(DataComponents.DYED_COLOR, dyed);

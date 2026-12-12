@@ -22,7 +22,7 @@ public record SewQuiverRecipe(ShapedRecipe shape) implements ShapedQuiverRecipe 
         var quiver = shape.assemble(input);
         for (var color : DyeColor.VALUES) {
             if (!bundle.is(Items.DYED_BUNDLE.pick(color))) continue;
-            int rgb = color.getTextureDiffuseColor() & 0xffffff;
+            int rgb = net.minecraft.util.CommonColors.TEXTURE_TINT_COLORS.pick(color) & 0xffffff;
             quiver.set(MeowFletching.QUIVER_PAINT, new QuiverPaint(Map.of(QuiverPaint.Part.UPPER, rgb, QuiverPaint.Part.LOWER, rgb)));
             break;
         }

@@ -1,7 +1,7 @@
 package dev.meow.fletching.client;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.resources.Identifier;
 import dev.meow.fletching.MeowFletching;
 
@@ -12,11 +12,11 @@ final class InventorySlotSprite {
     private static final Identifier SELECTED = Identifier.fromNamespaceAndPath(MeowFletching.ID, "container/quiver/pocket_selected");
 
     static void drawPocket(GuiGraphicsExtractor g, int left, int top, boolean selected) {
-        g.blitSprite(RenderPipelines.GUI_TEXTURED, selected ? SELECTED : POCKET, left, top, POCKET_SIZE, POCKET_SIZE);
+        g.blitSprite(GuiPipeline.TEXTURED, selected ? SELECTED : POCKET, left, top, POCKET_SIZE, POCKET_SIZE);
     }
 
     static void shadePocket(GuiGraphicsExtractor g, int left, int top) {
-        g.blitSprite(RenderPipelines.GUI_TEXTURED, POCKET, left, top, POCKET_SIZE, POCKET_SIZE, 0x64000000);
+        g.blitSprite(GuiPipeline.TEXTURED, POCKET, left, top, POCKET_SIZE, POCKET_SIZE, 0x64000000);
     }
 
     static void drawInventory(GuiGraphicsExtractor g, int x, int y, boolean occupiedWorkSlot) {

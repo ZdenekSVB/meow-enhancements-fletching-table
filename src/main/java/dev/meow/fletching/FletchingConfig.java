@@ -34,12 +34,12 @@ public final class FletchingConfig {
         public int windFeatherSalvage = 50;
 
         void clamp() {
-            vaneSpeedBonus = Mth.clamp(vaneSpeedBonus, 0, 100);
-            phantomDropReduction = Mth.clamp(phantomDropReduction, 0, 90);
-            shulkerRange = Mth.clamp(shulkerRange, 2, 16);
-            shulkerTurn = Mth.clamp(shulkerTurn, 1, 50);
-            featherSalvage = Mth.clamp(featherSalvage, 0, 100);
-            windFeatherSalvage = Mth.clamp(windFeatherSalvage, 0, 100);
+            vaneSpeedBonus = Math.clamp(vaneSpeedBonus, 0, 100);
+            phantomDropReduction = Math.clamp(phantomDropReduction, 0, 90);
+            shulkerRange = Math.clamp(shulkerRange, 2, 16);
+            shulkerTurn = Math.clamp(shulkerTurn, 1, 50);
+            featherSalvage = Math.clamp(featherSalvage, 0, 100);
+            windFeatherSalvage = Math.clamp(windFeatherSalvage, 0, 100);
         }
 
         public float speedMultiplier() { return 1 + vaneSpeedBonus / 100f; }

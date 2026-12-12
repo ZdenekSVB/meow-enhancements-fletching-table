@@ -100,17 +100,17 @@ public final class BreezeArrows {
             if (along + halfLength < 0 || along - halfLength > segment.length()) continue;
             var direction = sideDirection(flight, offset, box, ProjectileUtil.computeMargin(arrow));
             if (direction.lengthSqr() == 0) continue;
-            double fraction = Mth.clamp(offset.dot(segment) / lengthSqr, 0.0, 1.0);
+            double fraction = Math.clamp(offset.dot(segment) / lengthSqr, 0.0, 1.0);
             var nearest = from.add(segment.scale(fraction));
             // A shaft passing the feet or head is still alongside a tall mob.
-            var alongside = new Vec3(center.x, Mth.clamp(nearest.y, box.minY, box.maxY), center.z);
+            var alongside = new Vec3(center.x, Math.clamp(nearest.y, box.minY, box.maxY), center.z);
             double distance = alongside.distanceTo(nearest);
             if (distance >= RADIUS) continue;
             if (level.clip(new ClipContext(nearest, alongside, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, arrow))
                 .getType() != HitResult.Type.MISS) continue;
             double fractionOfRadius = distance / RADIUS;
             double strength = CROSSWIND_STRENGTH * (1 - fractionOfRadius * fractionOfRadius)
-                * (1 - Mth.clamp(target.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE), 0, 1));
+                * (1 - Math.clamp(target.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE), 0, 1));
             if (strength <= 0) continue;
             pushed.add(target.getId());
             target.push(direction.scale(strength));

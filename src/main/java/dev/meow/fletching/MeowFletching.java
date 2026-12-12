@@ -17,7 +17,6 @@ import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.DispenserBlock;
 import net.minecraft.world.level.storage.loot.BuiltInLootTables;
 import net.minecraft.world.level.storage.loot.LootPool;
 import net.minecraft.world.level.storage.loot.entries.LootItem;
@@ -55,7 +54,7 @@ public final class MeowFletching implements ModInitializer {
             .persistent(net.minecraft.util.Unit.CODEC).networkSynchronized(StreamCodec.unit(net.minecraft.util.Unit.INSTANCE)).build());
     public static final DataComponentType<ArrowInlays> INLAYS = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE,
         Identifier.fromNamespaceAndPath(ID, "arrow_inlays"), DataComponentType.<ArrowInlays>builder()
-            .persistent(ArrowInlays.CODEC).networkSynchronized(ByteBufCodecs.fromCodec(ArrowInlays.CODEC)).build());
+            .persistent(ArrowInlays.CODEC).networkSynchronized(ByteBufCodecs.fromCodecTrusted(ArrowInlays.CODEC)).build());
     public static final DataComponentType<net.minecraft.util.Unit> BOOSTED_FLIGHT = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE,
         Identifier.fromNamespaceAndPath(ID, "boosted_flight"), DataComponentType.<net.minecraft.util.Unit>builder()
             .persistent(net.minecraft.util.Unit.CODEC).networkSynchronized(StreamCodec.unit(net.minecraft.util.Unit.INSTANCE)).build());
@@ -97,10 +96,10 @@ public final class MeowFletching implements ModInitializer {
             .persistent(Codec.intRange(1, Quiver.POCKETS)).networkSynchronized(ByteBufCodecs.VAR_INT).build());
     public static final DataComponentType<PocketOrder> POCKET_ORDER = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE,
         Identifier.fromNamespaceAndPath(ID, "pocket_order"), DataComponentType.<PocketOrder>builder()
-            .persistent(PocketOrder.CODEC).networkSynchronized(ByteBufCodecs.fromCodec(PocketOrder.CODEC)).build());
+            .persistent(PocketOrder.CODEC).networkSynchronized(ByteBufCodecs.fromCodecTrusted(PocketOrder.CODEC)).build());
     public static final DataComponentType<QuiverPaint> QUIVER_PAINT = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE,
         Identifier.fromNamespaceAndPath(ID, "quiver_paint"), DataComponentType.<QuiverPaint>builder()
-            .persistent(QuiverPaint.CODEC).networkSynchronized(ByteBufCodecs.fromCodec(QuiverPaint.CODEC)).build());
+            .persistent(QuiverPaint.CODEC).networkSynchronized(ByteBufCodecs.fromCodecTrusted(QuiverPaint.CODEC)).build());
     public static final Item ANCIENT_QUIVER_CLASP = part("ancient_quiver_clasp");
     public static final QuiverItem QUIVER = quiver("quiver", 64);
     public static final QuiverItem COPPER_QUIVER = quiver("copper_quiver", 128);
@@ -129,7 +128,7 @@ public final class MeowFletching implements ModInitializer {
     }
 
     static ArrowItem arrow(String name) {
-        return Registry.register(BuiltInRegistries.ITEM, Identifier.fromNamespaceAndPath(ID, name), new ArrowItem(properties(name)));
+        return Registry.register(BuiltInRegistries.ITEM, Identifier.fromNamespaceAndPath(ID, name), new ArrowItem(properties(name).dispensed(net.minecraft.core.dispenser.DispenseBehaviorIds.DEFAULT_PROJECTILE)));
     }
 
     private static DataComponentType<net.minecraft.util.Unit> flight(String name) {
@@ -202,6 +201,8 @@ public final class MeowFletching implements ModInitializer {
                     if (upgrade != null) entries.accept(upgrade.upgrade(arrow).result());
                 }
             }).build());
+        // Arrow items register when ArrowParts loads; load it now, before the registries freeze.
+        ArrowParts.values();
         PayloadTypeRegistry.serverboundPlay().register(QuiverPriority.Update.TYPE, QuiverPriority.Update.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(QuiverPriority.Update.TYPE, (packet, context) ->
             context.player().setAttached(QuiverPriority.PREFERENCE, packet.priority()));
@@ -209,9 +210,6 @@ public final class MeowFletching implements ModInitializer {
         ServerPlayNetworking.registerGlobalReceiver(CycleQuiverPayload.TYPE, (packet, context) -> Quiver.cycle(context.player()));
         PayloadTypeRegistry.serverboundPlay().register(CycleQuiverSlotPayload.TYPE, CycleQuiverSlotPayload.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(CycleQuiverSlotPayload.TYPE, (packet, context) -> packet.apply(context.player()));
-        for (ArrowParts parts : ArrowParts.values()) {
-            if (parts.item != Items.ARROW) DispenserBlock.registerProjectileBehavior(parts.item);
-        }
         LootTableEvents.MODIFY.register((key, table, source, registries) -> {
             Item pattern = null;
             if (key.equals(BuiltInLootTables.NETHER_BRIDGE)) pattern = EMBER_PATTERN;

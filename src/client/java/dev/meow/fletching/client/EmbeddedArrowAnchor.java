@@ -58,8 +58,8 @@ public record EmbeddedArrowAnchor(List<ModelPart> chain, Vec3 point, float yaw, 
                 if (intersects && !crosses) return;
                 // Vanilla's projectile margin can register a grazing hit just outside the visible model.
                 var contact = box.contains(local) ? local : entry.orElseGet(() -> new Vec3(
-                    Mth.clamp(local.x, box.minX, box.maxX), Mth.clamp(local.y, box.minY, box.maxY),
-                    Mth.clamp(local.z, box.minZ, box.maxZ)));
+                    Math.clamp(local.x, box.minX, box.maxX), Math.clamp(local.y, box.minY, box.maxY),
+                    Math.clamp(local.z, box.minZ, box.maxZ)));
                 float offset = pose.pose().transformPosition(contact.toVector3f()).distanceSquared(point);
                 if (crosses == intersects && offset >= distance) return;
                 intersects = crosses;
