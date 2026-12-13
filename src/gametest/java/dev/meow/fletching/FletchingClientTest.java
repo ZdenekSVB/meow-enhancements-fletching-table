@@ -340,18 +340,19 @@ public final class FletchingClientTest implements FabricClientGameTest {
             context.clickScreenButton("Quiver");
             world.getServer().waitFor(server -> ((FletchingMenu) server.getPlayerList().getPlayers().getFirst().containerMenu).quiversTab());
             checkTableCenter(context);
-            int[] original = context.computeOnClient(client -> new int[]{client.getWindow().getWidth(),
-                client.getWindow().getHeight(), client.gui.screen().width});
-            context.getInput().resizeWindow(257, 280);
-            context.waitFor(client -> client.gui.screen().width < original[2]);
+            // A small screen is laid out directly: resizing a window that was never shown loses the GPU device.
+            int[] original = context.computeOnClient(client -> new int[]{client.gui.screen().width, client.gui.screen().height});
+            context.runOnClient(client -> client.gui.screen().resize(257, 280));
+            context.waitFor(client -> client.gui.screen().width == 257);
             checkTableCenter(context);
             context.clickScreenButton("Ammo");
             world.getServer().waitFor(server -> !((FletchingMenu) server.getPlayerList().getPlayers().getFirst().containerMenu).quiversTab());
             checkTableCenter(context);
             context.clickScreenButton("Quiver");
             world.getServer().waitFor(server -> ((FletchingMenu) server.getPlayerList().getPlayers().getFirst().containerMenu).quiversTab());
-            context.getInput().resizeWindow(original[0], original[1]);
-            context.waitFor(client -> client.gui.screen().width == original[2]);
+            checkTableCenter(context);
+            context.runOnClient(client -> client.gui.screen().resize(original[0], original[1]));
+            context.waitFor(client -> client.gui.screen().width == original[0]);
             checkTableCenter(context);
             world.getServer().runOnServer(server -> {
                 var menu = server.getPlayerList().getPlayers().getFirst().containerMenu;
@@ -660,7 +661,10 @@ public final class FletchingClientTest implements FabricClientGameTest {
                 if (!(net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent.create(image)
                     instanceof dev.meow.fletching.client.QuiverPreview)) throw new AssertionError("Graphical quiver tooltip is missing");
                 var tooltipContext = net.minecraft.world.item.Item.TooltipContext.of(client.level);
-                var lines = quiver.getTooltipLines(tooltipContext, client.player, net.minecraft.world.item.TooltipFlag.NORMAL);
+                // Other mods may add lines of their own (the mod name, Shulker Box Tooltip's key hint): only ours are checked.
+                var lines = quiver.getTooltipLines(tooltipContext, client.player, net.minecraft.world.item.TooltipFlag.NORMAL).stream()
+                    .filter(line -> !line.getString().contains("Meow Enhancements") && !line.toString().contains("shulkerboxtooltip."))
+                    .toList();
                 if (lines.size() != 2 || !lines.getFirst().getString().equals(quiver.getHoverName().getString())
                     || !lines.get(1).getString().equals("Manual selection"))
                     throw new AssertionError("Expected the quiver name and manual selection mode: " + lines);

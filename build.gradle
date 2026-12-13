@@ -2,7 +2,7 @@ plugins {
     id 'net.fabricmc.fabric-loom' version '1.20.2'
 }
 
-version = '1.13.0-preview.6+26.4'
+version = '1.13.0-preview.7+26.4'
 group = 'dev.meow.fletching'
 
 loom {
@@ -53,7 +53,8 @@ dependencies {
     // test instance meow-kompatibilita (jars in ../.meow-tools/testmods-26.4, outside the repo).
     if (project.hasProperty('withMods')) {
         // Formations turns on its structure-editing tools in a development run and they crash there; players never run them.
-        gametestRuntimeOnly fileTree(dir: '../.meow-tools/testmods-26.4', include: '*.jar', exclude: 'formations-*.jar')
+        gametestRuntimeOnly fileTree(dir: '../.meow-tools/testmods-26.4', include: '*.jar',
+            exclude: ['formations-*.jar'] + (project.findProperty('skipMods') ?: '').tokenize(','))
         gametestRuntimeOnly 'mezz.jei:jei-26.4-fabric:32.3.0.7'
         gametestRuntimeOnly 'com.terraformersmc:modmenu:22.0.0-rc.1'
     }

@@ -84,12 +84,14 @@ public final class FletchingScreen extends AbstractContainerScreen<FletchingMenu
     // ---------- widgets ----------
 
     /** A wooden control drawn by the screen. Tooltips come from {@link #tip} so they follow live state. */
-    /** The page tabs hang left of the board; item list overlays such as JEI keep clear of them. */
+    /** The page tabs hang left of the board and the inlay note right of it; item list overlays such as JEI keep clear of them. */
     public List<net.minecraft.client.renderer.Rect2i> extraAreas() {
         var areas = new ArrayList<net.minecraft.client.renderer.Rect2i>();
         for (var tab : tabs) {
             if (tab != null) areas.add(new net.minecraft.client.renderer.Rect2i(tab.getX(), tab.getY(), tab.getWidth(), tab.getHeight()));
         }
+        // The inlay note hangs right of the board: JEI must not draw its item list over it or take its scrolling.
+        if (pageOpen(FletchingMenu.INLAYS_TAB)) areas.add(new net.minecraft.client.renderer.Rect2i(leftPos + NOTE_X, topPos + NOTE_Y, NOTE_W, noteHeight()));
         return areas;
     }
 

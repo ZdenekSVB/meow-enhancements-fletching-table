@@ -17,6 +17,7 @@ Stav k 13. 12. 2026, Minecraft 26.4 Fabric. Pravidla pro celou sérii jsou ve St
 | Friends and Foes | 1.13.0-preview.6 | illusioner v `meow_fletching:raider_archers` (POP P7) |
 | Controlify | 1.13.0-preview.6 | body přichycení kurzoru u tlačítek stolu (POP P8) |
 | Testovací instance | 1.13.0-preview.6 | `./gradlew runClientGameTest -PwithMods`: klientský test se všemi 5 Meow mody a mody z instance meow-kompatibilita (POP P9–P13) |
+| JEI a Item Scroller | 1.13.0-preview.7 | JEI nepřekrývá lístek s vložkami (`extraAreas`), Alt + kolečko nad toulcem jde přednostně toulci (`QuiverScrollFirstMixin`); celý klientský test s `-PwithMods` prošel |
 
 ## Čeká na výběr (kód KOMPAT, artifact „Kompatibilita s dalšími mody“)
 

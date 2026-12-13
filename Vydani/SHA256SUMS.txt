@@ -37,3 +37,4 @@ e682ea9cf191c7676a144a997640e136705c182af09ec7ea2f28a8edcbef71c0  meow-fletching
 414becc1bd21e0efc8e83380a090542e55281a162fd1d0a969ce8d6e4a51589a  meow-fletching-table-1.13.0-preview.4+26.4.jar
 51d8ff86539074c7cd1938a4e9a804202331303ccb6622ed1429a8eb477081dc  meow-fletching-table-1.13.0-preview.5+26.4.jar
 e04f82cb4572cb3c3b6c206350f05a5b2ba09ca2419f617dab2ab044a3d42484  meow-fletching-table-1.13.0-preview.6+26.4.jar
+092a9df2acf3cb2f2323985e3c733cc11a82cfb991e816242973e45c1a785419  meow-fletching-table-1.13.0-preview.7+26.4.jar

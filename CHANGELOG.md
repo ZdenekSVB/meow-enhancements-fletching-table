@@ -2,6 +2,13 @@
 
 Nové číslo verze dostává větší herní změna nebo ucelená sada funkcí. Drobné úpravy textů a vzhledu sbíráme do příštího vydání.
 
+## 1.13.0-preview.7 · oprava s JEI a Item Scrollerem
+
+- **JEI:** seznam předmětů JEI už nepřekrývá lístek s vložkami na stránce Vylepšení a nebere mu kolečko myši.
+- **Item Scroller (a další mody, které berou kolečko v inventáři):** Alt + kolečko nad toulcem přepne přihrádku a nic jiného. Dřív Item Scroller zároveň vytáhl šíp z přihrádky.
+- **Dokumentace:** nový soubor `Dokumentace/funkce.md` popisuje všechny funkce, jak se chovají s jinými mody a s ostatními Meow mody.
+- **Test se všemi mody:** klientský test běží i s 52 oblíbenými mody z testovací instance (`-PwithMods`).
+
 ## 1.13.0-preview.6 · oblíbené mody
 
 - **Shulker Box Tooltip:** toulec ukazuje své přihrádky v jeho náhledu a vybraná přihrádka je zvýrazněná. Bez tohoto modu zůstává náš náhled.
