@@ -2,7 +2,7 @@ plugins {
     id 'net.fabricmc.fabric-loom' version '1.20.2'
 }
 
-version = '1.13.0-preview.8+26.4'
+version = '1.13.0-preview.9+26.4'
 group = 'dev.meow.fletching'
 
 loom {
@@ -55,6 +55,7 @@ dependencies {
     // Iris and LambDynamicLights APIs for RenderCompatClientTest.
     gametestCompileOnly 'maven.modrinth:iris:1.12.4+26.4-fabric'
     gametestCompileOnly 'dev.lambdaurora.lambdynamiclights:lambdynamiclights-api:4.14.0+26.4'
+    gametestCompileOnly 'mezz.jei:jei-26.4-common-api:32.3.0.7'
     // ./gradlew runClientGameTest -Pshaders: only Sodium, Iris with Complementary and LambDynamicLights (the whole test
     // instance crashes Complementary in Sodium's shadow pass, seen in Mob Variants on 2026-12-13).
     if (project.hasProperty('shaders')) {
@@ -69,6 +70,12 @@ dependencies {
             exclude: ['formations-*.jar'] + (project.findProperty('skipMods') ?: '').tokenize(','))
         gametestRuntimeOnly 'mezz.jei:jei-26.4-fabric:32.3.0.7'
         gametestRuntimeOnly 'com.terraformersmc:modmenu:22.0.0-rc.1'
+    }
+    // ./gradlew runGameTest -Psolo: only the mods of ../.meow-tools/testmods-26.4-solo, which cannot load beside the whole
+    // test pack (OmniCrossbow validates its data while other registries still load in parallel and fails there).
+    if (project.hasProperty('solo')) {
+        gametestRuntimeOnly fileTree(dir: '../.meow-tools/testmods-26.4-solo', include: '*.jar')
+        gametestRuntimeOnly fileTree(dir: '../.meow-tools/testmods-26.4', include: 'fabric-language-kotlin-*.jar')
     }
     implementation 'net.fabricmc:fabric-loader:0.20.1'
     implementation 'net.fabricmc.fabric-api:fabric-api:0.169.3+26.4'

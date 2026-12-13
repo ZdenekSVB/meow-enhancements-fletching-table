@@ -22,10 +22,13 @@ Stav k 13. 12. 2026, Minecraft 26.4 Fabric. Pravidla pro celou sérii jsou ve St
 | LambDynamicLights (K6) | 1.13.0-preview.8 | ohnivý dřík 8, Žhavá stopa 12, žárová letka 10, v ruce i za letu (`DynamicLightsPlugin`) |
 | Sodium, Iris, Lithium (K5) | 1.13.0-preview.8 | `RenderCompatClientTest`: `-Pshaders` (Sodium, Iris + Complementary), `-PwithMods` (celá instance bez shaderů) |
 | Mouse Tweaks, Item Scroller, Shulker Box Tooltip (K7, K8) | 1.13.0-preview.7 | ověřeno klientským testem s `-PwithMods`, napojení na SBT od preview.6 |
+| JEI Trades ve hře (K3) | 1.13.0-preview.9 | snímek `jei-trades-clasp`: úroveň V, 24 smaragdů → prastará spona, i se všemi mody |
+| OmniCrossbow (K10) | 1.13.0-preview.9 | kuše bez Omni střílí naši munici (`PayloadSpawnMixin`), s Omni rozhoduje OmniCrossbow; test `-Psolo` |
+| Real Arrow Tip, Multi Tools (K10) | 1.13.0-preview.9 | bez úprav: náš nasazený šíp kreslíme my, slizový luk náš šíp nebere; testy v `-PwithMods` |
 
 ## K10 luky a kuše z jiných modů
 
-Pro 26.4 skoro žádný mod s luky nevyšel (Modrinth 13. 12. 2026). Nejbližší kandidáti k testu: Real Arrow Tip (šíp v luku, jako náš nasazený šíp), OmniCrossbow (předměty z kuše, jako naše munice do kuše), Multi Tools (luk v multinástroji). Čeká na stažení do testovací složky.
+Pro 26.4 skoro žádný mod s luky nevyšel (Modrinth 13. 12. 2026). Vyzkoušené v 1.13.0-preview.9: Real Arrow Tip, OmniCrossbow, Multi Tools (+ TokorotenSlime), viz tabulka výše. Real Arrow Tip, Multi Tools a JEI Trades jsou ve společné složce `../.meow-tools/testmods-26.4`, OmniCrossbow v `testmods-26.4-solo`, protože s celou sadou nenačte svá data (jeho chyba). Další luky a kuše pro 26.4 přidat, až vyjdou.
 
 ## Možná později (pro 26.4 zatím nevyšlo)
 

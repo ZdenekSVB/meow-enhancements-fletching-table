@@ -99,6 +99,7 @@ public final class RenderCompatClientTest implements FabricClientGameTest {
                 check("Blaze vane arrow in flight", entities.getLuminance(client.level.getEntity(ids[2])), ArrowGlow.BLAZE_VANE);
             });
             context.waitTicks(40);
+            jeiTrades(context);
             shoot(context, world, "sodium");
 
             if (shaders) {
@@ -110,6 +111,20 @@ public final class RenderCompatClientTest implements FabricClientGameTest {
                 context.waitTicks(20);
             }
         }
+    }
+
+    /** With JEI Trades: the recipe screen for the ancient quiver clasp shows the master fletcher's bonus trade. */
+    private static void jeiTrades(ClientGameTestContext context) {
+        if (!net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("jeitrades")) return;
+        context.waitFor(client -> JeiCatcher.ready(), 20 * 60);
+        context.runOnClient(client -> JeiCatcher.showRecipesFor(new ItemStack(MeowFletching.ANCIENT_QUIVER_CLASP)));
+        context.waitTicks(20);
+        context.runOnClient(client -> {
+            if (client.gui.screen() == null) throw new AssertionError("JEI did not open a recipe screen for the clasp");
+        });
+        context.takeScreenshot("jei-trades-clasp");
+        context.runOnClient(client -> client.gui.setScreen(null));
+        context.waitTicks(5);
     }
 
     /** One picture with the loaded crossbow, then one with the drawn bow and its nocked Ember Trail arrow. */

@@ -1,6 +1,6 @@
 # Fletching Table – funkce a chování
 
-Dokument podle bodu 3.8 Standardu série popisuje celkový stav modu (Minecraft 26.4, verze 1.13.0-preview.8) a mění se ve stejném commitu jako kód.
+Dokument podle bodu 3.8 Standardu série popisuje celkový stav modu (Minecraft 26.4, verze 1.13.0-preview.9) a mění se ve stejném commitu jako kód.
 
 ## Funkce bez dalších modů
 
@@ -125,13 +125,17 @@ Každý cizí mod je volitelný (`suggests` ve `fabric.mod.json`, API jen `compi
 | Formations (`formationsoverworld`, `formationsnether`) | čarodějnická věž Průraz, kamenná věž Boční vítr, blackstone hrad a dům v Netheru Žhavá stopa, 30 % (zatím nefunkční, viz níže) | totéž | `StructureLoot` | `ModCompatTest.structureChestsGetThemedPatterns` | 1.13.0-preview.6 |
 | Towers of the Wild (`totw_modded`) | truhly věží Boční vítr, 30 % | totéž | `StructureLoot` | `ModCompatTest.structureChestsGetThemedPatterns` | 1.13.0-preview.6 |
 | Mody s peřím, provázkem a kůží (tagy `c:`) | recepty pírek, toulců a plánků berou `#c:feathers`, `#c:strings`, `#c:leathers` | data: recepty | `data/meow_fletching/recipe/*.json` | `FletchingGameTest.leatherQuiverRecipe`, `ArrowUpgradeTest.dimensionalFeathersRecipesAndParts` (vanilla předměty) | 1.13.0-preview.5 |
-| JEI Trades (`jeitrades`) | ukáže i mistrovský bonus šípaře (vzory hrotu, sponu) u úrovně Mistr, protože čte obchody z dat | data: bonusy v tagu `minecraft:fletcher/level_5` | `MasterFletcherTrade.specialties`, `MasterSpecialtyCondition` | `FletchingGameTest.masterFletcherPatternAndClasp` (data, která JEI Trades čte) | 1.13.0-preview.8 |
+| JEI Trades (`jeitrades`) | ukáže i mistrovský bonus šípaře (vzory hrotu, sponu) u úrovně Mistr, protože čte obchody z dat | data: bonusy v tagu `minecraft:fletcher/level_5` | `MasterFletcherTrade.specialties`, `MasterSpecialtyCondition` | `FletchingGameTest.masterFletcherPatternAndClasp` (data, která JEI Trades čte), `RenderCompatClientTest` (snímek `jei-trades-clasp` s `-PwithMods`) | 1.13.0-preview.8 |
 | LambDynamicLights (`lambdynlights`) | svítí šíp s ohnivým dříkem (8), se Žhavou stopou (12) a se žárovou letkou (10) v ruce, na zemi i za letu; ve vodě ne | entrypoint `lambdynlights:initializer` | `client/compat/DynamicLightsPlugin`, `ArrowGlow`, `ArrowAppearance.meow$glow` | `RenderCompatClientTest` (`-Pshaders`, `-PwithMods`) | 1.13.0-preview.8 |
 | Sodium, Iris, Lithium | zabodnuté šípy, náklad kuše a nasazený šíp v luku se kreslí stejně, i se shadery Complementary | nic, jen test | – | `RenderCompatClientTest` (`-Pshaders`: Sodium, Iris + Complementary; `-PwithMods`: celá testovací instance bez shaderů) | 1.13.0-preview.8 |
+| OmniCrossbow (`omnicrossbow`) | kuše bez jejich očarování Omni střílí naši munici (nástroje, barviva, pochodně…) jako dřív; s Omni rozhoduje OmniCrossbow, co nabitý předmět udělá | priorita mixinu na `ProjectileWeaponItem.shoot` | `PayloadSpawnMixin`, `CrossbowPayload.omniEnchanted` | `ModCompatTest.omniCrossbowKeepsOurPayload` (`runGameTest -Psolo`) | 1.13.0-preview.9 |
+| Real Arrow Tip (`real-arrow-tip`) | nasazený šíp z Fletchingu v luku i kuši kreslí Fletching, vanilla šípy s lektvarem Real Arrow Tip | nic | `NockedItemRendererMixin` | `RenderCompatClientTest` (`-PwithMods`) | 1.13.0-preview.9 |
+| Multi Tools (`ts_multitools`) | jejich slizový luk střílí vlastní šípy zdarma, naše šípy ani toulec nebere | nic | – | `ModCompatTest.multiToolsSlimeBowLeavesOurArrows` | 1.13.0-preview.9 |
 | Mody s nástroji do kuše | další nástroje jdou nabít do kuše | tag `meow_fletching:crossbow_tools` | `CrossbowPayload.isTool` | `PayloadTest.taggedToolsAndOres` | 1.6.1 |
 
 Klientský test se všemi 5 Meow mody a mody z instance meow-kompatibilita: `./gradlew runClientGameTest -PwithMods` (od 1.13.0-preview.6).
 Test vykreslování se shadery: `./gradlew runClientGameTest -Pshaders` (Sodium, Iris s Complementary z `../.meow-tools/shaderpacks`, LambDynamicLights; od 1.13.0-preview.8).
+Serverový test s mody, které se všemi ostatními nenačtou (`../.meow-tools/testmods-26.4-solo`, teď OmniCrossbow): `./gradlew runGameTest -Psolo` (od 1.13.0-preview.9).
 
 **Známé problémy a co se úmyslně nemění**
 
@@ -141,6 +145,8 @@ Test vykreslování se shadery: `./gradlew runClientGameTest -Pshaders` (Sodium,
 - Se Shulker Box Tooltip ukazuje toulec přihrádky v náhledu SBT, vybraná je zvýrazněná; bez něj zůstává náš náhled.
 - Item Scroller (přes malilib) bere kolečko myši hned na začátku `MouseHandler.onScroll`. Alt + kolečko nad toulcem proto zpracuje Fletching dřív (`QuiverScrollFirstMixin`), jinak by Item Scroller zároveň vytáhl šíp z přihrádky. Opraveno od 1.13.0-preview.7, hlídá `FletchingClientTest.runTest` s `-PwithMods`.
 - Shader Complementary padá ve stínovém průchodu Sodia, když běží celá testovací instance („Missing uniform SkySampler“, viděno v Mob Variants); se samotným Sodium a Iris funguje. Shadery se proto testují v `-Pshaders`, ne v `-PwithMods`.
+- OmniCrossbow 1.1.6 kontroluje svá data (`OmniUtil.holderValidatorForContext`), zatímco hra ještě souběžně načítá ostatní registry. S mnoha mody to nestihne a svět se nenačte („unbound value omnicrossbow:intangible“). Je to chyba OmniCrossbow, proto leží v `testmods-26.4-solo` a testuje se zvlášť s `-Psolo`.
+- `runGameTest -PwithMods` (serverové testy se všemi mody) nejde: Xaero lib padá při startu testovacího serveru („Registry is not frozen yet“). Se všemi mody se proto testuje jen klient.
 - Mouse Tweaks a Item Scroller (K7) a Shulker Box Tooltip (K8) hlídá celý klientský test s `-PwithMods` (přetahování, kolečko, náhled toulce); vlastní napojení na ně není potřeba.
 - Peří z jiných modů (`c:feathers`) platí jen v receptech na ponku; šípařský stůl bere jako celé pírko jen vanilla pírko (`FletchingBatch.wholeFeather`).
 
@@ -155,8 +161,7 @@ Test vykreslování se shadery: `./gradlew runClientGameTest -Pshaders` (Sodium,
 
 Plán: [`../Vydani/kompatibilita-plan.md`](../Vydani/kompatibilita-plan.md)
 
-Rozhodnuto (KOMPAT „vše co má smysl“, 13. 12. 2026): K3, K5, K6, K7, K8 hotové v 1.13.0-preview.8.
-- K10 luky a kuše z jiných modů: pro 26.4 skoro žádné mody s luky nevyšly. Nejbližší jsou Real Arrow Tip (ukazuje šíp v luku, jako náš nasazený šíp), OmniCrossbow (střílí předměty z kuše, jako naše munice do kuše) a Multi Tools (luk v multinástroji); test s nimi čeká na stažení.
+Rozhodnuto (KOMPAT „vše co má smysl“, 13. 12. 2026): K3, K5, K6, K7, K8 hotové v 1.13.0-preview.8, K10 v 1.13.0-preview.9.
 - K1 EMI, K2 REI, K9 Accessories: až vyjdou pro 26.4.
 
 Možná později (pro 26.4 zatím nevyšlo):

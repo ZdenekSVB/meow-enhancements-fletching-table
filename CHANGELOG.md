@@ -2,6 +2,12 @@
 
 Nové číslo verze dostává větší herní změna nebo ucelená sada funkcí. Drobné úpravy textů a vzhledu sbíráme do příštího vydání.
 
+## 1.13.0-preview.9 · luky a kuše z jiných modů
+
+- **OmniCrossbow:** kuše bez jejich očarování Omni dál střílí naši munici (nástroje, barviva, pochodně a další) tak jako dřív. Dosud ji OmniCrossbow přebíjel svými střelami. S Omni rozhoduje OmniCrossbow.
+- **Real Arrow Tip, Multi Tools:** vyzkoušené, fungují bez úprav. Náš šíp v luku kreslíme my, slizový luk z Multi Tools naše šípy ani toulec nebere.
+- **JEI Trades:** ověřené ve hře, mistrovský bonus šípaře (prastará spona, vzory hrotu) je vidět u úrovně V.
+
 ## 1.13.0-preview.8 · svítící šípy, obchody v datech, shadery
 
 - **LambDynamicLights:** šípy s ohnivým dříkem svítí v ruce i za letu jako ohnivá tyč, se Žhavou stopou jasněji. Svítí i šíp se žárovou letkou. Ve vodě světlo zhasne.

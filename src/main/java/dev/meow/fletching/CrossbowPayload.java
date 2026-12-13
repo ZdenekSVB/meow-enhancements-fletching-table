@@ -59,6 +59,13 @@ public final class CrossbowPayload extends ThrowableItemProjectile {
         return PAID_CREATIVE_TOOL.isBound() && player.getMainHandItem() == PAID_CREATIVE_TOOL.get();
     }
 
+    /** A crossbow with OmniCrossbow's Omni enchantment: there OmniCrossbow decides what a loaded item does. */
+    public static boolean omniEnchanted(ItemStack weapon) {
+        for (var enchantment : weapon.getEnchantments().keySet())
+            if (enchantment.is(net.minecraft.resources.Identifier.fromNamespaceAndPath("omnicrossbow", "omni"))) return true;
+        return false;
+    }
+
     public static boolean supports(ItemStack stack) {
         return isTool(stack) || stack.has(DataComponents.DYE) || stack.is(Items.GOLDEN_DANDELION)
             || stack.is(Items.TRIAL_KEY) || stack.is(Items.OMINOUS_TRIAL_KEY) || stack.is(Items.TORCH)
