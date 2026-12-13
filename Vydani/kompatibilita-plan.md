@@ -10,6 +10,13 @@ Stav k 13. 12. 2026, Minecraft 26.4 Fabric. Pravidla pro celou sérii jsou ve St
 | Jade, WTHIT | 1.13.0-preview.5 | stůl: počet vzorů a vložené plánky; mob: počet zabodnutých šípů |
 | Cloth Config + Mod Menu | 1.12 | obrazovka nastavení (Cloth Config přibalený) |
 | Tagy `c:` | 1.13.0-preview.5 | recepty berou `c:feathers`, `c:strings`, `c:leathers` |
+| Shulker Box Tooltip | 1.13.0-preview.6 | náhled přihrádek toulce (POP P1) |
+| Farmer's Delight | 1.13.0-preview.6 | nůž (`c:tools/knife`) místo meče na stole (POP P2) |
+| Stavby: Dungeons and Taverns, Moog's, Formations, Towers of the Wild | 1.13.0-preview.6 | vzory v truhlách podle tématu, `StructureLoot` (POP P4) |
+| Advanced Netherite | 1.13.0-preview.6 | jejich krumpáče v `meow_fletching:netherite_pickaxes` (POP P6) |
+| Friends and Foes | 1.13.0-preview.6 | illusioner v `meow_fletching:raider_archers` (POP P7) |
+| Controlify | 1.13.0-preview.6 | body přichycení kurzoru u tlačítek stolu (POP P8) |
+| Testovací instance | 1.13.0-preview.6 | `./gradlew runClientGameTest -PwithMods`: klientský test se všemi 5 Meow mody a mody z instance meow-kompatibilita (POP P9–P13) |
 
 ## Čeká na výběr (kód KOMPAT, artifact „Kompatibilita s dalšími mody“)
 

@@ -17,7 +17,7 @@ abstract class MobAmmoMixin {
         if (!vanilla.is(Items.ARROW) || mob.level().isClientSide() || vanilla == mob.getOffhandItem() || vanilla == mob.getMainHandItem())
             return vanilla;
         if (mob.getType() == EntityTypes.SKELETON) return MobArrows.choose(mob.getRandom(), false);
-        if (mob.getType() == EntityTypes.PILLAGER) return MobArrows.choose(mob.getRandom(), true);
+        if (mob.typeHolder().is(MobArrows.RAIDER_ARCHERS)) return MobArrows.choose(mob.getRandom(), true);
         return vanilla;
     }
 }

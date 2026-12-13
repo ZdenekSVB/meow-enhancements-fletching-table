@@ -2,7 +2,7 @@ plugins {
     id 'net.fabricmc.fabric-loom' version '1.20.2'
 }
 
-version = '1.13.0-preview.5+26.4'
+version = '1.13.0-preview.6+26.4'
 group = 'dev.meow.fletching'
 
 loom {
@@ -29,7 +29,7 @@ repositories {
     maven { url = 'https://maven.terraformersmc.com/releases/' }
     maven {
         url = 'https://maven.blamejared.com/'
-        content { includeGroup 'mezz.jei' }
+        content { includeGroup 'mezz.jei'; includeGroup 'net.mezzdev.config' }
     }
     // Jade and WTHIT come from Modrinth's maven; both are optional at runtime.
     maven { url = 'https://api.modrinth.com/maven' ; content { includeGroup 'maven.modrinth' } }
@@ -47,6 +47,16 @@ dependencies {
     // Jade and WTHIT: the same lines under the crosshair, shown only when the player has one of them.
     compileOnly 'maven.modrinth:jade:26.4.1+fabric'
     compileOnly 'maven.modrinth:wthit:fabric-22.1.0'
+    compileOnly 'maven.modrinth:shulkerboxtooltip:5.4.4+26.4-fabric'
+    compileOnly 'maven.modrinth:controlify:4.1.0+mc26.4'
+    // ./gradlew runClientGameTest -PwithMods: the client test runs beside the other four Meow mods and the mods of the
+    // test instance meow-kompatibilita (jars in ../.meow-tools/testmods-26.4, outside the repo).
+    if (project.hasProperty('withMods')) {
+        // Formations turns on its structure-editing tools in a development run and they crash there; players never run them.
+        gametestRuntimeOnly fileTree(dir: '../.meow-tools/testmods-26.4', include: '*.jar', exclude: 'formations-*.jar')
+        gametestRuntimeOnly 'mezz.jei:jei-26.4-fabric:32.3.0.7'
+        gametestRuntimeOnly 'com.terraformersmc:modmenu:22.0.0-rc.1'
+    }
     implementation 'net.fabricmc:fabric-loader:0.20.1'
     implementation 'net.fabricmc.fabric-api:fabric-api:0.169.3+26.4'
 }

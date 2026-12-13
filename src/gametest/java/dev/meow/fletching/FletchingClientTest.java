@@ -906,7 +906,9 @@ public final class FletchingClientTest implements FabricClientGameTest {
                 if (!name.equals(choice)) continue;
                 FletchingConfig.local().client.quiverPriority = priority;
                 FletchingConfig.save();
-                net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new QuiverPriority.Update(priority));
+                // Outside a world the mod sends the choice itself on join (QuiverSettings.sync).
+                if (net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.canSend(QuiverPriority.Update.TYPE))
+                    net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new QuiverPriority.Update(priority));
             }
         });
         context.waitTicks(2);

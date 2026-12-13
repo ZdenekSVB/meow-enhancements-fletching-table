@@ -93,6 +93,16 @@ public final class FletchingScreen extends AbstractContainerScreen<FletchingMenu
         return areas;
     }
 
+    /** Centres of the wooden controls and of the inlay note, where a gamepad cursor (Controlify) should snap. */
+    public List<int[]> snapPoints() {
+        var points = new ArrayList<int[]>();
+        for (var peg : pegs) {
+            if (peg.isVisible() && peg.isActive()) points.add(new int[] {peg.getX() + peg.getWidth() / 2, peg.getY() + peg.getHeight() / 2});
+        }
+        if (pageOpen(FletchingMenu.INLAYS_TAB)) points.add(new int[] {leftPos + NOTE_X + NOTE_W / 2, topPos + NOTE_Y + noteHeight() / 2});
+        return points;
+    }
+
     private final class Peg extends Button {
         private final Draw draw;
         private final Supplier<List<Component>> tip;

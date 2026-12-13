@@ -8,7 +8,6 @@ import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.skeleton.AbstractSkeleton;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
@@ -20,6 +19,9 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
 
 public final class MobArrows {
+    /** Pillagers and other illager archers (also Friends and Foes' illusioner) shoot the raiders' arrow mix. */
+    public static final net.minecraft.tags.TagKey<net.minecraft.world.entity.EntityType<?>> RAIDER_ARCHERS = net.minecraft.tags.TagKey.create(
+        net.minecraft.core.registries.Registries.ENTITY_TYPE, net.minecraft.resources.Identifier.fromNamespaceAndPath(MeowFletching.ID, "raider_archers"));
     private static final AttachmentType<ItemStackTemplate> LAST_SHOT = AttachmentRegistry.create(
         Identifier.fromNamespaceAndPath(MeowFletching.ID, "last_mob_arrow"),
         builder -> builder.persistent(ItemStackTemplate.CODEC));
@@ -79,7 +81,7 @@ public final class MobArrows {
                 if (Quiver.isArrow(ammo)) return lootCopy(ammo);
             }
         }
-        if (mob.getType() == EntityTypes.PILLAGER) return choose(mob.getRandom(), true);
+        if (mob.typeHolder().is(RAIDER_ARCHERS)) return choose(mob.getRandom(), true);
         return ItemStack.EMPTY;
     }
 

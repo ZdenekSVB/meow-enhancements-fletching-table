@@ -219,6 +219,11 @@ public final class MeowFletching implements ModInitializer {
                 table.withPool(LootPool.lootPool().when(LootItemRandomChanceCondition.randomChance(0.30f))
                     .add(LootItem.lootTableItem(pattern)));
             }
+            Item modded = StructureLoot.pattern(key.identifier().toString());
+            if (modded != null) {
+                table.withPool(LootPool.lootPool().when(LootItemRandomChanceCondition.randomChance(0.30f))
+                    .add(LootItem.lootTableItem(modded)));
+            }
             if (key.equals(BuiltInLootTables.PILLAGER_OUTPOST)) {
                 table.withPool(LootPool.lootPool().when(LootItemRandomChanceCondition.randomChance(0.35f))
                     .add(LootItem.lootTableItem(PIERCING_PATTERN)));

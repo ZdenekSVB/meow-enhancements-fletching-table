@@ -2,6 +2,15 @@
 
 Nové číslo verze dostává větší herní změna nebo ucelená sada funkcí. Drobné úpravy textů a vzhledu sbíráme do příštího vydání.
 
+## 1.13.0-preview.6 · oblíbené mody
+
+- **Shulker Box Tooltip:** toulec ukazuje své přihrádky v jeho náhledu a vybraná přihrádka je zvýrazněná. Bez tohoto modu zůstává náš náhled.
+- **Stavby z jiných modů:** vzory šípů leží i v truhlách Dungeons and Taverns, Moog's End, Voyager a Soaring Structures, Formations a Towers of the Wild. Tábory a pevnosti nájezdníků mají Průraz, netherové pevnosti Žhavou stopu, lodě a hrady v Endu Zásah trhlinou, věže a ostrovy na nebi Boční vítr. Šance je stejná jako u vanilla staveb (30 %).
+- **Farmer's Delight:** nůž zastane na stole meč při úpravě peří. Platí pro každý nůž ve skupině `c:tools/knife`.
+- **Advanced Netherite:** jejich netheritové krumpáče tvarují netheritové hroty jako netheritový krumpáč.
+- **Friends and Foes:** jejich illusioner střílí stejnou směs šípů jako pillager. Platí i pro vanilla illusionera.
+- **Controlify:** na ovladači kurzor ve stole skáče i na dřevěná tlačítka a na lístek s vložkami. Klávesy modu (přepínání přihrádek toulce) Controlify převezme sám.
+
 ## 1.13.0-preview.5 · Jade a WTHIT
 
 - S modem Jade nebo WTHIT uvidíš při pohledu na šípařský stůl, kolik vzorů v něm je a které plánky má vložené (Úložiště, Vylepšení, Toulec). Bez těchto modů se nic nemění.

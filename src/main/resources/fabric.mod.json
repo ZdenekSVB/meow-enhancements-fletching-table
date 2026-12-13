@@ -11,6 +11,8 @@
     "client": ["dev.meow.fletching.client.MeowFletchingClient"],
     "modmenu": ["dev.meow.fletching.client.FletchingModMenu"],
     "jei_mod_plugin": ["dev.meow.fletching.client.jei.FletchingJeiPlugin"],
+    "controlify": ["dev.meow.fletching.client.compat.ControlifyPlugin"],
+    "shulkerboxtooltip": ["dev.meow.fletching.compat.ShulkerBoxTooltipPlugin"],
     "jade": ["dev.meow.fletching.client.compat.JadePlugin"]
   },
   "mixins": [
@@ -28,6 +30,11 @@
     "jei": "*",
     "jade": "*",
     "wthit": "*",
-    "modmenu": "*"
+    "modmenu": "*",
+    "shulkerboxtooltip": "*",
+    "controlify": "*",
+    "farmersdelight": "*",
+    "advancednetherite": "*",
+    "friendsandfoes": "*"
   }
 }

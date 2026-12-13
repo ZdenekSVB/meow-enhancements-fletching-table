@@ -11,7 +11,8 @@ import net.minecraft.world.level.block.Blocks;
 
 public enum BenchTool {
     PICK(ItemTags.PICKAXES, Items.STONE_PICKAXE),
-    BLADE(ItemTags.SWORDS, Items.WOODEN_SWORD),
+    // Swords, and knives from other mods (Farmer's Delight) through #c:tools/knife.
+    BLADE(TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(MeowFletching.ID, "blades")), Items.WOODEN_SWORD),
     AXE(ItemTags.AXES, Items.WOODEN_AXE);
 
     private static final TagKey<Item> NETHERITE_PICKS = TagKey.create(Registries.ITEM,

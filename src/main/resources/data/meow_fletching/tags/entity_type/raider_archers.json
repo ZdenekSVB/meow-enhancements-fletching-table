@@ -1,0 +1,7 @@
+{
+  "values": [
+    "minecraft:pillager",
+    "minecraft:illusioner",
+    { "id": "friendsandfoes:illusioner", "required": false }
+  ]
+}
