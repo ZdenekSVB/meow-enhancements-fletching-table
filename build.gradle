@@ -2,7 +2,7 @@ plugins {
     id 'net.fabricmc.fabric-loom' version '1.20.2'
 }
 
-version = '1.13.0-preview.4+26.4'
+version = '1.13.0-preview.5+26.4'
 group = 'dev.meow.fletching'
 
 loom {
@@ -31,6 +31,8 @@ repositories {
         url = 'https://maven.blamejared.com/'
         content { includeGroup 'mezz.jei' }
     }
+    // Jade and WTHIT come from Modrinth's maven; both are optional at runtime.
+    maven { url = 'https://api.modrinth.com/maven' ; content { includeGroup 'maven.modrinth' } }
 }
 
 dependencies {
@@ -42,6 +44,9 @@ dependencies {
     // JEI support compiles against its API only; the plugin loads just when players install JEI.
     compileOnly 'mezz.jei:jei-26.4-common-api:32.3.0.7'
     compileOnly 'mezz.jei:jei-26.4-fabric-api:32.3.0.7'
+    // Jade and WTHIT: the same lines under the crosshair, shown only when the player has one of them.
+    compileOnly 'maven.modrinth:jade:26.4.1+fabric'
+    compileOnly 'maven.modrinth:wthit:fabric-22.1.0'
     implementation 'net.fabricmc:fabric-loader:0.20.1'
     implementation 'net.fabricmc.fabric-api:fabric-api:0.169.3+26.4'
 }

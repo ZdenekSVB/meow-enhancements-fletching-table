@@ -8,7 +8,7 @@
   ],
   "key": {
     "I": "minecraft:blaze_powder",
-    "F": "minecraft:feather"
+    "F": "#c:feathers"
   },
   "result": {
     "id": "meow_fletching:blaze_feather",

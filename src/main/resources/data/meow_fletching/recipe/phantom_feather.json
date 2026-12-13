@@ -8,7 +8,7 @@
   ],
   "key": {
     "I": "minecraft:phantom_membrane",
-    "F": "minecraft:feather"
+    "F": "#c:feathers"
   },
   "result": {
     "id": "meow_fletching:phantom_feather",

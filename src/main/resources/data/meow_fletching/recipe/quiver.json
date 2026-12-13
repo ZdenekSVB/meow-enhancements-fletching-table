@@ -7,8 +7,8 @@
     "LLL"
   ],
   "key": {
-    "L": "minecraft:leather",
-    "S": "minecraft:string",
+    "L": "#c:leathers",
+    "S": "#c:strings",
     "B": {
       "fabric:type": "fabric:components",
       "base": "#minecraft:bundles",

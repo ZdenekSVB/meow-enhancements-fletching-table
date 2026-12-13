@@ -8,7 +8,7 @@
   ],
   "key": {
     "I": "minecraft:popped_chorus_fruit",
-    "F": "minecraft:feather"
+    "F": "#c:feathers"
   },
   "result": {
     "id": "meow_fletching:chorus_feather",

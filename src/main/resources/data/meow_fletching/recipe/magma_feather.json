@@ -8,7 +8,7 @@
   ],
   "key": {
     "I": "minecraft:magma_cream",
-    "F": "minecraft:feather"
+    "F": "#c:feathers"
   },
   "result": {
     "id": "meow_fletching:magma_feather",

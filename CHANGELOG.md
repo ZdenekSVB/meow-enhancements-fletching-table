@@ -2,6 +2,13 @@
 
 Nové číslo verze dostává větší herní změna nebo ucelená sada funkcí. Drobné úpravy textů a vzhledu sbíráme do příštího vydání.
 
+## 1.13.0-preview.5 · Jade a WTHIT
+
+- S modem Jade nebo WTHIT uvidíš při pohledu na šípařský stůl, kolik vzorů v něm je a které plánky má vložené (Úložiště, Vylepšení, Toulec). Bez těchto modů se nic nemění.
+- Při pohledu na moba Jade a WTHIT ukážou, kolik šípů v něm je zabodnutých.
+- Recepty modu berou peří, provázek a kůži i z jiných modů, pokud je zařadí do společných skupin (`c:feathers`, `c:strings`, `c:leathers`).
+- Plán kompatibility s dalšími mody je v `Vydani/kompatibilita-plan.md`, včetně modů, které pro Minecraft 26.4 zatím nevyšly.
+
 ## 1.13.0-preview.4 · JEI
 
 - S modem JEI (Just Enough Items) ukáže práci šípařského stolu jako recepty. Bez JEI se nic nemění a JEI se nemusí instalovat.

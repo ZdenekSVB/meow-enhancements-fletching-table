@@ -18,7 +18,7 @@
       "minecraft:waxed_weathered_copper_chain",
       "minecraft:waxed_oxidized_copper_chain"
     ],
-    "L": "minecraft:leather",
+    "L": "#c:leathers",
     "Q": "meow_fletching:quiver"
   },
   "result": {

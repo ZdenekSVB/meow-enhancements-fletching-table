@@ -406,5 +406,9 @@
   "meow_fletching.jei.info.pattern.piercing": "Prodává ho část mistrů šípařů. Bývá i v truhlách základen nájezdníků.",
   "meow_fletching.jei.info.pattern.ember": "Bývá v truhlách pevností v Netheru.",
   "meow_fletching.jei.info.pattern.rift": "Bývá v truhlách měst v Endu.",
-  "meow_fletching.jei.info.pattern.crosswind": "Bývá v truhlách u vchodu do zkušebních komnat."
+  "meow_fletching.jei.info.pattern.crosswind": "Bývá v truhlách u vchodu do zkušebních komnat.",
+  "meow_fletching.tooltip.table_patterns": "Vzory: %s z %s",
+  "meow_fletching.tooltip.stuck_arrows": "Zabodnuté šípy: %s",
+  "config.jade.plugin_meow_fletching.table": "Šípařský stůl",
+  "config.jade.plugin_meow_fletching.stuck_arrows": "Zabodnuté šípy"
 }

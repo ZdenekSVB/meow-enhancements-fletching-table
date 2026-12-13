@@ -9,7 +9,7 @@
   "key": {
     "M": "minecraft:gold_ingot",
     "T": "minecraft:ender_pearl",
-    "L": "minecraft:leather",
+    "L": "#c:leathers",
     "Q": "meow_fletching:copper_quiver"
   },
   "result": {

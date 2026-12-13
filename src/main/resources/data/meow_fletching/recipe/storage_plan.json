@@ -7,7 +7,7 @@
     "LLL"
   ],
   "key": {
-    "S": "minecraft:string",
+    "S": "#c:strings",
     "P": "minecraft:paper",
     "B": "minecraft:barrel",
     "L": "#minecraft:wooden_slabs"

@@ -8,7 +8,7 @@
   ],
   "key": {
     "W": "minecraft:wind_charge",
-    "F": "minecraft:feather"
+    "F": "#c:feathers"
   },
   "result": {
     "id": "meow_fletching:wind_feather",

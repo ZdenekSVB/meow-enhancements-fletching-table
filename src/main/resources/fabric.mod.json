@@ -10,7 +10,8 @@
     "main": ["dev.meow.fletching.MeowFletching"],
     "client": ["dev.meow.fletching.client.MeowFletchingClient"],
     "modmenu": ["dev.meow.fletching.client.FletchingModMenu"],
-    "jei_mod_plugin": ["dev.meow.fletching.client.jei.FletchingJeiPlugin"]
+    "jei_mod_plugin": ["dev.meow.fletching.client.jei.FletchingJeiPlugin"],
+    "jade": ["dev.meow.fletching.client.compat.JadePlugin"]
   },
   "mixins": [
     "meow_fletching.mixins.json",
@@ -25,6 +26,8 @@
   },
   "suggests": {
     "jei": "*",
+    "jade": "*",
+    "wthit": "*",
     "modmenu": "*"
   }
 }

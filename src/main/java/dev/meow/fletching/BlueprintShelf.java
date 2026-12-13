@@ -5,7 +5,11 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentSyncPredicate;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Prediction;
 import net.minecraft.world.entity.player.Player;
@@ -104,7 +108,48 @@ public final class BlueprintShelf extends SimpleContainer {
     private static final AttachmentType<Integer> LEGACY = AttachmentRegistry.create(
         Identifier.fromNamespaceAndPath(MeowFletching.ID, "learned_heads"), builder -> builder.persistent(Codec.INT).copyOnDeath());
 
-    static void initialize() {}
+    /**
+     * A summary for Jade and WTHIT: per table (block position), installed patterns in bits 0-7 and plans from bit 8.
+     * Only these numbers go to players who see the chunk; the shelf itself stays on the server. Rebuilt on chunk load.
+     */
+    public static final AttachmentType<Map<Long, Integer>> LOOKS = AttachmentRegistry.create(
+        Identifier.fromNamespaceAndPath(MeowFletching.ID, "table_looks"),
+        builder -> builder.syncWith(ByteBufCodecs.<io.netty.buffer.ByteBuf, Long, Integer, HashMap<Long, Integer>>map(
+            HashMap::new, ByteBufCodecs.VAR_LONG, ByteBufCodecs.VAR_INT).map(Map::copyOf, HashMap::new), AttachmentSyncPredicate.all()));
+    public static final int PLAN_SHIFT = 8;
+
+    static void initialize() {
+        ServerChunkEvents.CHUNK_LOAD.register((level, chunk, generated) -> {
+            var shelves = chunk.getAttached(SHELVES);
+            if (shelves == null) return;
+            var looks = new HashMap<Long, Integer>();
+            shelves.forEach((key, shelf) -> {
+                int look = shelf.look();
+                if (look != 0) looks.put(Long.parseLong(key), look);
+            });
+            if (!looks.isEmpty()) chunk.setAttached(LOOKS, Map.copyOf(looks));
+        });
+    }
+
+    /** Installed patterns as bits, plans above {@link #PLAN_SHIFT}. */
+    public int look() {
+        int look = upgrades << PLAN_SHIFT;
+        for (int slot = 0; slot < SIZE; slot++) if (installed(slot)) look |= 1 << slot;
+        return look;
+    }
+
+    private void refreshLook() {
+        if (chunk == null || removed || !(chunk.getLevel() instanceof ServerLevel)) return;
+        var looks = chunk.getAttachedOrElse(LOOKS, Map.of());
+        int look = look();
+        Integer old = looks.get(pos);
+        if (old == null ? look == 0 : old == look) return;
+        var updated = new HashMap<>(looks);
+        if (look == 0) updated.remove(pos);
+        else updated.put(pos, look);
+        if (updated.isEmpty()) chunk.removeAttached(LOOKS);
+        else chunk.setAttached(LOOKS, Map.copyOf(updated));
+    }
 
     public static void refundLegacyPatterns(Player player) {
         var learned = player.getAttached(LEGACY);
@@ -117,6 +162,7 @@ public final class BlueprintShelf extends SimpleContainer {
     }
 
     private LevelChunk chunk;
+    private long pos;
     private boolean removed;
 
     public boolean removed() { return removed; }
@@ -138,6 +184,7 @@ public final class BlueprintShelf extends SimpleContainer {
             chunk.setAttached(SHELVES, Map.copyOf(shelves));
         }
         shelf.chunk = chunk;
+        shelf.pos = pos.asLong();
         return shelf;
     }
 
@@ -151,6 +198,13 @@ public final class BlueprintShelf extends SimpleContainer {
         shelves.remove(key);
         if (shelves.isEmpty()) chunk.removeAttached(SHELVES);
         else chunk.setAttached(SHELVES, Map.copyOf(shelves));
+        var looks = chunk.getAttached(LOOKS);
+        if (looks != null && looks.containsKey(pos.asLong())) {
+            var updated = new HashMap<>(looks);
+            updated.remove(pos.asLong());
+            if (updated.isEmpty()) chunk.removeAttached(LOOKS);
+            else chunk.setAttached(LOOKS, Map.copyOf(updated));
+        }
         shelf.removed = true;
         Containers.dropContents(chunk.getLevel(), pos, shelf);
         Containers.dropContents(chunk.getLevel(), pos, shelf.inputs);
@@ -168,6 +222,7 @@ public final class BlueprintShelf extends SimpleContainer {
     @Override public void setChanged() {
         super.setChanged();
         if (chunk != null) chunk.markUnsaved();
+        refreshLook();
     }
 
     public static Item pattern(int slot) {

@@ -406,5 +406,9 @@
   "meow_fletching.jei.info.pattern.piercing": "Some master fletchers sell it. Pillager outpost chests may hold one too.",
   "meow_fletching.jei.info.pattern.ember": "Found in Nether fortress chests.",
   "meow_fletching.jei.info.pattern.rift": "Found in End city chests.",
-  "meow_fletching.jei.info.pattern.crosswind": "Found in chests at trial chamber entrances."
+  "meow_fletching.jei.info.pattern.crosswind": "Found in chests at trial chamber entrances.",
+  "meow_fletching.tooltip.table_patterns": "Patterns: %s of %s",
+  "meow_fletching.tooltip.stuck_arrows": "Stuck arrows: %s",
+  "config.jade.plugin_meow_fletching.table": "Fletching table",
+  "config.jade.plugin_meow_fletching.stuck_arrows": "Stuck arrows"
 }

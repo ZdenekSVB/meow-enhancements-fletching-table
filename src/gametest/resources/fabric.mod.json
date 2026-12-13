@@ -15,7 +15,8 @@
       "dev.meow.fletching.BreezeArrowTest",
       "dev.meow.fletching.CopperArrowTest",
       "dev.meow.fletching.RecoveryTest",
-      "dev.meow.fletching.BenchRecipesTest"
+      "dev.meow.fletching.BenchRecipesTest",
+      "dev.meow.fletching.TableLookTest"
     ],
     "fabric-client-gametest": [
       "dev.meow.fletching.FletchingClientTest"

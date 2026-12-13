@@ -1,0 +1,9 @@
+{
+  "meow_fletching:table": {
+    "entrypoints": {
+      "client": "dev.meow.fletching.client.compat.WthitPlugin"
+    },
+    "side": "client",
+    "required": []
+  }
+}
