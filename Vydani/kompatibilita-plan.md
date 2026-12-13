@@ -18,14 +18,14 @@ Stav k 13. 12. 2026, Minecraft 26.4 Fabric. Pravidla pro celou sérii jsou ve St
 | Controlify | 1.13.0-preview.6 | body přichycení kurzoru u tlačítek stolu (POP P8) |
 | Testovací instance | 1.13.0-preview.6 | `./gradlew runClientGameTest -PwithMods`: klientský test se všemi 5 Meow mody a mody z instance meow-kompatibilita (POP P9–P13) |
 | JEI a Item Scroller | 1.13.0-preview.7 | JEI nepřekrývá lístek s vložkami (`extraAreas`), Alt + kolečko nad toulcem jde přednostně toulci (`QuiverScrollFirstMixin`); celý klientský test s `-PwithMods` prošel |
+| JEI Trades (K3) | 1.13.0-preview.8 | mistrovský bonus šípaře v datech (`master_specialty`), JEI Trades ho ukáže u úrovně Mistr |
+| LambDynamicLights (K6) | 1.13.0-preview.8 | ohnivý dřík 8, Žhavá stopa 12, žárová letka 10, v ruce i za letu (`DynamicLightsPlugin`) |
+| Sodium, Iris, Lithium (K5) | 1.13.0-preview.8 | `RenderCompatClientTest`: `-Pshaders` (Sodium, Iris + Complementary), `-PwithMods` (celá instance bez shaderů) |
+| Mouse Tweaks, Item Scroller, Shulker Box Tooltip (K7, K8) | 1.13.0-preview.7 | ověřeno klientským testem s `-PwithMods`, napojení na SBT od preview.6 |
 
-## Čeká na výběr (kód KOMPAT, artifact „Kompatibilita s dalšími mody“)
+## K10 luky a kuše z jiných modů
 
-- K3 JEI Trades / Just Enough Professions: mistrovská odměna šípaře.
-- K5 Sodium, Iris, Lithium: test vykreslování (projde se ručně v testovací instanci, SERIE S3/S7).
-- K6 LambDynamicLights: svítící ohnivé šípy.
-- K7 Mouse Tweaks, Item Scroller a K8 Shulker Box Tooltip: test.
-- K10 luky a kuše z jiných modů.
+Pro 26.4 skoro žádný mod s luky nevyšel (Modrinth 13. 12. 2026). Nejbližší kandidáti k testu: Real Arrow Tip (šíp v luku, jako náš nasazený šíp), OmniCrossbow (předměty z kuše, jako naše munice do kuše), Multi Tools (luk v multinástroji). Čeká na stažení do testovací složky.
 
 ## Možná později (pro 26.4 zatím nevyšlo)
 

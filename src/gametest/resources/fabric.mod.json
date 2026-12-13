@@ -20,7 +20,11 @@
       "dev.meow.fletching.ModCompatTest"
     ],
     "fabric-client-gametest": [
-      "dev.meow.fletching.FletchingClientTest"
+      "dev.meow.fletching.FletchingClientTest",
+      "dev.meow.fletching.RenderCompatClientTest"
+    ],
+    "lambdynlights:initializer": [
+      "dev.meow.fletching.RenderCompatClientTest$LightCatcher"
     ]
   },
   "mixins": [

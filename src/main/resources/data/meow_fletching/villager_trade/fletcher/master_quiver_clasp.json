@@ -1,0 +1,15 @@
+{
+  "wants": {
+    "id": "minecraft:emerald",
+    "count": 24
+  },
+  "gives": {
+    "id": "meow_fletching:ancient_quiver_clasp"
+  },
+  "max_uses": 3,
+  "reputation_discount": 0.05,
+  "xp": 30,
+  "merchant_predicate": {
+    "type": "meow_fletching:master_specialty"
+  }
+}

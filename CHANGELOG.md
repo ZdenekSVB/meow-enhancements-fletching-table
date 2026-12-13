@@ -2,6 +2,13 @@
 
 Nové číslo verze dostává větší herní změna nebo ucelená sada funkcí. Drobné úpravy textů a vzhledu sbíráme do příštího vydání.
 
+## 1.13.0-preview.8 · svítící šípy, obchody v datech, shadery
+
+- **LambDynamicLights:** šípy s ohnivým dříkem svítí v ruce i za letu jako ohnivá tyč, se Žhavou stopou jasněji. Svítí i šíp se žárovou letkou. Ve vodě světlo zhasne.
+- **Mistrovský bonus šípaře v datech:** vzory hrotu a prastará spona jsou teď obyčejné obchody v datech, takže je ukáže JEI Trades a datapack jim může změnit cenu. Každý mistr dál nabízí dva šípy a jeden bonus podle svého UUID, stávající vesničané se nemění.
+- **Sodium, Iris a shadery:** zabodnuté šípy, náklad kuše a nasazený šíp v luku jsme vyzkoušeli se Sodiem a se shaderem Complementary v Iris.
+- **Mouse Tweaks, Item Scroller, Shulker Box Tooltip:** ověřené testem se všemi mody z testovací instance.
+
 ## 1.13.0-preview.7 · oprava s JEI a Item Scrollerem
 
 - **JEI:** seznam předmětů JEI už nepřekrývá lístek s vložkami na stránce Vylepšení a nebere mu kolečko myši.

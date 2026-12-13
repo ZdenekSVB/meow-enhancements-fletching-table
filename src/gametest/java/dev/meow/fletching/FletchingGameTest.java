@@ -714,6 +714,17 @@ public final class FletchingGameTest {
                 "Reload keeps specialty and stock");
         }
         context.assertValueEqual(rolled, bonuses, "All three and only the three specialties are available");
+        var masterSet = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.TRADE_SET)
+            .getOptional(level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.VILLAGER_PROFESSION)
+                .getValueOrThrow(VillagerProfession.FLETCHER).getTrades(5)).orElseThrow();
+        context.assertValueEqual(masterSet.trades().stream().map(net.minecraft.core.Holder::getRegisteredName)
+                .filter(name -> name.contains("/master_")).toList(),
+            List.of("meow_fletching:fletcher/master_barbed_pattern", "meow_fletching:fletcher/master_piercing_pattern",
+                "meow_fletching:fletcher/master_quiver_clasp"),
+            "Specialties sit in the master trade set, where JEI Trades reads them");
+        context.assertValueEqual(dev.meow.fletching.MasterFletcherTrade.specialties(level, net.minecraft.resources.ResourceKey.create(
+                net.minecraft.core.registries.Registries.TRADE_SET, net.minecraft.resources.Identifier.withDefaultNamespace("fletcher/level_5"))).size(), 3,
+            "The data marks all three as specialties");
         var veteran = EntityTypes.VILLAGER.create(level, EntitySpawnReason.COMMAND);
         veteran.setVillagerData(veteran.getVillagerData().withProfession(level.registryAccess(), VillagerProfession.FLETCHER).withLevel(5));
         veteran.setUUID(new java.util.UUID(34L, 0L));

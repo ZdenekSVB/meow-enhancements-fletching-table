@@ -1,0 +1,15 @@
+{
+  "wants": {
+    "id": "minecraft:emerald",
+    "count": 12
+  },
+  "gives": {
+    "id": "meow_fletching:barbed_pattern"
+  },
+  "max_uses": 4,
+  "reputation_discount": 0.05,
+  "xp": 10,
+  "merchant_predicate": {
+    "type": "meow_fletching:master_specialty"
+  }
+}

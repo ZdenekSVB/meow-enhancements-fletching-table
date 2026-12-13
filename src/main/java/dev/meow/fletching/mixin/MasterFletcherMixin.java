@@ -19,7 +19,7 @@ abstract class MasterFletcherMixin extends AbstractVillager {
     private void meow$updateFletcherOffers(CallbackInfo callback) {
         if (offers == null || !(level() instanceof ServerLevel level)) return;
         var villager = (Villager) (Object) this;
-        MasterFletcherTrade.update(villager, offers,
+        MasterFletcherTrade.update(villager, level, offers,
             candidates -> addOffersFromTradeSet(level, candidates, villager.getVillagerData().profession().value().getTrades(5)));
     }
 }

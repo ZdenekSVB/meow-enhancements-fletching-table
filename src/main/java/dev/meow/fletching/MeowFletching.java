@@ -147,6 +147,7 @@ public final class MeowFletching implements ModInitializer {
         PayloadTypeRegistry.clientboundPlay().register(FletchingConfig.Sync.TYPE, FletchingConfig.Sync.CODEC);
         net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
             ServerPlayNetworking.send(handler.player, new FletchingConfig.Sync(FletchingConfig.local().gameplay)));
+        Registry.register(BuiltInRegistries.LOOT_CONDITION_TYPE, Identifier.fromNamespaceAndPath(ID, "master_specialty"), MasterSpecialtyCondition.MAP_CODEC);
         Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, Identifier.fromNamespaceAndPath(ID, "sew_quiver"), SewQuiverRecipe.SERIALIZER);
         Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, Identifier.fromNamespaceAndPath(ID, "dye_quiver"), QuiverDyeRecipe.SERIALIZER);
         Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, Identifier.fromNamespaceAndPath(ID, "upgrade_quiver"),

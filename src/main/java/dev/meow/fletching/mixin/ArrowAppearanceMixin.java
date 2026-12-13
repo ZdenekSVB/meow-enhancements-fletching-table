@@ -5,6 +5,7 @@ import dev.meow.fletching.FletchingConfig;
 import dev.meow.fletching.FlightVane;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Enemy;
+import dev.meow.fletching.ArrowGlow;
 import dev.meow.fletching.ArrowParts;
 import dev.meow.fletching.ShaftUpgrade;
 import net.minecraft.core.particles.ParticleTypes;
@@ -28,6 +29,9 @@ abstract class ArrowAppearanceMixin extends AbstractArrow implements ArrowAppear
     @Unique private static final EntityDataAccessor<Boolean> MEOW_CROSSWIND =
         SynchedEntityData.defineId(Arrow.class, EntityDataSerializers.BOOLEAN);
 
+    @Unique private static final EntityDataAccessor<Boolean> MEOW_EMBER =
+        SynchedEntityData.defineId(Arrow.class, EntityDataSerializers.BOOLEAN);
+
     @Unique private static final EntityDataAccessor<Byte> MEOW_VANE =
         SynchedEntityData.defineId(Arrow.class, EntityDataSerializers.BYTE);
 
@@ -40,6 +44,7 @@ abstract class ArrowAppearanceMixin extends AbstractArrow implements ArrowAppear
         builder.define(MEOW_VANE, (byte) 0);
         builder.define(MEOW_PARTS, (byte) 0);
         builder.define(MEOW_CROSSWIND, false);
+        builder.define(MEOW_EMBER, false);
     }
 
     // Vanilla reinitializes the arrow's color both on construction and when restoring its item from a save.
@@ -51,6 +56,7 @@ abstract class ArrowAppearanceMixin extends AbstractArrow implements ArrowAppear
             getEntityData().set(MEOW_VANE, (byte) (special == null ? 0 : special.id()));
             getEntityData().set(MEOW_PARTS, ArrowParts.visualId(stack));
             getEntityData().set(MEOW_CROSSWIND, ShaftUpgrade.CROSSWIND.active(stack));
+            getEntityData().set(MEOW_EMBER, ShaftUpgrade.EMBER_TRAIL.active(stack));
             var parts = meow$visibleArrow();
             if (parts != null && parts.body == ArrowParts.Body.END) setNoGravity(true);
         }
@@ -66,6 +72,14 @@ abstract class ArrowAppearanceMixin extends AbstractArrow implements ArrowAppear
         double gravity = super.getDefaultGravity();
         if (meow$vane() == FlightVane.PHANTOM && FlightVane.PHANTOM.active()) gravity *= FletchingConfig.gameplay().phantomGravity();
         return getEntityData().get(MEOW_CROSSWIND) ? gravity * 0.5 : gravity;
+    }
+
+    @Override
+    public int meow$glow() {
+        if (isInWater()) return 0;
+        var parts = meow$visibleArrow();
+        int glow = parts != null && parts.body == ArrowParts.Body.BLAZE ? ArrowGlow.shaft(getEntityData().get(MEOW_EMBER)) : 0;
+        return meow$vane() == FlightVane.BLAZE ? Math.max(glow, ArrowGlow.BLAZE_VANE) : glow;
     }
 
     @Unique private boolean meow$heated;

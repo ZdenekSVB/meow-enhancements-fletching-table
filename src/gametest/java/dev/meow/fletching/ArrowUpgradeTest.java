@@ -268,7 +268,7 @@ public final class ArrowUpgradeTest {
         var level = test.getLevel();
         var observed = new java.util.HashSet<net.minecraft.world.item.Item>();
         for (int rank = 1; rank <= 5; rank++) {
-            int samples = rank == 3 || rank == 4 ? 100 : 1;
+            int samples = rank >= 3 ? 100 : 1;
             for (int sample = 0; sample < samples; sample++) {
                 var villager = EntityTypes.VILLAGER.create(level, EntitySpawnReason.COMMAND);
                 villager.setVillagerData(villager.getVillagerData().withProfession(level.registryAccess(), VillagerProfession.FLETCHER).withLevel(rank));
@@ -296,6 +296,8 @@ public final class ArrowUpgradeTest {
                     test.assertTrue(valid, "Unexpected offer at level " + rank + ": " + price + " for " + result);
                 }
                 test.assertValueEqual(villager.getOffers().size(), rank == 5 ? 3 : rank == 4 ? 1 : 2, "Offers generated at level " + rank);
+                if (rank == 5) test.assertValueEqual(villager.getOffers().stream().filter(o -> ArrowInlays.complete(o.getResult())).count(), 2L,
+                    "Specialties never take the place of the two regular master arrow offers");
             }
         }
         test.assertTrue(observed.containsAll(List.of(MeowFletching.QUIVER, MeowFletching.COPPER_QUIVER, MeowFletching.GOLD_QUIVER,
