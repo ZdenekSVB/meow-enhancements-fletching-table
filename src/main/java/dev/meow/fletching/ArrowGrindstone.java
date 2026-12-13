@@ -31,26 +31,34 @@ public final class ArrowGrindstone {
         var parts = ArrowParts.appearance(held.getItem());
         if (parts == null || !parts.tipped && !parts.feathered) return InteractionResult.PASS;
         if (level instanceof ServerLevel server) {
-            // Keep the shaft's upgrades on its single physical item; the wind bonus belongs to the feather.
-            var arrow = held.split(1);
-            var shaft = arrow.transmuteCopy(ArrowParts.of(parts.body, Items.AIR, false).item, 1);
-            FlightVane.clear(shaft);
+            var pieces = salvage(held.split(1));
             var front = hit.getDirection().getAxis().isHorizontal() ? hit.getDirection() : player.getDirection().getOpposite();
             var origin = Vec3.atCenterOf(hit.getBlockPos()).add(front.getUnitVec3().scale(0.72));
             if (!server.noCollision(AABB.ofSize(origin.add(0, 0.125, 0), 0.25, 0.25, 0.25))) {
                 front = hit.getDirection();
                 origin = hit.getLocation().add(front.getUnitVec3().scale(0.28));
             }
-            dropPart(server, origin, front, shaft);
-            if (parts.tipped) dropPart(server, origin, front, new ItemStack(parts.tip));
-            if (parts.feathered) {
-                var feather = FletchingBatch.vane(arrow);
-                dropPart(server, origin, front, new ItemStack(feather));
-            }
+            for (var piece : pieces) dropPart(server, origin, front, piece);
             parts.scatterChips(server, hit.getLocation().add(hit.getDirection().getUnitVec3().scale(0.04)), 3);
             level.playSound(null, hit.getBlockPos(), SoundEvents.GRINDSTONE_USE, SoundSource.BLOCKS, 0.8f, 1.0f);
         }
         return InteractionResult.SUCCESS;
+    }
+
+    /**
+     * The pieces one arrow comes apart into: its shaft, then its head and its vane if it has them.
+     * The shaft keeps its upgrades; a special vane's trait belongs to the vane, so it leaves the shaft.
+     */
+    public static java.util.List<ItemStack> salvage(ItemStack arrow) {
+        var parts = ArrowParts.appearance(arrow.getItem());
+        if (parts == null || !parts.tipped && !parts.feathered) return java.util.List.of();
+        var shaft = arrow.transmuteCopy(ArrowParts.of(parts.body, Items.AIR, false).item, 1);
+        FlightVane.clear(shaft);
+        var pieces = new java.util.ArrayList<ItemStack>();
+        pieces.add(shaft);
+        if (parts.tipped) pieces.add(new ItemStack(parts.tip));
+        if (parts.feathered) pieces.add(new ItemStack(FletchingBatch.vane(arrow)));
+        return pieces;
     }
 
     private static void dropPart(ServerLevel level, Vec3 origin, Direction front, ItemStack stack) {

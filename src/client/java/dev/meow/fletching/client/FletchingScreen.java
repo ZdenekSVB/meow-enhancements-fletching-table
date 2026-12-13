@@ -84,6 +84,15 @@ public final class FletchingScreen extends AbstractContainerScreen<FletchingMenu
     // ---------- widgets ----------
 
     /** A wooden control drawn by the screen. Tooltips come from {@link #tip} so they follow live state. */
+    /** The page tabs hang left of the board; item list overlays such as JEI keep clear of them. */
+    public List<net.minecraft.client.renderer.Rect2i> extraAreas() {
+        var areas = new ArrayList<net.minecraft.client.renderer.Rect2i>();
+        for (var tab : tabs) {
+            if (tab != null) areas.add(new net.minecraft.client.renderer.Rect2i(tab.getX(), tab.getY(), tab.getWidth(), tab.getHeight()));
+        }
+        return areas;
+    }
+
     private final class Peg extends Button {
         private final Draw draw;
         private final Supplier<List<Component>> tip;

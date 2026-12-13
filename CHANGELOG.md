@@ -2,6 +2,18 @@
 
 Nové číslo verze dostává větší herní změna nebo ucelená sada funkcí. Drobné úpravy textů a vzhledu sbíráme do příštího vydání.
 
+## 1.13.0-preview.4 · JEI
+
+- S modem JEI (Just Enough Items) ukáže práci šípařského stolu jako recepty. Bez JEI se nic nemění a JEI se nemusí instalovat.
+  - **Součástky:** hroty, dříky a letky ze surovin i s nástrojem a vzorem, který k tomu stůl potřebuje.
+  - **Munice:** šípy z dílů po krocích, ze surovin rovnou 6 šípů a zvláštní letky na hotový šíp.
+  - **Vzory dříků:** Žhavá stopa, Zásah trhlinou, Boční vítr a Redstonový impulz, s přísadou a cenou v úrovních.
+  - **Vylepšení:** všechny materiály na hotové šípy.
+  - **Rozebrání na brusu:** co ze šípu vypadne.
+- Informace v JEI pro šípařský stůl, plánky stolu, toulce (barvení) a vzory (kde je najdeš).
+- Toulce z ponku JEI ukazuje sám. Záložky stolu nepřekrývá postranní panel JEI.
+- Každý recept, který JEI ukazuje, projde v testech skutečným stolem a musí dát stejný výsledek.
+
 ## 1.13.0-preview.3 · Minecraft 26.4
 
 - Mod běží na Minecraftu 26.4 (Fabric API 0.169.3). Verze pro 26.3 končí u 1.13.0-preview.2.
