@@ -30,7 +30,9 @@ Stav k 13. 12. 2026, Minecraft 26.4 Fabric. Pravidla pro celou sérii jsou ve St
 
 Pro 26.4 skoro žádný mod s luky nevyšel (Modrinth 13. 12. 2026). Vyzkoušené v 1.13.0-preview.9: Real Arrow Tip, OmniCrossbow, Multi Tools (+ TokorotenSlime), viz tabulka výše. Real Arrow Tip, Multi Tools a JEI Trades jsou ve společné složce `../.meow-tools/testmods-26.4`, OmniCrossbow v `testmods-26.4-solo`, protože s celou sadou nenačte svá data (jeho chyba). Další luky a kuše pro 26.4 přidat, až vyjdou.
 
-## Možná později (pro 26.4 zatím nevyšlo)
+## Zvoleno A, čeká na verzi pro 26.4 (KOMPAT 14. 12. 2026)
+
+Stav na Modrinthu 14. 12. 2026: REI nejvýš 26.3, EMI a Trinkets 1.21.1, Accessories 1.21.8.
 
 | Mod | Co by se udělalo |
 |---|---|

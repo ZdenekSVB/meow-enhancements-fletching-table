@@ -162,7 +162,7 @@ Serverový test s mody, které se všemi ostatními nenačtou (`../.meow-tools/t
 Plán: [`../Vydani/kompatibilita-plan.md`](../Vydani/kompatibilita-plan.md)
 
 Rozhodnuto (KOMPAT „vše co má smysl“, 13. 12. 2026): K3, K5, K6, K7, K8 hotové v 1.13.0-preview.8, K10 v 1.13.0-preview.9.
-- K1 EMI, K2 REI, K9 Accessories: až vyjdou pro 26.4.
+- K1 EMI, K2 REI, K9 Accessories: zvoleno A (KOMPAT 14. 12. 2026), udělá se, až vyjdou pro 26.4. Stav na Modrinthu 14. 12. 2026: REI nejvýš 26.3, EMI a Trinkets 1.21.1, Accessories 1.21.8.
 
 Možná později (pro 26.4 zatím nevyšlo):
 - EMI: nejdřív ověřit, jestli sám načte JEI plugin; vlastní plugin jen kde něco chybí.
